@@ -22,15 +22,16 @@ export interface MillStatus {
 }
 
 /**
- * A mill can always be given files. The optional parts exist only where the app can really do them,
- * so a screen shows a button only when its function is there.
+ * A direct link to a mill. Commands differ between versions of a mill's software, so an
+ * implementation takes them from the catalog and refuses a version it does not know.
  */
-export interface MillConnection {
-  /** Web: saves the files on this computer. Desktop: sends them to the mill. */
-  deliver(files: GcodeFile[]): Promise<void>;
-  watchStatus?(onStatus: (status: MillStatus) => void): () => void;
-  /** Asks the running program to stop. An extra, never a replacement for the emergency stop. */
-  requestStop?(reason: string): Promise<void>;
+export interface MillLink {
+  send(file: GcodeFile): Promise<void>;
+  watchStatus(onStatus: (status: MillStatus) => void): () => void;
+  start(): Promise<void>;
+  pause(): Promise<void>;
+  /** Asks the running program to stop. An extra, never a replacement for the emergency stop button. */
+  requestStop(reason: string): Promise<void>;
 }
 
 /** One picture: red, green, blue and alpha bytes, row by row. */
@@ -56,6 +57,7 @@ export interface CameraConnection {
 
 export interface Connections {
   storage: Storage;
-  mill: MillConnection;
+  /** Null where the app cannot reach a mill. Everything that needs one is then shown grayed out. */
+  mill: MillLink | null;
   camera: CameraConnection;
 }

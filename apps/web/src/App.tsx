@@ -1,13 +1,16 @@
 import type { Catalog } from '@metal-made/catalog';
-import type { Storage } from '@metal-made/connections';
+import type { Connections } from '@metal-made/connections';
 import { useEffect, useState } from 'react';
 import app from './config/app.json';
 import text from './config/text.json';
+import { Workflow } from './screens/Workflow';
 import { Workshop } from './screens/Workshop';
 
 const MILL_KEY = 'mill';
 
-export function App({ catalog, storage }: { catalog: Catalog; storage: Storage }) {
+type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill'>;
+
+export function App({ catalog, storage, mill: millLink }: Props) {
   const [millId, setMillId] = useState<string | null>(null);
   useEffect(() => {
     // a browser that blocks storage still gets a working page
@@ -23,22 +26,25 @@ export function App({ catalog, storage }: { catalog: Catalog; storage: Storage }
           <ol>
             {Object.entries(text.steps).map(([id, name]) => (
               <li key={id}>
-                {name} <small>{text.notBuilt}</small>
+                <a href={`#${id}`}>{name}</a>
               </li>
             ))}
           </ol>
         </nav>
       </header>
-      {mill && (
-        <Workshop
-          catalog={catalog}
-          mill={mill}
-          onMill={(id) => {
-            setMillId(id);
-            storage.write(MILL_KEY, id).catch(() => {});
-          }}
-        />
-      )}
+      <main>
+        <Workflow hasMillLink={millLink !== null} />
+        {mill && (
+          <Workshop
+            catalog={catalog}
+            mill={mill}
+            onMill={(id) => {
+              setMillId(id);
+              storage.write(MILL_KEY, id).catch(() => {});
+            }}
+          />
+        )}
+      </main>
       <footer>
         <a href={app.repository}>{text.source}</a>
       </footer>

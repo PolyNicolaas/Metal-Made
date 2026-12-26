@@ -5,7 +5,6 @@ import { ValueList, type Row } from '../ui/ValueList';
 const t = text.values;
 
 function millGroups(mill: Mill): { title: string; rows: Row[] }[] {
-  const { modes } = mill.controller.toolChange;
   return [
     {
       title: text.groups.reach,
@@ -39,10 +38,7 @@ function millGroups(mill: Mill): { title: string; rows: Row[] }[] {
       rows: [
         { label: t.extension, value: mill.controller.fileExtension },
         { label: t.maxFileSize, value: mill.controller.maxFileSize },
-        {
-          label: t.toolChange,
-          value: modes.map((m) => text.toolChange[m.mode] + (m.tested ? '' : ` (${text.toolChange.untested})`)).join(', '),
-        },
+        { label: t.toolChange, value: mill.controller.toolChange.tested ? text.toolChange.tested : text.toolChange.untested },
       ],
     },
   ];
@@ -71,7 +67,7 @@ interface Props {
 export function Workshop({ catalog, mill, onMill }: Props) {
   const holders = catalog.holders.filter((h) => mill.holders.includes(h.id));
   return (
-    <main>
+    <section className="workshop">
       <h1>{text.workshop.title}</h1>
       <p className="intro">{text.workshop.intro}</p>
       <label className="pick">
@@ -121,6 +117,6 @@ export function Workshop({ catalog, mill, onMill }: Props) {
           ]}
         />
       </div>
-    </main>
+    </section>
   );
 }

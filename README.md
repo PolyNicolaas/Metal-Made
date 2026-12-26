@@ -2,7 +2,9 @@
 
 Turns a part designed in Shapr3D into checked gcode for a Pocket NC desktop mill. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
 
-**Status:** the foundation. The app lists the mill, tools and materials it knows. Opening parts and writing gcode come next.
+**Status:** the foundation. The app shows every step of a job and lists the mill, tools and materials it knows. Opening parts and writing gcode come next.
+
+**Limits:** a job uses one tool until a tool change has been tested on a real mill. The web version can't reach the mill, so it shows those parts grayed out.
 
 ## Run it
 

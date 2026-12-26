@@ -14,7 +14,7 @@ const root = createRoot(document.getElementById('root')!);
 try {
   root.render(
     <StrictMode>
-      <App catalog={readCatalog()} storage={browserStorage(app.id)} />
+      <App catalog={readCatalog()} storage={browserStorage(app.id)} mill={null} />
     </StrictMode>,
   );
 } catch (error) {

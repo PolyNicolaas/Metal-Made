@@ -41,12 +41,6 @@
       { "system": "Windows", "url": "http://192.168.7.2", "from": "docs" },
       { "system": "Mac", "url": "http://192.168.6.2", "from": "docs" }
     ],
-    "toolChange": {
-      "modes": [
-        { "mode": "file-per-tool", "tested": false },
-        { "mode": "single-file", "tested": false }
-      ],
-      "default": "file-per-tool"
-    }
+    "toolChange": { "stopCode": "M0", "tested": false }
   }
 }

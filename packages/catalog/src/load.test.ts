@@ -26,7 +26,7 @@ const mill = {
     fileExtension: '.nc',
     maxFileSize: { value: 1000, unit: 'byte', from: 'made-up' },
     pages: [{ system: 'Any', url: 'http://mill.test', from: 'made-up' }],
-    toolChange: { modes: [{ mode: 'single-file', tested: true }], default: 'single-file' },
+    toolChange: { stopCode: 'M0', tested: true },
   },
 };
 

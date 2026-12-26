@@ -58,13 +58,12 @@ export const millSchema = z.strictObject({
     maxFileSize: positive('size'),
     /** The mill's own page, as seen from the computer it is plugged into. */
     pages: z.array(z.strictObject({ system: text, url: z.url(), from })).min(1),
-    toolChange: z
-      .strictObject({
-        /** How gcode may be split. "tested" means it has worked on a real mill of this type. */
-        modes: z.array(z.strictObject({ mode: z.enum(['file-per-tool', 'single-file']), tested: z.boolean() })).min(1),
-        default: z.enum(['file-per-tool', 'single-file']),
-      })
-      .refine((t) => t.modes.some((m) => m.mode === t.default), 'default must be one of the modes'),
+    /** The mill may not wait at a tool change by itself, so the gcode carries its own stop. */
+    toolChange: z.strictObject({
+      stopCode: z.string().regex(/^M\d+$/),
+      /** True once a program with a tool change has worked on a real mill. Until then a job gets one tool. */
+      tested: z.boolean(),
+    }),
   }),
 });
 
