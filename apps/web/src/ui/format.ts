@@ -6,7 +6,9 @@ const FULL_TURN = 360;
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const labels: Partial<Record<Unit, string>> = text.units;
 
-const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+export const showNumber = (value: number, decimals: number) =>
+  new Intl.NumberFormat('en', { maximumFractionDigits: decimals }).format(value);
+export const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
 function withUnit(shown: string, unit: Unit) {
   const label = labels[unit] ?? unit;

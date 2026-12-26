@@ -1,0 +1,80 @@
+import { reachOf, withinReach } from '@metal-made/advice';
+import type { Mill } from '@metal-made/catalog';
+import { boxOf, sizeOf, type LengthUnit } from '@metal-made/import';
+import text from '../config/text.json';
+import type { PartState } from '../part/use-part';
+import { fill, showNumber } from '../ui/format';
+
+const t = text.part;
+const showSize = (size: readonly number[]) => fill(t.size, { size: size.map((v) => showNumber(v, 1)).join(' × ') });
+
+export function PartScreen({ state, mill }: { state: PartState; mill: Mill }) {
+  const { part, fileName } = state;
+  const size = part && sizeOf(boxOf(part));
+  return (
+    <>
+      <h1>{text.steps.part}</h1>
+      <div className="buttons">
+        <label className="button main">
+          {t.open}
+          <input
+            type="file"
+            accept=".step,.stp,.3mf,.stl"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) state.openFile(file);
+              e.target.value = ''; // so the same file can be opened again after a change
+            }}
+          />
+        </label>
+        <button type="button" onClick={state.openSample}>
+          {t.sample}
+        </button>
+      </div>
+      <p className="soft">{t.formats}</p>
+      <div role="status">
+        {state.busy && <p>{t.busy}</p>}
+        {state.problem && <p className="bad">{state.problem}</p>}
+      </div>
+      {part && size && (
+        <>
+          <dl className="facts">
+            <dt>{t.file}</dt>
+            <dd>{fileName}</dd>
+            <dt>{t.sizeLabel}</dt>
+            <dd>{showSize(size)}</dd>
+            {part.bodies.length > 1 && (
+              <>
+                <dt>{t.bodies}</dt>
+                <dd>{part.bodies.length}</dd>
+              </>
+            )}
+          </dl>
+          {!part.unitsKnown && (
+            <label className="pick">
+              {t.unit}
+              <select value={state.unit} onChange={(e) => state.setUnit(e.target.value as LengthUnit)}>
+                {Object.entries(t.units).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <small>{t.unitNote}</small>
+            </label>
+          )}
+          <h2>{t.fitTitle}</h2>
+          {withinReach(size, mill) ? (
+            <p>
+              <strong className="good">{t.fits}</strong> {t.fitsNote}
+            </p>
+          ) : (
+            <p>
+              <strong className="bad">{t.tooBig}</strong> {fill(t.tooBigNote, { mill: mill.name, size: showSize(reachOf(mill)) })}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+}
