@@ -69,8 +69,6 @@
   "failed": "The app could not start",
   "source": "Code on GitHub",
   "workflow": {
-    "title": "From design to finished part",
-    "intro": "The app is being built one part at a time. Grayed-out parts need a direct link to the mill, which comes with the desktop app.",
     "planned": "Not built yet",
     "needsMill": "Needs the desktop app",
     "parts": {
@@ -89,6 +87,48 @@
       "mill-control": "Start, pause and stop",
       "cut-pictures": "Take pictures during the cut",
       "camera-stop": "Ask for a stop when the camera sees a problem"
+    },
+    "notes": {
+      "plan": "Choose what to cut from and how. This is the next part to be built.",
+      "setup": "Mount the blank and tell the app where it is.",
+      "simulate": "See the whole job before anything moves.",
+      "make": "Save the gcode here and upload it on the mill’s own page."
     }
-  }
+  },
+  "viewer": {
+    "label": "3D view of the part. Drag to turn it, scroll to zoom.",
+    "empty": "Open a part, or drop a file here.",
+    "failed": "This browser can’t show 3D. The rest of the app still works."
+  },
+  "part": {
+    "open": "Open a part",
+    "sample": "Use the sample",
+    "formats": "In Shapr3D, export the body as STEP or 3MF. STL works too, but doesn’t say its units.",
+    "busy": "Reading the file…",
+    "file": "File",
+    "sizeLabel": "Size",
+    "size": "{size} mm",
+    "bodies": "Bodies",
+    "unit": "Units in this file",
+    "unitNote": "The file doesn’t say. Check the size above.",
+    "units": {
+      "millimeter": "Millimetres",
+      "centimeter": "Centimetres",
+      "inch": "Inches",
+      "meter": "Metres"
+    },
+    "fitTitle": "Will it fit?",
+    "fits": "Its size is within reach.",
+    "fitsNote": "This only looks at the part itself. The tool, vise and stock are checked in later steps.",
+    "tooBig": "It is too big.",
+    "tooBigNote": "The {mill} can reach around {size} at most.",
+    "problems": {
+      "unsupported": "This kind of file can’t be opened. Export the part again as STEP, 3MF or STL.",
+      "damaged": "This file couldn’t be read. Try exporting it again.",
+      "empty": "There is no solid body in this file.",
+      "too-detailed": "This part has too much detail to work with. Export it at a lower quality.",
+      "failed": "Something went wrong while opening this file. Try again, or export it in another format."
+    }
+  },
+  "licences": "Licences of the software inside"
 }

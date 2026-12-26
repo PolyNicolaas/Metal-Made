@@ -67,7 +67,7 @@ interface Props {
 export function Workshop({ catalog, mill, onMill }: Props) {
   const holders = catalog.holders.filter((h) => mill.holders.includes(h.id));
   return (
-    <section className="workshop">
+    <section>
       <h1>{text.workshop.title}</h1>
       <p className="intro">{text.workshop.intro}</p>
       <label className="pick">
