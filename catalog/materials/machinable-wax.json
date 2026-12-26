@@ -1,0 +1,56 @@
+{
+  "kind": "material",
+  "id": "machinable-wax",
+  "name": "Machinable wax",
+  "sources": {
+    "tutorial": {
+      "basis": "published",
+      "title": "Penta’s first-part tutorial, for a 3 mm single-flute tool"
+    },
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    }
+  },
+  "density": {
+    "value": 0.95,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "spindle": {
+      "value": 10000,
+      "unit": "rpm",
+      "from": "tutorial"
+    },
+    "chipPerTooth": {
+      "value": 0.076,
+      "unit": "mm/tooth",
+      "from": "tutorial"
+    },
+    "depthPerPass": {
+      "value": 1.5,
+      "unit": "mm",
+      "from": "tutorial"
+    },
+    "sidewaysStep": {
+      "value": 0.4,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 10,
+      "unit": "deg",
+      "from": "tutorial"
+    }
+  }
+}

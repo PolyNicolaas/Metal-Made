@@ -1,0 +1,28 @@
+import type text from './config/text.json';
+
+export type StepId = keyof typeof text.steps;
+export type PartId = keyof typeof text.workflow.parts;
+
+export interface WorkflowPart {
+  id: PartId;
+  needsMill?: true;
+}
+
+/** Every part of the job, in order. What works on this device is decided from the connections, not here. */
+export const workflow: { step: StepId; parts: WorkflowPart[] }[] = [
+  { step: 'part', parts: [{ id: 'open-design' }, { id: 'check-fit' }] },
+  { step: 'plan', parts: [{ id: 'choose-stock' }, { id: 'make-toolpath' }] },
+  { step: 'setup', parts: [{ id: 'measure' }, { id: 'camera-check' }, { id: 'camera-guide', needsMill: true }] },
+  { step: 'simulate', parts: [{ id: 'simulate' }, { id: 'find-problems' }] },
+  {
+    step: 'make',
+    parts: [
+      { id: 'save-gcode' },
+      { id: 'send-gcode', needsMill: true },
+      { id: 'mill-status', needsMill: true },
+      { id: 'mill-control', needsMill: true },
+      { id: 'cut-pictures' },
+      { id: 'camera-stop', needsMill: true },
+    ],
+  },
+];

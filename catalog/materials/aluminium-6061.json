@@ -1,0 +1,56 @@
+{
+  "kind": "material",
+  "id": "aluminium-6061",
+  "name": "Aluminium 6061",
+  "sources": {
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s cutting advice"
+    },
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    }
+  },
+  "density": {
+    "value": 2.7,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "spindle": {
+      "value": 8500,
+      "unit": "rpm",
+      "from": "penta"
+    },
+    "chipPerTooth": {
+      "value": 0.02,
+      "unit": "mm/tooth",
+      "from": "penta"
+    },
+    "depthPerPass": {
+      "value": 0.2,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "sidewaysStep": {
+      "value": 0.3,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 2,
+      "unit": "deg",
+      "from": "penta"
+    }
+  }
+}

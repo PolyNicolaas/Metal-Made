@@ -1,0 +1,25 @@
+{
+  "name": "metal-made",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @metal-made/web",
+    "build": "npm run build -w @metal-made/web",
+    "types": "tsc -p tsconfig.shared.json && tsc -p apps/web && tsc -p checks",
+    "test": "vitest run",
+    "check": "npm run types && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@metal-made/catalog": "*",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

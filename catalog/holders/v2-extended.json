@@ -1,0 +1,26 @@
+{
+  "kind": "holder",
+  "id": "v2-extended",
+  "name": "Extended (long)",
+  "sources": {
+    "model": {
+      "basis": "published",
+      "title": "V2-10 model in Penta’s simulator",
+      "url": "https://sim.pentamachine.com"
+    },
+    "start": {
+      "basis": "guess",
+      "title": "Starting value. Measure the nut on your holder."
+    }
+  },
+  "length": {
+    "value": 55.9,
+    "unit": "mm",
+    "from": "model"
+  },
+  "nutRadius": {
+    "value": 11.5,
+    "unit": "mm",
+    "from": "start"
+  }
+}

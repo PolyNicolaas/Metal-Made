@@ -1,0 +1,94 @@
+{
+  "steps": {
+    "part": "Part",
+    "plan": "Plan",
+    "setup": "Setup",
+    "simulate": "Simulate",
+    "make": "Make"
+  },
+  "stepsLabel": "Steps of a job",
+  "workshop": {
+    "title": "Your workshop",
+    "intro": "The app plans every job from these numbers. Values marked as a guess need checking before a real cut.",
+    "mill": "Mill",
+    "holders": "Tool holders",
+    "tools": "Tools",
+    "materials": "Materials"
+  },
+  "groups": {
+    "reach": "Reach",
+    "speeds": "Speeds",
+    "table": "Table and probe",
+    "files": "Gcode files"
+  },
+  "values": {
+    "travelX": "X travel",
+    "travelY": "Y travel",
+    "travelZ": "Z travel",
+    "tilt": "A tilt",
+    "turn": "B turn",
+    "spindle": "Spindle",
+    "maxFeed": "Fastest feed",
+    "maxTurnRate": "Fastest turn",
+    "tableOffset": "Centre of rotation above the table",
+    "maxTableLoad": "Heaviest load",
+    "probeDiameter": "Widest tool for the probe",
+    "probeStickOut": "Longest tool for the probe",
+    "extension": "File type",
+    "maxFileSize": "Largest file",
+    "toolChange": "Tool changes",
+    "length": "Spindle to nut end",
+    "nutRadius": "Nut radius",
+    "diameter": "Diameter",
+    "flutes": "Flutes",
+    "cuttingLength": "Cutting length",
+    "density": "Density",
+    "depthPerPass": "Depth per pass",
+    "chipPerTooth": "Chip per tooth"
+  },
+  "toolChange": {
+    "tested": "In one gcode file",
+    "untested": "One tool per job, until a tool change is tested on the mill"
+  },
+  "basis": {
+    "published": "Published",
+    "measured": "Measured",
+    "guess": "Guess"
+  },
+  "units": {
+    "deg": "°",
+    "deg/s": "°/s",
+    "g/cm3": "g/cm³",
+    "mm/tooth": "mm",
+    "ratio": "",
+    "count": ""
+  },
+  "noLimit": "No limit",
+  "range": "{min} to {max}",
+  "megabytes": "{n} MB",
+  "failed": "The app could not start",
+  "source": "Code on GitHub",
+  "workflow": {
+    "title": "From design to finished part",
+    "intro": "The app is being built one part at a time. Grayed-out parts need a direct link to the mill, which comes with the desktop app.",
+    "planned": "Not built yet",
+    "needsMill": "Needs the desktop app",
+    "parts": {
+      "open-design": "Open a STEP, 3MF or STL file",
+      "check-fit": "Check that it fits the mill",
+      "choose-stock": "Choose material, stock and tool",
+      "make-toolpath": "Make the toolpath",
+      "measure": "Measure the blank and vise",
+      "camera-check": "Check the blank with a camera",
+      "camera-guide": "Place the part with live camera help",
+      "simulate": "Run the gcode on a virtual mill",
+      "find-problems": "Find collisions and leftover material",
+      "save-gcode": "Save the gcode",
+      "send-gcode": "Send it to the mill",
+      "mill-status": "See position and progress",
+      "mill-control": "Start, pause and stop",
+      "cut-pictures": "Take pictures during the cut",
+      "camera-stop": "Ask for a stop when the camera sees a problem"
+    }
+  }
+}
