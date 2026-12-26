@@ -1,0 +1,31 @@
+{
+  "kind": "tool",
+  "id": "flat-1-8in",
+  "name": "Flat end mill, 1/8 inch (3.175 mm)",
+  "sources": {
+    "size": {
+      "basis": "published",
+      "title": "Nominal size"
+    },
+    "usual": {
+      "basis": "guess",
+      "title": "Usual for this size. Check yours."
+    }
+  },
+  "shape": "flat-end-mill",
+  "diameter": {
+    "value": 3.175,
+    "unit": "mm",
+    "from": "size"
+  },
+  "flutes": {
+    "value": 1,
+    "unit": "count",
+    "from": "usual"
+  },
+  "cuttingLength": {
+    "value": 12.7,
+    "unit": "mm",
+    "from": "usual"
+  }
+}

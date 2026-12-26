@@ -1,0 +1,52 @@
+{
+  "kind": "mill",
+  "id": "pocket-nc-v2-10",
+  "name": "Pocket NC V2-10",
+  "maker": "Penta Machine",
+  "sources": {
+    "travel": { "basis": "published", "title": "Penta’s travel limits page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/369098851" },
+    "travel-y": { "basis": "published", "title": "Smaller of the two Y limits in Penta’s travel page (66.04) and simulator (64.77)" },
+    "spec": { "basis": "published", "title": "V2-10 specification sheet", "url": "https://w-technika.cz/cdn/shop/files/v2-10-spec-v05.pdf" },
+    "manual": { "basis": "published", "title": "Penta’s V2 user manual", "url": "https://cdn.shopify.com/s/files/1/0077/5477/6623/files/V2_Pocket_NC_Users_Manual.docx_1.pdf" },
+    "probe": { "basis": "published", "title": "Penta’s tool length page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507844/V2+Series+Tool+Length+Offset" },
+    "docs": { "basis": "published", "title": "Penta’s user documentation" },
+    "typical": { "basis": "guess", "title": "Typical value. Yours is on the back of the Quick Start Guide." }
+  },
+  "travel": {
+    "x": { "min": -50.8, "max": 64.77, "unit": "mm", "from": "travel" },
+    "y": { "min": -60.96, "max": 64.77, "unit": "mm", "from": "travel-y" },
+    "z": { "min": -87.63, "max": 2.54, "unit": "mm", "from": "travel" }
+  },
+  "tilt": { "min": -25, "max": 135, "unit": "deg", "from": "travel" },
+  "turn": { "min": -9999, "max": 9999, "unit": "deg", "from": "travel" },
+  "maxFeed": { "value": 1524, "unit": "mm/min", "from": "spec" },
+  "maxTurnRate": { "value": 40, "unit": "deg/s", "from": "spec" },
+  "spindle": { "min": 2000, "max": 10000, "unit": "rpm", "from": "spec" },
+  "maxTableLoad": { "value": 680, "unit": "g", "from": "manual" },
+  "tableOffset": { "value": 21.3, "unit": "mm", "from": "typical" },
+  "safePosition": {
+    "x": { "value": 63.5, "unit": "mm", "from": "docs" },
+    "y": { "value": 63.5, "unit": "mm", "from": "docs" },
+    "z": { "value": 0, "unit": "mm", "from": "docs" }
+  },
+  "probe": {
+    "maxDiameter": { "value": 6.35, "unit": "mm", "from": "probe" },
+    "maxStickOut": { "value": 38.1, "unit": "mm", "from": "probe" }
+  },
+  "holders": ["v2-extended", "v2-standard"],
+  "controller": {
+    "fileExtension": ".ngc",
+    "maxFileSize": { "value": 2500000, "unit": "byte", "from": "docs" },
+    "pages": [
+      { "system": "Windows", "url": "http://192.168.7.2", "from": "docs" },
+      { "system": "Mac", "url": "http://192.168.6.2", "from": "docs" }
+    ],
+    "toolChange": {
+      "modes": [
+        { "mode": "file-per-tool", "tested": false },
+        { "mode": "single-file", "tested": false }
+      ],
+      "default": "file-per-tool"
+    }
+  }
+}

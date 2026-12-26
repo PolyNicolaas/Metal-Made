@@ -1,0 +1,52 @@
+{
+  "kind": "material",
+  "id": "delrin",
+  "name": "Delrin or similar plastic",
+  "sources": {
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    }
+  },
+  "density": {
+    "value": 1.41,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "spindle": {
+      "value": 10000,
+      "unit": "rpm",
+      "from": "cautious"
+    },
+    "chipPerTooth": {
+      "value": 0.05,
+      "unit": "mm/tooth",
+      "from": "cautious"
+    },
+    "depthPerPass": {
+      "value": 0.8,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "sidewaysStep": {
+      "value": 0.4,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 5,
+      "unit": "deg",
+      "from": "cautious"
+    }
+  }
+}

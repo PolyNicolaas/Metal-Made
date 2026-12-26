@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { CatalogError, loadCatalog, sourceOf } from './index';
+
+const mm = (value: number) => ({ value, unit: 'mm', from: 'made-up' });
+const sources = { 'made-up': { basis: 'guess', title: 'Made up for this test' } };
+const holder = { kind: 'holder', id: 'test-holder', name: 'Test holder', sources, length: mm(20), nutRadius: mm(8) };
+const range = (min: number, max: number, unit: string) => ({ min, max, unit, from: 'made-up' });
+const mill = {
+  kind: 'mill',
+  id: 'test-mill',
+  name: 'Test mill',
+  maker: 'Nobody',
+  sources,
+  travel: { x: range(-10, 10, 'mm'), y: range(-10, 10, 'mm'), z: range(-10, 0, 'mm') },
+  tilt: range(0, 90, 'deg'),
+  turn: range(0, 360, 'deg'),
+  maxFeed: { value: 500, unit: 'mm/min', from: 'made-up' },
+  maxTurnRate: { value: 10, unit: 'deg/s', from: 'made-up' },
+  spindle: range(100, 200, 'rpm'),
+  maxTableLoad: { value: 100, unit: 'g', from: 'made-up' },
+  tableOffset: mm(5),
+  safePosition: { x: mm(0), y: mm(0), z: mm(0) },
+  probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
+  holders: ['test-holder'],
+  controller: {
+    fileExtension: '.nc',
+    maxFileSize: { value: 1000, unit: 'byte', from: 'made-up' },
+    pages: [{ system: 'Any', url: 'http://mill.test', from: 'made-up' }],
+    toolChange: { modes: [{ mode: 'single-file', tested: true }], default: 'single-file' },
+  },
+};
+
+function problems(files: Record<string, unknown>): string {
+  try {
+    loadCatalog(files);
+  } catch (e) {
+    if (e instanceof CatalogError) return e.problems.join('\n');
+    throw e;
+  }
+  return '';
+}
+
+describe('loadCatalog', () => {
+  it('accepts a mill it has never seen, from data alone', () => {
+    const catalog = loadCatalog({ 'a.json': mill, 'b.json': holder });
+    expect(catalog.mills.map((m) => m.name)).toEqual(['Test mill']);
+    expect(sourceOf(catalog.mills[0]!, catalog.mills[0]!.tableOffset).basis).toBe('guess');
+  });
+
+  it.each([
+    ['a missing value', { ...holder, length: undefined }, 'length'],
+    ['a wrong unit', { ...holder, length: { ...mm(20), unit: 'inch' } }, 'length.unit'],
+    ['a length below zero', { ...holder, length: mm(-1) }, 'length.value'],
+    ['a value without a listed source', { ...holder, length: { ...mm(20), from: 'nowhere' } }, '"nowhere" is not listed'],
+    ['a source nobody uses', { ...holder, sources: { ...sources, spare: { basis: 'guess', title: 'Spare' } } }, '"spare" is never used'],
+    ['a misspelled field', { ...holder, lenght: mm(20) }, 'lenght'],
+    ['an unknown kind', { ...holder, kind: 'spaceship' }, 'kind'],
+  ])('rejects %s', (_, entry, message) => {
+    expect(problems({ 'x.json': entry })).toContain(message);
+  });
+
+  it('rejects limits that are the wrong way round', () => {
+    expect(problems({ 'a.json': { ...mill, spindle: range(200, 100, 'rpm') }, 'b.json': holder })).toContain('min must be below max');
+  });
+
+  it('rejects two entries with the same id', () => {
+    expect(problems({ 'a.json': holder, 'b.json': holder })).toContain('already in a.json');
+  });
+
+  it('rejects a mill whose holder is missing', () => {
+    expect(problems({ 'a.json': mill })).toContain('holder "test-holder" does not exist');
+  });
+
+  it('reports every problem at once', () => {
+    expect(problems({ 'a.json': {}, 'b.json': mill }).split('\n').length).toBeGreaterThan(1);
+  });
+});

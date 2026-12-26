@@ -1,0 +1,51 @@
+{
+  "steps": { "part": "Part", "plan": "Plan", "setup": "Setup", "simulate": "Simulate", "make": "Make" },
+  "stepsLabel": "Steps of a job",
+  "notBuilt": "Not built yet",
+  "workshop": {
+    "title": "Your workshop",
+    "intro": "The app plans every job from these numbers. Values marked as a guess need checking before a real cut.",
+    "mill": "Mill",
+    "holders": "Tool holders",
+    "tools": "Tools",
+    "materials": "Materials"
+  },
+  "groups": { "reach": "Reach", "speeds": "Speeds", "table": "Table and probe", "files": "Gcode files" },
+  "values": {
+    "travelX": "X travel",
+    "travelY": "Y travel",
+    "travelZ": "Z travel",
+    "tilt": "A tilt",
+    "turn": "B turn",
+    "spindle": "Spindle",
+    "maxFeed": "Fastest feed",
+    "maxTurnRate": "Fastest turn",
+    "tableOffset": "Centre of rotation above the table",
+    "maxTableLoad": "Heaviest load",
+    "probeDiameter": "Widest tool for the probe",
+    "probeStickOut": "Longest tool for the probe",
+    "extension": "File type",
+    "maxFileSize": "Largest file",
+    "toolChange": "Tool changes",
+    "length": "Spindle to nut end",
+    "nutRadius": "Nut radius",
+    "diameter": "Diameter",
+    "flutes": "Flutes",
+    "cuttingLength": "Cutting length",
+    "density": "Density",
+    "depthPerPass": "Depth per pass",
+    "chipPerTooth": "Chip per tooth"
+  },
+  "toolChange": {
+    "file-per-tool": "One file per tool",
+    "single-file": "One file for all tools",
+    "untested": "not tested on a real mill"
+  },
+  "basis": { "published": "Published", "measured": "Measured", "guess": "Guess" },
+  "units": { "deg": "°", "deg/s": "°/s", "g/cm3": "g/cm³", "mm/tooth": "mm", "ratio": "", "count": "" },
+  "noLimit": "No limit",
+  "range": "{min} to {max}",
+  "megabytes": "{n} MB",
+  "failed": "The app could not start",
+  "source": "Code on GitHub"
+}

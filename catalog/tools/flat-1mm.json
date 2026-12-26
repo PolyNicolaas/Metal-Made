@@ -1,0 +1,31 @@
+{
+  "kind": "tool",
+  "id": "flat-1mm",
+  "name": "Flat end mill, 1 mm",
+  "sources": {
+    "size": {
+      "basis": "published",
+      "title": "Nominal size"
+    },
+    "usual": {
+      "basis": "guess",
+      "title": "Usual for this size. Check yours."
+    }
+  },
+  "shape": "flat-end-mill",
+  "diameter": {
+    "value": 1,
+    "unit": "mm",
+    "from": "size"
+  },
+  "flutes": {
+    "value": 1,
+    "unit": "count",
+    "from": "usual"
+  },
+  "cuttingLength": {
+    "value": 3,
+    "unit": "mm",
+    "from": "usual"
+  }
+}

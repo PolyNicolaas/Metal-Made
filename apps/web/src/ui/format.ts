@@ -1,0 +1,25 @@
+import type { Amount, Range, Unit } from '@metal-made/catalog';
+import text from '../config/text.json';
+
+const BYTES_PER_MEGABYTE = 1e6;
+const FULL_TURN = 360;
+const number = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
+const labels: Partial<Record<Unit, string>> = text.units;
+
+const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+
+function withUnit(shown: string, unit: Unit) {
+  const label = labels[unit] ?? unit;
+  return label === '' || label.startsWith('°') ? shown + label : `${shown} ${label}`;
+}
+
+export function showAmount({ value, unit }: Amount): string {
+  if (unit === 'byte') return fill(text.megabytes, { n: number.format(value / BYTES_PER_MEGABYTE) });
+  return withUnit(number.format(value), unit);
+}
+
+export function showRange({ min, max, unit }: Range): string {
+  // an axis that can pass a full turn both ways never runs out in practice
+  if (unit === 'deg' && min < -FULL_TURN && max > FULL_TURN) return text.noLimit;
+  return withUnit(fill(text.range, { min: number.format(min), max: number.format(max) }), unit);
+}
