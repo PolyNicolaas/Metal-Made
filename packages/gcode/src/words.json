@@ -1,0 +1,16 @@
+{
+  "title": "{part} for {mill}",
+  "untested": "UNTESTED on a real machine. Simulate it, then run it in the air first.",
+  "stock": "Stock {x} x {y} x {z} mm, {material}",
+  "heights": "Stock underside {underside} mm and stock top {top} mm above the table. Centre of rotation {offset} mm above the table.",
+  "centre": "Stock centre X{x} Y{y} mm from the turn axis, seen from the top",
+  "tool": "T{number}: {tool}, {stickOut} mm out of the holder",
+  "zero": "Work zero: centre of rotation. The work offsets must all be zero.",
+  "side": "--- {side} ---",
+  "check": "Check: the {side} face of the part must point at the spindle",
+  "stages": {
+    "rough": "Rough",
+    "flats": "Finish flat faces",
+    "walls": "Finish walls"
+  }
+}

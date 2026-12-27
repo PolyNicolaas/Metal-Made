@@ -9,6 +9,7 @@
     "spec": { "basis": "published", "title": "V2-10 specification sheet", "url": "https://w-technika.cz/cdn/shop/files/v2-10-spec-v05.pdf" },
     "manual": { "basis": "published", "title": "Penta’s V2 user manual", "url": "https://cdn.shopify.com/s/files/1/0077/5477/6623/files/V2_Pocket_NC_Users_Manual.docx_1.pdf" },
     "probe": { "basis": "published", "title": "Penta’s tool length page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507844/V2+Series+Tool+Length+Offset" },
+    "model": { "basis": "published", "title": "V2-10 model in Penta’s simulator", "url": "https://sim.pentamachine.com" },
     "docs": { "basis": "published", "title": "Penta’s user documentation" },
     "typical": { "basis": "guess", "title": "Typical value. Yours is on the back of the Quick Start Guide." }
   },
@@ -23,6 +24,14 @@
   "maxTurnRate": { "value": 40, "unit": "deg/s", "from": "spec" },
   "spindle": { "min": 2000, "max": 10000, "unit": "rpm", "from": "spec" },
   "maxTableLoad": { "value": 680, "unit": "g", "from": "manual" },
+  "sides": [
+    { "id": "top", "name": "Top", "tilt": 90, "turn": 0, "unit": "deg", "from": "model" },
+    { "id": "front", "name": "Front", "tilt": 0, "turn": 0, "unit": "deg", "from": "model" },
+    { "id": "right", "name": "Right", "tilt": 0, "turn": 270, "unit": "deg", "from": "model" },
+    { "id": "back", "name": "Back", "tilt": 0, "turn": 180, "unit": "deg", "from": "model" },
+    { "id": "left", "name": "Left", "tilt": 0, "turn": 90, "unit": "deg", "from": "model" }
+  ],
+  "spindleFace": { "value": 159, "unit": "mm", "from": "model" },
   "tableOffset": { "value": 21.3, "unit": "mm", "from": "typical" },
   "safePosition": {
     "x": { "value": 63.5, "unit": "mm", "from": "docs" },
@@ -41,6 +50,21 @@
       { "system": "Windows", "url": "http://192.168.7.2", "from": "docs" },
       { "system": "Mac", "url": "http://192.168.6.2", "from": "docs" }
     ],
-    "toolChange": { "stopCode": "M0", "tested": false }
+    "toolChange": { "stopCode": "M0", "tested": false },
+    "program": {
+      "decimals": 3,
+      "start": ["%"],
+      "modes": ["G21", "G90 G94 G40 G17", "G64 P0.0127", "G54", "M5"],
+      "retract": ["G53 G0 Z{safeZ}", "G53 G0 X{safeX} Y{safeY}"],
+      "loadTool": ["T{tool} M6"],
+      "turnTable": ["G0 A{tilt} B{turn}"],
+      "message": "(MSG,{message})",
+      "comment": "({comment})",
+      "stop": ["M0"],
+      "spindleOn": ["S{spindle} M3", "G4 P3"],
+      "spindleOff": ["M5"],
+      "useOffsets": ["G54", "G43 H{tool}"],
+      "end": ["G49", "G0 A0. B0.", "M30", "%"]
+    }
   }
 }

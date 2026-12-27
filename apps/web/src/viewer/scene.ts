@@ -1,10 +1,12 @@
-import type { Part } from '@metal-made/import';
+import { apply, inverse, type Plan } from '@metal-made/toolpath';
 import {
   Box3,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   DirectionalLight,
   EdgesGeometry,
+  Float32BufferAttribute,
   Group,
   HemisphereLight,
   LineBasicMaterial,
@@ -18,15 +20,37 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import settings from '../config/import.json';
+import settings from '../config/viewer.json';
 
 const VIEW_ANGLE = 35;
 const MARGIN = 1.15;
 /** From the front, right and above. Z points up, as in the design. */
 const VIEW_FROM = new Vector3(0.9, -1.4, 1).normalize();
 
+/** What to draw. With a plan, the part stands in its blank with the toolpath around it. */
+export interface Shown {
+  bodies: Float32Array[];
+  plan?: Pick<Plan, 'stock'> & { sides: Pick<Plan['sides'][number], 'pose' | 'path'>[] };
+}
+
+/** The toolpath as pairs of points, seen from the table instead of the machine. */
+function pathLines(sides: NonNullable<Shown['plan']>['sides']) {
+  const lines: Record<'cut' | 'rapid', number[]> = { cut: [], rapid: [] };
+  for (const { pose, path } of sides) {
+    const back = inverse(pose);
+    let last: readonly number[] | null = null;
+    for (const m of path) {
+      if (m.kind === 'stage') continue;
+      const at = apply(back, m.x, m.y, m.z);
+      if (last) lines[m.kind === 'rapid' ? 'rapid' : 'cut'].push(...last, ...at);
+      last = at;
+    }
+  }
+  return lines;
+}
+
 export interface PartScene {
-  show(part: Part | null): void;
+  show(shown: Shown | null): void;
   close(): void;
 }
 
@@ -45,14 +69,16 @@ export function createScene(host: HTMLElement): PartScene {
   scene.add(camera, new HemisphereLight(0xffffff, 0x8088c0, 1.4));
 
   const surface = new MeshStandardMaterial({
-    color: 0xd9dce3,
+    color: settings.colours.part,
     metalness: 0.1,
     roughness: 0.65,
     polygonOffset: true, // keeps the edge lines in front of the faces
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   });
-  const line = new LineBasicMaterial({ color: 0x1b1d2b });
+  const line = new LineBasicMaterial({ color: settings.colours.edge });
+  const stockLine = new LineBasicMaterial({ color: settings.colours.stock });
+  const pathLine = { cut: new LineBasicMaterial({ color: settings.colours.cut }), rapid: new LineBasicMaterial({ color: settings.colours.rapid }) };
   const controls = new OrbitControls(camera, renderer.domElement);
   const around = new Sphere(new Vector3(), 1);
   let model = new Group();
@@ -98,17 +124,28 @@ export function createScene(host: HTMLElement): PartScene {
   };
 
   return {
-    show(part) {
+    show(shown) {
       clear();
-      for (const { triangles } of part?.bodies ?? []) {
+      for (const triangles of shown?.bodies ?? []) {
         const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(triangles, 3));
         geometry.computeVertexNormals();
         model.add(new Mesh(geometry, surface), new LineSegments(new EdgesGeometry(geometry, settings.edgeAngle), line));
       }
+      const before = around.clone();
+      if (shown?.plan) {
+        const [x0, y0, z0, x1, y1, z1] = shown.plan.stock;
+        const block = new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        model.add(new LineSegments(new EdgesGeometry(block), stockLine));
+        block.dispose();
+      }
       scene.add(model);
-      if (!part) return redraw();
-      new Box3().setFromObject(model).getBoundingSphere(around);
-      frame();
+      if (shown) new Box3().setFromObject(model).getBoundingSphere(around);
+      if (shown?.plan)
+        for (const [kind, points] of Object.entries(pathLines(shown.plan.sides)))
+          model.add(new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3)), pathLine[kind as 'cut' | 'rapid']));
+      // a small change to the job must not turn the view back
+      if (shown && !before.equals(around)) frame();
+      else redraw();
     },
     close() {
       cancelAnimationFrame(waiting);
@@ -116,7 +153,7 @@ export function createScene(host: HTMLElement): PartScene {
       controls.dispose();
       clear();
       surface.dispose();
-      line.dispose();
+      for (const m of [line, stockLine, ...Object.values(pathLine)]) m.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

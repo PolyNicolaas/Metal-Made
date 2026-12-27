@@ -35,6 +35,30 @@ const range = <K extends keyof UnitOf>(kind: K) =>
 const sources = z.record(id, z.strictObject({ basis, title: text, url: z.url({ protocol: /^https$/ }).optional() }));
 const entry = { id, name: text, sources };
 
+/** Lines of gcode with places to fill in, such as {tool}. The angles and positions come from the job. */
+const lines = (...places: string[]) =>
+  z.array(text).refine((all) => all.every((l) => [...l.matchAll(/\{(\w*)\}/g)].every((m) => places.includes(m[1]!))), `only these places can be filled in: ${places.join(', ') || 'none'}`);
+const line = (place: string) => text.refine((l) => l.includes(`{${place}}`), `needs {${place}}`);
+
+/** How this mill's controller wants each step of a program written. */
+const program = z.strictObject({
+  decimals: z.number().int().min(0).max(6),
+  start: lines(),
+  modes: lines(),
+  /** Moves to the safe position, where the table can turn. */
+  retract: lines('safeX', 'safeY', 'safeZ').min(1),
+  loadTool: lines('tool').min(1),
+  turnTable: lines('tilt', 'turn').min(1),
+  message: line('message'),
+  comment: line('comment'),
+  stop: lines().min(1),
+  spindleOn: lines('spindle').min(1),
+  spindleOff: lines().min(1),
+  useOffsets: lines('tool'),
+  end: lines(),
+});
+export type Program = z.infer<typeof program>;
+
 export const millSchema = z.strictObject({
   kind: z.literal('mill'),
   ...entry,
@@ -47,6 +71,10 @@ export const millSchema = z.strictObject({
   maxTurnRate: positive('turnRate'),
   spindle: range('spindle'),
   maxTableLoad: positive('mass'),
+  /** The ways the table can hold a part up to the tool. One side is cut at a time. */
+  sides: z.array(z.strictObject({ id, name: text, tilt: z.number(), turn: z.number(), unit: z.literal(units.angle), from })).min(1),
+  /** From the spindle's face to the centre of rotation, with Z at 0. Gives the expected tool length offset. */
+  spindleFace: positive('length'),
   /** Height of the centre of rotation above the table. Differs per machine, so the owner must confirm it. */
   tableOffset: positive('length'),
   /** Machine position where the table can turn without touching anything. */
@@ -64,6 +92,7 @@ export const millSchema = z.strictObject({
       /** True once a program with a tool change has worked on a real mill. Until then a job gets one tool. */
       tested: z.boolean(),
     }),
+    program,
   }),
 });
 

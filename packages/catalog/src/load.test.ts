@@ -18,6 +18,8 @@ const mill = {
   maxTurnRate: { value: 10, unit: 'deg/s', from: 'made-up' },
   spindle: range(100, 200, 'rpm'),
   maxTableLoad: { value: 100, unit: 'g', from: 'made-up' },
+  sides: [{ id: 'over', name: 'Over', tilt: 90, turn: 0, unit: 'deg', from: 'made-up' }],
+  spindleFace: mm(100),
   tableOffset: mm(5),
   safePosition: { x: mm(0), y: mm(0), z: mm(0) },
   probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
@@ -27,6 +29,21 @@ const mill = {
     maxFileSize: { value: 1000, unit: 'byte', from: 'made-up' },
     pages: [{ system: 'Any', url: 'http://mill.test', from: 'made-up' }],
     toolChange: { stopCode: 'M0', tested: true },
+    program: {
+      decimals: 3,
+      start: [],
+      modes: ['G21'],
+      retract: ['G53 G0 Z{safeZ}'],
+      loadTool: ['T{tool} M6'],
+      turnTable: ['G0 A{tilt} B{turn}'],
+      message: '(MSG,{message})',
+      comment: '({comment})',
+      stop: ['M0'],
+      spindleOn: ['S{spindle} M3'],
+      spindleOff: ['M5'],
+      useOffsets: ['G43 H{tool}'],
+      end: ['M30'],
+    },
   },
 };
 
@@ -45,6 +62,11 @@ describe('loadCatalog', () => {
     const catalog = loadCatalog({ 'a.json': mill, 'b.json': holder });
     expect(catalog.mills.map((m) => m.name)).toEqual(['Test mill']);
     expect(sourceOf(catalog.mills[0]!, catalog.mills[0]!.tableOffset).basis).toBe('guess');
+  });
+
+  it('rejects gcode with a place nobody fills in', () => {
+    const program = { ...mill.controller.program, loadTool: ['T{number} M6'] };
+    expect(problems({ 'a.json': { ...mill, controller: { ...mill.controller, program } }, 'b.json': holder })).toContain('loadTool');
   });
 
   it.each([

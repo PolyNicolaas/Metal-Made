@@ -12,14 +12,19 @@ function licences(): string {
   const own = [`${root}/apps/web`, ...readdirSync(`${root}/packages`).map((p) => `${root}/packages/${p}`)];
   const used = own.flatMap((folder) => Object.keys((JSON.parse(readFileSync(`${folder}/package.json`, 'utf8')) as { dependencies?: object }).dependencies ?? {}));
   const texts = [...new Set(used)].sort().flatMap((name) => {
+    if (own.some((f) => (JSON.parse(readFileSync(`${f}/package.json`, 'utf8')) as { name: string }).name === name)) return [];
     const folder = `${root}/node_modules/${name}`;
-    return ['', '/dist'].flatMap((sub) =>
+    const title = `${name}\n${'='.repeat(name.length)}\n\n`;
+    const found = ['', '/dist'].flatMap((sub) =>
       existsSync(folder + sub)
         ? readdirSync(folder + sub)
             .filter((f) => /^licen[cs]e/i.test(f))
-            .map((f) => `${name}\n${'='.repeat(name.length)}\n\n${readFileSync(`${folder}${sub}/${f}`, 'utf8')}`)
+            .map((f) => `${title}${readFileSync(`${folder}${sub}/${f}`, 'utf8')}`)
         : [],
     );
+    if (found.length) return found;
+    // some packages only name their licence, so its text is kept in this repository
+    return `${title}${readFileSync(`${root}/licences/${name}.txt`, 'utf8')}`;
   });
   return texts.join('\n\n');
 }

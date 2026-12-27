@@ -1,0 +1,6 @@
+{
+  "material": "machinable-wax",
+  "tool": "flat-1-8in",
+  "waitBeforePlanning": 400,
+  "offsetTolerance": 4
+}

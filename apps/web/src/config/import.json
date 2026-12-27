@@ -1,6 +1,8 @@
 {
   "maxTriangles": 400000,
-  "step": { "maxDeviation": 0.01, "maxAngle": 0.2 },
-  "sample": "sample-bracket.stl",
-  "edgeAngle": 25
+  "step": {
+    "maxDeviation": 0.01,
+    "maxAngle": 0.2
+  },
+  "sample": "sample-bracket.stl"
 }

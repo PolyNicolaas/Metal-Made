@@ -1,0 +1,67 @@
+import type { Unit } from '@metal-made/catalog';
+import { useId, useState } from 'react';
+import text from '../config/text.json';
+import { fill, showNumber, unitLabel } from './format';
+
+const DECIMALS = 3;
+
+interface Props {
+  label: string;
+  /** What the person entered. Null follows the suggestion. */
+  value: number | null;
+  suggested: number;
+  unit: Unit;
+  /** How the value is kept, for one shown in another unit. */
+  scale?: number;
+  mayBeNegative?: boolean;
+  max?: number;
+  whole?: boolean;
+  note?: string;
+  /** Measured on the machine rather than chosen, so a suggestion is only a guess. */
+  measure?: boolean;
+  onChange: (value: number | null) => void;
+}
+
+export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNegative, max, whole, note, measure, onChange }: Props) {
+  const id = useId();
+  const shown = value === null ? '' : String(Number((value * scale).toFixed(DECIMALS)));
+  const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
+  const read = (raw: string) => {
+    const n = Number(raw.replace(',', '.'));
+    return Number.isFinite(n) && (mayBeNegative || n > 0) && (max === undefined || n <= max) && (!whole || Number.isInteger(n)) ? n : undefined;
+  };
+  const wrong = draft !== null && draft.trim() !== '' && read(draft) === undefined;
+  const words = measure ? text.fields.measure : text.fields.choose;
+  const state = wrong ? text.fields.wrong : value === null ? words.open : words.done;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <span className="entry">
+        <input
+          id={id}
+          inputMode="decimal"
+          autoComplete="off"
+          value={draft ?? shown}
+          placeholder={showNumber(suggested * scale, DECIMALS).replaceAll(',', '')}
+          aria-invalid={wrong || undefined}
+          aria-describedby={`${id}-note`}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setDraft(raw);
+            if (raw.trim() === '') return onChange(null);
+            const n = read(raw);
+            if (n !== undefined) onChange(n / scale);
+          }}
+          onBlur={() => !wrong && setDraft(null)}
+        />
+        {unitLabel(unit)}
+      </span>
+      <small id={`${id}-note`}>
+        <span className={wrong ? 'bad' : value === null && measure ? 'basis guess inline' : undefined}>
+          {fill(state, { value: showNumber(suggested * scale, DECIMALS) })}
+        </span>
+        {note && ` ${note}`}
+      </small>
+    </div>
+  );
+}

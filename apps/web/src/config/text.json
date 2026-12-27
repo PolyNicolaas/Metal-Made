@@ -89,16 +89,19 @@
       "camera-stop": "Ask for a stop when the camera sees a problem"
     },
     "notes": {
-      "plan": "Choose what to cut from and how. This is the next part to be built.",
-      "setup": "Mount the blank and tell the app where it is.",
       "simulate": "See the whole job before anything moves.",
-      "make": "Save the gcode here and upload it on the mill’s own page."
+      "make": "The gcode for this job. Saving it opens once the simulator can check it for collisions."
     }
   },
   "viewer": {
     "label": "3D view of the part. Drag to turn it, scroll to zoom.",
     "empty": "Open a part, or drop a file here.",
-    "failed": "This browser can’t show 3D. The rest of the app still works."
+    "failed": "This browser can’t show 3D. The rest of the app still works.",
+    "toolpath": {
+      "cut": "Cutting",
+      "rapid": "Moving in the air",
+      "stock": "Blank"
+    }
   },
   "part": {
     "open": "Open a part",
@@ -130,5 +133,110 @@
       "failed": "Something went wrong while opening this file. Try again, or export it in another format."
     }
   },
-  "licences": "Licences of the software inside"
+  "licences": "Licences of the software inside",
+  "fields": {
+    "choose": {
+      "open": "Suggested: {value}.",
+      "done": "Your value. Suggested: {value}."
+    },
+    "measure": {
+      "open": "Guess: {value}. Measure yours.",
+      "done": "Yours. The guess was {value}."
+    },
+    "wrong": "This number can’t be used."
+  },
+  "openFirst": "Open a part first.",
+  "plan": {
+    "blank": "Blank",
+    "material": "Material",
+    "tool": "Tool",
+    "oneTool": "One tool per job for now. Tool changes come once they are tested on the mill.",
+    "lie": "How the part lies",
+    "turn": {
+      "x": "Tip forward",
+      "y": "Tip right",
+      "z": "Turn"
+    },
+    "lieNote": "Z is up. The vise holds the bottom of the blank.",
+    "sides": "Cut from",
+    "sidesNote": "From a side, the tool reaches walls and pockets it can’t reach from above.",
+    "cutting": "Cutting values",
+    "finish": "Finish pass on walls and flat faces",
+    "values": {
+      "spindle": "Spindle",
+      "feed": "Feed",
+      "plunge": "Feed going down",
+      "depthPerPass": "Depth per pass",
+      "sidewaysStep": "Sideways step",
+      "rampAngle": "Ramp angle"
+    },
+    "result": "Toolpath",
+    "busy": "Working out the toolpath…",
+    "failed": "Something went wrong while planning. Change a value to try again.",
+    "ready": "Ready to simulate.",
+    "notReady": "This job can’t be cut yet.",
+    "time": "About {minutes} of cutting.",
+    "guesses": "{n} of {all} measurements are still guesses. Enter yours under Setup before a real cut.",
+    "minutes": "{n} min",
+    "hours": "{h} h {m} min",
+    "findings": {
+      "part-outside-stock": "The part sticks out of the sides of the blank. Use a bigger blank.",
+      "part-too-tall": "The part is taller than the blank. Use a taller blank.",
+      "stock-below-table": "The blank would sit below the table. Check its height and where its top is.",
+      "stock-not-held": "The vise jaws end below the blank. Check the heights of the jaws and the blank.",
+      "spindle-speed": "The spindle must turn between {min} and {max} rpm on this mill.",
+      "feed-too-fast": "This mill moves at {max} mm/min at most.",
+      "cuts-into-part": "{side}: the path would cut {depth} mm into the part.",
+      "past-travel": "The path goes {distance} mm past the end of the mill’s {axis} travel. Move the blank closer to the middle of the table or use a smaller one.",
+      "nothing-to-cut": "There is nothing to cut with these choices.",
+      "deeper-than-tool": "Each pass is deeper than the {length} mm the tool can cut.",
+      "shank-may-rub": "The deepest cut is {depth} mm, but the tool only cuts along {length} mm. Its shank may rub on tall walls.",
+      "material-left": "About {volume} mm³ stays around the part. Another side, or a smaller tool, may reach it.",
+      "bottom-gripped": "The bottom {height} mm of the part is inside the vise, so it is not cut.",
+      "out-of-reach": "{side}: the tool can’t reach the blank from here.",
+      "nothing-left": "{side}: nothing is left to cut from here.",
+      "limited-by-travel": "{side}: the cut stops {depth} mm down, where the mill’s Z travel ends.",
+      "limited-by-stick-out": "{side}: the cut stops {depth} mm down, before the holder touches the blank."
+    },
+    "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool."
+  },
+  "setup": {
+    "count": "{n} of {all} measured. The rest are guesses.",
+    "all": "Everything is measured.",
+    "keep": "Leave the mill’s work offsets at zero. The job finds the blank from these numbers.",
+    "groups": {
+      "blank": "Blank",
+      "place": "Where it sits",
+      "tool": "Tool and mill"
+    },
+    "holder": "Tool holder",
+    "toolNumber": "Tool number on the mill",
+    "values": {
+      "stockX": "Width, along X",
+      "stockY": "Depth, along Y",
+      "stockZ": "Height, along Z",
+      "stockTop": "Table to the top of the blank",
+      "jawTop": "Table to the top of the jaws",
+      "centreX": "Middle of the blank from the turn axis, X",
+      "centreY": "Middle of the blank from the turn axis, Y",
+      "tableOffset": "Table to the centre of rotation",
+      "stickOut": "Tool sticking out of the holder",
+      "toolOffset": "Tool length offset"
+    },
+    "notes": {
+      "stockX": "Left to right, seen from the front.",
+      "stockY": "Front to back.",
+      "centreX": "Right is plus.",
+      "centreY": "Away from the front is plus.",
+      "tableOffset": "On the back of the mill’s Quick Start Guide.",
+      "stickOut": "From the nut to the tip.",
+      "toolOffset": "The Z the mill shows with the tip at the centre of rotation."
+    },
+    "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
+    "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
+  },
+  "gcode": {
+    "label": "Gcode",
+    "lines": "{n} lines, {size}"
+  }
 }
