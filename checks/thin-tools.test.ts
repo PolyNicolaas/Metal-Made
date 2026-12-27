@@ -19,4 +19,4 @@ it.each([[['flat-2mm']], [['flat-6mm', 'flat-2mm', 'flat-1mm']]])('%s cut the sa
   const made = plan(planInput(job, settled, triangles));
   const run = simulate(writeGcode(made, gcodeJob(settled, 'sample')), simulatorInput(settled, made));
   expect(run.issues).toEqual([]);
-}, 60_000);
+});
