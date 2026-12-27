@@ -89,8 +89,8 @@
       "camera-stop": "Ask for a stop when the camera sees a problem"
     },
     "notes": {
-      "simulate": "See the whole job before anything moves.",
-      "make": "The gcode for this job. Saving it opens once the simulator can check it for collisions."
+      "simulate": "The finished gcode runs on a simple copy of your mill.",
+      "make": "Save the gcode, then upload it on the mill’s own page."
     }
   },
   "viewer": {
@@ -206,7 +206,8 @@
     "keep": "Leave the mill’s work offsets at zero. The job finds the blank from these numbers.",
     "groups": {
       "blank": "Blank",
-      "place": "Where it sits",
+      "vise": "Vise",
+      "place": "Where the blank sits",
       "tool": "Tool and mill"
     },
     "holder": "Tool holder",
@@ -221,7 +222,11 @@
       "centreY": "Middle of the blank from the turn axis, Y",
       "tableOffset": "Table to the centre of rotation",
       "stickOut": "Tool sticking out of the holder",
-      "toolOffset": "Tool length offset"
+      "toolOffset": "Tool length offset",
+      "viseX": "Width of the vise, along X",
+      "viseY": "Depth of the vise, along Y",
+      "viseCentreX": "Middle of the vise from the turn axis, X",
+      "viseCentreY": "Middle of the vise from the turn axis, Y"
     },
     "notes": {
       "stockX": "Left to right, seen from the front.",
@@ -230,7 +235,10 @@
       "centreY": "Away from the front is plus.",
       "tableOffset": "On the back of the mill’s Quick Start Guide.",
       "stickOut": "From the nut to the tip.",
-      "toolOffset": "The Z the mill shows with the tip at the centre of rotation."
+      "toolOffset": "The Z the mill shows with the tip at the centre of rotation.",
+      "viseX": "The jaws closed on the blank, at their widest.",
+      "viseCentreX": "Right is plus.",
+      "viseCentreY": "Away from the front is plus."
     },
     "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
     "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
@@ -238,5 +246,63 @@
   "gcode": {
     "label": "Gcode",
     "lines": "{n} lines, {size}"
+  },
+  "simulate": {
+    "busy": "Running the gcode…",
+    "blocked": "There is no gcode to run. See what to change under Plan.",
+    "clean": "No problems found.",
+    "warned": "No problems, but look at this first.",
+    "bad": "Don’t run this job.",
+    "limits": "It checks travel limits, collisions, the program itself and cuts into the part. The mill’s shapes are simplified, and covers and cables are left out, so watch the first run closely.",
+    "play": "Play",
+    "pause": "Pause",
+    "position": "Place in the job",
+    "speed": "Speed",
+    "times": "{n}×",
+    "show": "Show",
+    "line": "Line {n}",
+    "clock": "{now} of {all}",
+    "often": "{n} times.",
+    "moving": {
+      "tool": "tool",
+      "holder": "tool holder",
+      "spindle": "spindle"
+    },
+    "obstacle": {
+      "stock": "blank",
+      "vise": "vise",
+      "table": "table",
+      "platform": "platform under the table",
+      "drive": "A drive"
+    },
+    "issues": {
+      "unreadable-line": "A line can’t be read.",
+      "unknown-code": "{detail} is not a code the simulator knows.",
+      "no-units": "The program moves before it sets its units.",
+      "no-end": "The program has no end.",
+      "change-without-number": "A tool change has no tool number.",
+      "change-while-turning": "The tool is changed while the spindle turns.",
+      "wrong-tool": "The program uses another tool than this job’s.",
+      "no-tool-length": "Z moves before the tool length is applied.",
+      "spindle-speed": "The program asks for {value} rpm, which this spindle can’t do.",
+      "no-feed": "The program cuts before it sets a feed.",
+      "feed-too-fast": "The feed of {value} mm/min is faster than this mill can go.",
+      "pause-while-turning": "The program pauses with the spindle turning.",
+      "past-travel": "The program goes past the end of the {detail} travel.",
+      "hits": "The {moving} hits the {obstacle}.",
+      "hits-guessed-vise": "The {moving} hits the vise, but the vise’s size or place is still a guess. Measure it under Setup.",
+      "cuts-with-spindle-off": "The tool cuts with the spindle off.",
+      "turns-inside-stock": "The table turns while the tool is in the blank.",
+      "rapid-through-stock": "The tool moves at full speed through the blank.",
+      "cuts-into-part": "The program cuts {value} mm into the finished part."
+    }
+  },
+  "make": {
+    "save": "Save the gcode",
+    "waiting": "The simulator is still checking this job.",
+    "blocked": "This job can’t be saved yet. See Simulate.",
+    "noPlan": "This job can’t be saved yet. See Plan.",
+    "guesses": "{n} of {all} measurements are guesses. The file says so at the top. Don’t cut with it until yours are entered under Setup.",
+    "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button."
   }
 }

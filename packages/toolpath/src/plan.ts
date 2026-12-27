@@ -37,6 +37,9 @@ function secondsOf(path: SidePlan['path'], { mill, cutting }: PlanInput): number
   return minutes * 60 + rules.secondsPerSide;
 }
 
+/** Cell size for height maps of a blank this big. */
+export const gridFor = (size: readonly number[]) => Math.min(rules.coarsestGrid, Math.max(rules.finestGrid, Math.max(...size) / rules.gridShare));
+
 /** Plans the cuts for one tool. Slow for detailed parts, so run it away from the screen. */
 export function plan(input: PlanInput): Plan {
   const layout = layOut(input, rules.gripGap);
@@ -53,7 +56,7 @@ export function plan(input: PlanInput): Plan {
   });
   if (findings.some((f) => f.level === 'problem')) return result(0);
 
-  const cell = Math.min(rules.coarsestGrid, Math.max(rules.finestGrid, Math.max(...input.stock.size) / rules.gridShare));
+  const cell = gridFor(input.stock.size);
   let deepest = 0;
   for (const side of input.sides) {
     const made = planSide(input, layout, side, sides, cell);

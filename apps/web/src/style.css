@@ -88,3 +88,10 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--act); }
 .gcode { height: 50dvh; overflow: auto; margin: 0; padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 5px; font: 14px/1.5 ui-monospace, monospace; }
 .legend { position: absolute; left: 16px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; pointer-events: none; }
 .legend li::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--colour); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.link { border: 0; background: none; color: var(--act); text-decoration: underline; padding: 0 6px; min-height: 32px; }
+.player { display: grid; grid-template-columns: auto 1fr auto; gap: 10px 14px; align-items: center; margin: 20px 0 12px; }
+.player input, .player code { grid-column: 1 / -1; width: 100%; }
+.player input { accent-color: var(--act); min-height: 32px; margin: 0; }
+.player code { font: 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; min-height: 3em; }
+.time { font-variant-numeric: tabular-nums; }

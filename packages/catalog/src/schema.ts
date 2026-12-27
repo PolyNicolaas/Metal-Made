@@ -35,6 +35,15 @@ const range = <K extends keyof UnitOf>(kind: K) =>
 const sources = z.record(id, z.strictObject({ basis, title: text, url: z.url({ protocol: /^https$/ }).optional() }));
 const entry = { id, name: text, sources };
 
+const point = z.tuple([z.number(), z.number(), z.number()]);
+const solid = z.discriminatedUnion('shape', [
+  z.strictObject({ shape: z.literal('box'), min: point, max: point }).refine((b) => b.min.every((v, i) => v < b.max[i]!), 'min must be below max'),
+  z
+    .strictObject({ shape: z.literal('cylinder'), axis: z.enum(['x', 'y', 'z']), radius: z.number().positive(), from: z.number(), to: z.number() })
+    .refine((c) => c.from < c.to, 'from must be below to'),
+]);
+export type Solid = z.infer<typeof solid>;
+
 /** Lines of gcode with places to fill in, such as {tool}. The angles and positions come from the job. */
 const lines = (...places: string[]) =>
   z.array(text).refine((all) => all.every((l) => [...l.matchAll(/\{(\w*)\}/g)].every((m) => places.includes(m[1]!))), `only these places can be filled in: ${places.join(', ') || 'none'}`);
@@ -75,6 +84,18 @@ export const millSchema = z.strictObject({
   sides: z.array(z.strictObject({ id, name: text, tilt: z.number(), turn: z.number(), unit: z.literal(units.angle), from })).min(1),
   /** From the spindle's face to the centre of rotation, with Z at 0. Gives the expected tool length offset. */
   spindleFace: positive('length'),
+  /** Rough shapes for finding collisions, in machine axes measured from the centre of rotation. */
+  shapes: z.strictObject({
+    unit: z.literal(units.length),
+    from,
+    table: z.strictObject({ radius: z.number().positive(), thickness: z.number().positive() }),
+    /** Measured from the middle of the spindle's face, upwards along Z. */
+    spindle: z.array(solid).min(1),
+    /** What tilts with the table but does not turn with it, drawn at no tilt. */
+    platform: z.array(solid),
+    /** What neither tilts nor turns, on the table's side. */
+    drive: z.array(solid),
+  }),
   /** Height of the centre of rotation above the table. Differs per machine, so the owner must confirm it. */
   tableOffset: positive('length'),
   /** Machine position where the table can turn without touching anything. */

@@ -1,7 +1,8 @@
 import type { Catalog, Holder, Material, Mill, Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
-import { apply, boxOf, move, poseAt, type PlanInput, type Triangles } from '@metal-made/toolpath';
-import type { CuttingValue, Job, Measurement } from './job';
+import type { SimulatorInput } from '@metal-made/simulator';
+import { apply, boxOf, move, poseAt, type Plan, type PlanInput, type Triangles } from '@metal-made/toolpath';
+import { measurements, type CuttingValue, type Job, type Measurement } from './job';
 import start from './starting-values.json';
 
 const clamp = (v: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, v));
@@ -33,6 +34,8 @@ export interface SettledJob {
   cutting: Record<CuttingValue, number>;
   /** What the app works with where the person has not said otherwise. */
   suggested: { measured: Record<Measurement, number>; cutting: Record<CuttingValue, number> };
+  /** Measurements that are still the app's guess. */
+  guesses: Measurement[];
   sides: Mill['sides'];
   finish: boolean;
 }
@@ -68,6 +71,10 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
       jawTop: underside + start.held,
       centreX: 0,
       centreY: 0,
+      viseX: start.vise[0]!,
+      viseY: start.vise[1]!,
+      viseCentreX: 0,
+      viseCentreY: 0,
       stickOut: start.stickOut,
       toolOffset: Number((holder.length.value + stickOut - mill.spindleFace.value).toFixed(3)),
     },
@@ -81,6 +88,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     measured: prefer(m, suggested.measured),
     cutting: prefer(job.cutting, suggested.cutting),
     suggested,
+    guesses: measurements.filter((k) => m[k] === null),
     sides: mill.sides.filter((s) => looksDown(s) || job.sideIds.includes(s.id)),
     finish: job.finish,
   };
@@ -115,5 +123,31 @@ export function gcodeJob(settled: SettledJob, partName: string): GcodeJob {
     cutting,
     stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop },
     tableOffset: m.tableOffset,
+    guesses: settled.guesses.length,
+  };
+}
+
+const VISE: Measurement[] = ['viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'jawTop'];
+
+/** What the simulator may know: the machine, the tool and the blank, but nothing about the planned path. */
+export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan, 'stock' | 'placed'>): SimulatorInput {
+  const { mill, tool, holder, toolNumber, measured: m, guesses } = settled;
+  const table = -m.tableOffset;
+  return {
+    mill,
+    tool: {
+      number: toolNumber,
+      diameter: tool.diameter.value,
+      stickOut: m.stickOut,
+      offset: m.toolOffset,
+      holder: { radius: holder.nutRadius.value, length: holder.length.value },
+    },
+    table,
+    stock,
+    vise: {
+      box: [m.viseCentreX - m.viseX / 2, m.viseCentreY - m.viseY / 2, table, m.viseCentreX + m.viseX / 2, m.viseCentreY + m.viseY / 2, table + m.jawTop],
+      guessed: VISE.some((k) => guesses.includes(k)),
+    },
+    part: placed,
   };
 }

@@ -1,6 +1,7 @@
 {
   "title": "{part} for {mill}",
   "untested": "UNTESTED on a real machine. Simulate it, then run it in the air first.",
+  "guesses": "DO NOT CUT. {n} measurements in this file are guesses.",
   "stock": "Stock {x} x {y} x {z} mm, {material}",
   "heights": "Stock underside {underside} mm and stock top {top} mm above the table. Centre of rotation {offset} mm above the table.",
   "centre": "Stock centre X{x} Y{y} mm from the turn axis, seen from the top",

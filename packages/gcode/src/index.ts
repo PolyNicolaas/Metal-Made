@@ -11,6 +11,8 @@ export interface GcodeJob {
   cutting: { spindle: number; feed: number; plunge: number };
   stock: { size: [number, number, number]; centre: [number, number]; top: number };
   tableOffset: number;
+  /** How many measurements nobody has made yet. */
+  guesses: number;
 }
 
 const COMMENT_DECIMALS = 3;
@@ -44,6 +46,7 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
   add(program.start);
   comment(words.title, { part: job.part, mill: mill.name });
   comment(words.untested);
+  if (job.guesses) comment(words.guesses, { n: job.guesses });
   const [w, d, h] = stock.size.map(short) as [string, string, string];
   comment(words.stock, { x: w, y: d, z: h, material: job.materialName });
   comment(words.heights, { underside: short(stock.top - stock.size[2]), top: short(stock.top), offset: short(job.tableOffset) });

@@ -1,0 +1,79 @@
+import type { Mill } from '@metal-made/catalog';
+import type { Box, HeightMap, Matrix, Point, Triangles } from '@metal-made/toolpath';
+
+/** Everything but the gcode. Positions are measured from the centre of rotation, with Z up from the table. */
+export interface SimulatorInput {
+  mill: Mill;
+  tool: { number: number; diameter: number; stickOut: number; offset: number; holder: { radius: number; length: number } };
+  /** Height of the table. */
+  table: number;
+  stock: Box;
+  vise: { box: Box; guessed: boolean };
+  part: Triangles;
+}
+
+export type Moving = 'tool' | 'holder' | 'spindle';
+export type Obstacle = 'stock' | 'vise' | 'table' | 'platform' | 'drive';
+export type IssueCode =
+  | 'unreadable-line'
+  | 'unknown-code'
+  | 'no-units'
+  | 'no-end'
+  | 'change-without-number'
+  | 'change-while-turning'
+  | 'wrong-tool'
+  | 'no-tool-length'
+  | 'spindle-speed'
+  | 'no-feed'
+  | 'feed-too-fast'
+  | 'pause-while-turning'
+  | 'past-travel'
+  | 'hits'
+  | 'hits-guessed-vise'
+  | 'cuts-with-spindle-off'
+  | 'turns-inside-stock'
+  | 'rapid-through-stock'
+  | 'cuts-into-part';
+
+/** Something wrong in the program. The app that shows it chooses the words. */
+export interface Issue {
+  level: 'problem' | 'warning';
+  code: IssueCode;
+  /** First place it happens: line of the file, counted from 1, and seconds into the job. */
+  line: number;
+  time: number;
+  /** How often it happens. */
+  count: number;
+  moving?: Moving;
+  obstacle?: Obstacle;
+  /** What the message needs to say, such as an axis or a code. */
+  detail?: string;
+  value?: number;
+}
+
+export interface Step {
+  /** Seconds into the job when it ends. */
+  time: number;
+  kind: 'start' | 'pause' | 'turn' | 'rapid' | 'feed';
+  line: number;
+  /** Tip of the tool in machine axes. */
+  tip: Point;
+  tilt: number;
+  turn: number;
+  /** Which of `views` this step cuts in. */
+  view: number;
+}
+
+/** One way the table stands during the job. */
+export interface View {
+  pose: Matrix;
+  heights: HeightMap;
+}
+
+export interface Simulation {
+  steps: Step[];
+  views: { pose: Matrix; box: Box }[];
+  cell: number;
+  seconds: number;
+  issues: Issue[];
+}
