@@ -2,7 +2,7 @@
 
 Turns a part designed in Shapr3D into checked gcode for a Pocket NC desktop mill. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
 
-**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one tool, writes the gcode and runs it in a simulator. A job without problems can be saved. Nothing has been cut on a real mill yet.
+**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one tool, writes the gcode and runs it in a simulator. A job without problems can be saved. A camera can check the blank against the hand measurements. Nothing has been cut on a real mill yet.
 
 **Limits:** a job uses one tool until a tool change has been tested on a real mill. The web version can't reach the mill, so it shows those parts grayed out.
 
@@ -28,6 +28,7 @@ npm run check   # types, tests and a full build
 | `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
 | `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
 | `packages/simulator` | Runs finished gcode on a simple copy of the mill and looks for collisions |
+| `packages/camera` | Calibrates a camera, finds the blank in its pictures and compares it with the hand measurements. `sheets.json` holds the printed markers, `rules.json` its tolerances |
 | `packages/connections` | What an app must provide: storage, mill and camera |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |
 | `licences/` | Licence texts of packages that don't bring their own |
@@ -41,6 +42,12 @@ npm run check   # types, tests and a full build
 - A plan with a problem never becomes gcode.
 - The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem.
 - The gcode stops for the person after a tool is loaded and after every turn of the table.
+
+## Camera check
+
+Under Setup, "Check with a camera" has a practice mode with a pretend camera and mill. The camera only says when to measure again. It never changes a number in the job. Pictures stay in the browser. It has been tested on simulated pictures, not yet with a real camera.
+
+[js-aruco2](https://github.com/damianofalcioni/js-aruco2) (MIT) finds the printed markers.
 
 ## Add a mill, tool or material
 

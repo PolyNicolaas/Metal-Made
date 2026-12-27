@@ -6,7 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { readCatalog } from './catalog';
 import app from './config/app.json';
+import camera from './config/camera.json';
 import text from './config/text.json';
+import { browserCamera } from './connections/browser-camera';
 import { browserStorage } from './connections/browser-storage';
 import './style.css';
 
@@ -14,7 +16,7 @@ const root = createRoot(document.getElementById('root')!);
 try {
   root.render(
     <StrictMode>
-      <App catalog={readCatalog()} storage={browserStorage(app.id)} mill={null} />
+      <App catalog={readCatalog()} storage={browserStorage(app.id)} camera={browserCamera({ ...camera, picture: camera.picture as [number, number] })} mill={null} />
     </StrictMode>,
   );
 } catch (error) {

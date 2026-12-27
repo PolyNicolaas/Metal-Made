@@ -43,7 +43,27 @@ export interface Frame {
   takenAt: number;
 }
 
+/** Measuring needs a focus that stays the same, because refocusing changes sizes in the picture. */
+export interface Focus {
+  /** Whether the camera keeps its focus. Null when it doesn't say. */
+  held: boolean | null;
+  /** The camera's own number for the distance, to set the same focus next time. */
+  distance: number | null;
+}
+
 export interface CameraFeed {
+  /** Tells this camera and picture size from others, also the next time it is opened. */
+  key: string;
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+  /** Stops the camera from refocusing by itself, at a given distance or where it is now. */
+  holdFocus(distance?: number): Promise<Focus>;
+  /** Lets the camera focus once, then holds it there. */
+  refocus(): Promise<Focus>;
+  /** Calls back when the camera is unplugged. */
+  onEnd(ended: () => void): void;
   grab(): Promise<Frame>;
   /** Calls back with new pictures until the returned function is called. Used to watch a cut. */
   watch(onFrame: (frame: Frame) => void): () => void;
@@ -52,7 +72,15 @@ export interface CameraFeed {
 
 export interface CameraConnection {
   list(): Promise<{ id: string; label: string }[]>;
+  /** Fails with a CameraError when there is no usable camera. */
   open(id?: string): Promise<CameraFeed>;
+}
+
+export type CameraErrorCode = 'not-found' | 'in-use' | 'not-allowed';
+export class CameraError extends Error {
+  constructor(readonly code: CameraErrorCode) {
+    super(code);
+  }
 }
 
 export interface Connections {

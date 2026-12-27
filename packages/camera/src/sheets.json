@@ -1,0 +1,11 @@
+{
+  "dictionary": "ARUCO_MIP_36h12",
+  "maxWrongBits": 2,
+  "board": { "firstMarker": 0, "columns": 5, "rows": 7, "marker": 22, "pitch": 29 },
+  "cards": {
+    "small": { "firstMarker": 40, "columns": 2, "rows": 2, "marker": 10, "pitch": 12.5, "size": 26 },
+    "large": { "firstMarker": 44, "columns": 2, "rows": 2, "marker": 19, "pitch": 23, "size": 46 }
+  },
+  "still": { "firstMarker": 50, "columns": 1, "rows": 1, "marker": 25, "pitch": 25, "size": 33 },
+  "paper": [210, 279]
+}

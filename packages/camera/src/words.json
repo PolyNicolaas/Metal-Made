@@ -1,0 +1,16 @@
+{
+  "sheet": {
+    "title": "Camera calibration sheet",
+    "print": "Print at 100% (actual size). Tape it to something flat and stiff, such as glass or a clipboard.",
+    "across": "Across",
+    "down": "Down",
+    "measure": ["Measure both lines with calipers, from outer black edge to outer black edge.", "They should be close to {line} mm. Type the two real lengths into the app.", "Printers are often 0.2 to 1% off, and the app corrects for that."]
+  },
+  "cards": {
+    "title": "Camera cards",
+    "print": "Print together with the calibration sheet, on the same printer, at 100%.",
+    "small": "Turning card, small. Cut out one, stick it flat on the front of the vise or the blank.",
+    "large": "Turning card, large. Better if there is room for it. Use one card, not both.",
+    "still": ["Keep-still marker. Stick it on a part of the mill that never moves, in view of the camera.", "It tells the app when the camera has been bumped."]
+  }
+}

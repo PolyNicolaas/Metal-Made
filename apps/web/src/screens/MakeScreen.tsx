@@ -2,19 +2,11 @@ import { measurements, type SettledJob } from '@metal-made/job';
 import text from '../config/text.json';
 import type { PlanState } from '../job/use-plan';
 import { fill } from '../ui/format';
+import { saveFile } from '../ui/save-file';
 import { GcodeView } from './GcodeView';
 import { isTooLarge } from './PlanResult';
 
 const t = text.make;
-
-function save(gcode: string, name: string) {
-  const url = URL.createObjectURL(new Blob([gcode], { type: 'text/plain' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** Hands over the gcode, but only when the simulator found no problem in exactly this text. */
 export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled, partName }: { plan: PlanState; settled: SettledJob; partName: string }) {
@@ -27,7 +19,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
     <>
       <h1>{text.steps.make}</h1>
       <p className="soft">{text.workflow.notes.make}</p>
-      <button type="button" className="main button" disabled={!ready} onClick={() => save(gcode!, partName + settled.mill.controller.fileExtension)}>
+      <button type="button" className="main button" disabled={!ready} onClick={() => saveFile(gcode!, partName + settled.mill.controller.fileExtension, 'text/plain')}>
         {t.save}
       </button>
       <div role="status">

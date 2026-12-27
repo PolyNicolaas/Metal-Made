@@ -1,5 +1,7 @@
 import type { Catalog } from '@metal-made/catalog';
 import { measurements, type Measurement, type SettledJob } from '@metal-made/job';
+import { comparisonsOf, namesOf } from '../camera/compare';
+import type { CameraState } from '../camera/use-camera';
 import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { JobState } from '../job/use-job';
@@ -20,20 +22,30 @@ interface Props {
   state: JobState;
   settled: SettledJob;
   catalog: Catalog;
+  camera: CameraState;
 }
 
 /** Everything the person measures on the mill. An empty field works with a guess and says so. */
-export function SetupScreen({ state: { job, change }, settled, catalog }: Props) {
+export function SetupScreen({ state: { job, change }, settled, catalog, camera }: Props) {
   const { mill, tool, holder, measured, suggested } = settled;
   const done = measurements.length - settled.guesses.length;
   const away = Math.abs(measured.toolOffset - suggested.measured.toolOffset);
   const { maxDiameter, maxStickOut } = mill.probe;
   const noProbe = tool.diameter.value > maxDiameter.value || measured.stickOut > maxStickOut.value;
+  const checked = camera.practised ? null : comparisonsOf(camera, settled); // practice says nothing about this blank
+  const differs = checked?.filter((c) => c.verdict === 'differs') ?? [];
   return (
     <>
       <h1>{text.steps.setup}</h1>
       <p role="status">{done === measurements.length ? <strong className="good">{t.all}</strong> : fill(t.count, { n: String(done), all: String(measurements.length) })}</p>
       <p className="soft">{t.keep}</p>
+      <p>
+        <a className="button" href="#camera">
+          {t.camera.open}
+        </a>
+      </p>
+      {differs.length > 0 && <p className="bad">{fill(t.camera.differs, { names: namesOf(differs) })}</p>}
+      {checked?.every((c) => c.verdict === 'agrees') && <p className="good">{t.camera.agrees}</p>}
       {GROUPS.map(({ id, values }) => (
         <section key={id}>
           <h2>{t.groups[id]}</h2>

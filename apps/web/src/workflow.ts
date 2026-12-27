@@ -13,7 +13,7 @@ export interface WorkflowPart {
 export const workflow: { step: StepId; parts: WorkflowPart[] }[] = [
   { step: 'part', parts: [{ id: 'open-design', built: true }, { id: 'check-fit', built: true }] },
   { step: 'plan', parts: [{ id: 'choose-stock', built: true }, { id: 'make-toolpath', built: true }] },
-  { step: 'setup', parts: [{ id: 'measure', built: true }, { id: 'camera-check' }, { id: 'camera-guide', needsMill: true }] },
+  { step: 'setup', parts: [{ id: 'measure', built: true }, { id: 'camera-check', built: true }, { id: 'camera-guide', needsMill: true }] },
   { step: 'simulate', parts: [{ id: 'simulate', built: true }, { id: 'find-problems', built: true }] },
   {
     step: 'make',

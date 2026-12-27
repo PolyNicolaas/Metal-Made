@@ -1,0 +1,18 @@
+{
+  "sheet": { "pictures": 12, "minPictures": 5, "minMarkers": 12, "minLine": 0.94, "maxLine": 1.06, "maxMiss": 1.2, "maxFocalError": 0.01, "newPlace": 0.06, "newTilt": 0.012, "steady": 0.001 },
+  "blank": {
+    "minPictures": 4,
+    "minTurn": 20,
+    "minCorners": 12,
+    "maxMiss": 1.5,
+    "maxAngleOff": 1.5,
+    "belowTable": 30,
+    "aboveJaws": 0.3,
+    "roundedEdge": 0.1,
+    "realWorld": 0.3,
+    "tolerance": 0.5,
+    "twistTolerance": 1,
+    "vague": 2
+  },
+  "bumped": { "pixels": 1.5, "atWidth": 1920, "plus": 0.5 }
+}
