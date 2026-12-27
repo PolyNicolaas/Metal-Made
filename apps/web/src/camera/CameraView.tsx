@@ -1,7 +1,7 @@
 import { blockByHand, directionsSeen, lowestSeen, outlineSeen, topCornersSeen, type Markers, type Pixel } from '@metal-made/camera';
 import type { Frame } from '@metal-made/connections';
 import type { SettledJob } from '@metal-made/job';
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import settings from '../config/camera.json';
 import text from '../config/text.json';
 import { fill } from '../ui/format';
@@ -21,8 +21,8 @@ function Lines({ lines, kind }: { lines: Pixel[][]; kind: string }) {
 }
 const outlines = (markers: Markers) => Object.values(markers).map((corners): Pixel[] => [...corners, corners[0]!]);
 
-/** The camera's picture, live or taken, with what the app found drawn over it. */
-export function CameraView({ state, settled }: { state: CameraState; settled: SettledJob | null }) {
+/** The camera's picture, live or taken, with what the app found drawn over it. Children are drawn instead of the blank. */
+export function CameraView({ state, settled, legend, children }: { state: CameraState; settled: SettledJob | null; legend?: ReactNode; children?: ReactNode }) {
   const { source, still, sheetView, shots, selected, lens, result, busy, placeCorner } = state;
   const canvas = useRef<HTMLCanvasElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -40,7 +40,7 @@ export function CameraView({ state, settled }: { state: CameraState; settled: Se
   const real = still ?? source;
   if (!real) return <div className="viewer camera"><p>{t.empty}</p></div>;
 
-  const shot = selected === null ? null : shots[selected]!;
+  const shot = selected === null || children !== undefined ? null : shots[selected]!;
   const seen = shot && result && lens && settled ? { l: lens.lens, camera: result.camera, tilt: shot.tilt, turn: shot.turn } : null;
   const hand = settled && blockByHand(settled.measured);
   const low = settled ? lowestSeen(settled.measured) : 0;
@@ -58,6 +58,7 @@ export function CameraView({ state, settled }: { state: CameraState; settled: Se
     <div className="viewer camera">
       <canvas ref={canvas} role="img" aria-label={t.view} />
       <svg ref={svg} viewBox={`0 0 ${real.width} ${real.height}`} style={{ '--unit': unit } as CSSProperties}>
+        {children}
         {sheetView && <Lines lines={outlines(sheetView.markers)} kind="marker" />}
         {shot && !seen && <Lines lines={outlines(shot.taken?.markers ?? {})} kind="marker" />}
         {seen && hand && <Lines lines={outlineSeen(seen.l, seen.camera, seen.tilt, seen.turn, hand, low)} kind="hand" />}
@@ -98,6 +99,7 @@ export function CameraView({ state, settled }: { state: CameraState; settled: Se
             ),
         )}
       </svg>
+      {legend}
       {seen && (
         <ul className="legend">
           <li className="hand">{t.blank.legend.hand}</li>

@@ -58,7 +58,7 @@ export function edgesSeen(b: Block, low: number, eye: Point): { corners: Point[]
 }
 
 /** Places along a line across an edge where the brightness jumps, with how strongly. */
-function jumps(g: Gray, x: number, y: number, nx: number, ny: number, reach: number, least: number): [offset: number, strength: number][] {
+export function jumps(g: Gray, x: number, y: number, nx: number, ny: number, reach: number, least: number): [offset: number, strength: number][] {
   const v: number[] = [];
   for (let s = -reach - 1; s <= reach + 1; s += 0.5)
     v.push(Math.abs(brightness(g, x + nx * (s + 0.7), y + ny * (s + 0.7)) - brightness(g, x + nx * (s - 0.7), y + ny * (s - 0.7))));

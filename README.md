@@ -28,8 +28,8 @@ npm run check   # types, tests and a full build
 | `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
 | `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
 | `packages/simulator` | Runs finished gcode on a simple copy of the mill and looks for collisions |
-| `packages/camera` | Calibrates a camera, finds the blank in its pictures and compares it with the hand measurements. `sheets.json` holds the printed markers, `rules.json` its tolerances |
-| `packages/connections` | What an app must provide: storage, mill and camera |
+| `packages/camera` | Calibrates a camera, finds the blank in its pictures and compares it with the hand measurements, and the finished part with the design. `sheets.json` holds the printed markers, `rules.json` its tolerances |
+| `packages/connections` | What an app must provide: storage, mill, camera and a place for pictures |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |
 | `licences/` | Licence texts of packages that don't bring their own |
 | `checks/` | Tests that keep the rules below |
@@ -45,7 +45,7 @@ npm run check   # types, tests and a full build
 
 ## Camera check
 
-Under Setup, "Check with a camera" has a practice mode with a pretend camera and mill. The camera only says when to measure again. It never changes a number in the job. Pictures stay in the browser. It has been tested on simulated pictures, not yet with a real camera.
+Under Setup, "Check with a camera" has a practice mode with a pretend camera and mill. The camera only says when to measure again. It never changes a number in the job. Under Make, the same camera keeps pictures during the cut and compares the finished part with its design, which is a rough check that can miss a millimetre. Pictures stay in the browser. It has been tested on simulated pictures, not yet with a real camera.
 
 [js-aruco2](https://github.com/damianofalcioni/js-aruco2) (MIT) finds the printed markers.
 

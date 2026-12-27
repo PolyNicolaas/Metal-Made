@@ -83,9 +83,26 @@ export class CameraError extends Error {
   }
 }
 
+/** A picture kept from a cut. */
+export interface CutPicture {
+  takenAt: number;
+  reason: 'start' | 'timed' | 'end' | 'by-hand';
+  jpeg: Uint8Array<ArrayBuffer>;
+  /** Whether the camera had moved since the blank was checked. Null when that can't be told. */
+  bumped: boolean | null;
+}
+export interface PictureStore {
+  /** Oldest first. */
+  list(): Promise<CutPicture[]>;
+  add(picture: CutPicture): Promise<void>;
+  remove(takenAt: number): Promise<void>;
+  clear(): Promise<void>;
+}
+
 export interface Connections {
   storage: Storage;
   /** Null where the app cannot reach a mill. Everything that needs one is then shown grayed out. */
   mill: MillLink | null;
   camera: CameraConnection;
+  pictures: PictureStore;
 }

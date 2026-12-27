@@ -122,3 +122,11 @@ a.button { text-decoration: none; }
 .angle { display: flex; align-items: center; justify-content: space-between; }
 button[aria-pressed='true'] { border-color: var(--act); }
 progress { width: 100%; accent-color: var(--act); }
+.camera .spot.same { fill: #5dffb0; --colour: #5dffb0; }
+.camera .spot.off { fill: #ff5b3a; --colour: #ff5b3a; }
+.camera .spot.unclear { fill: #ffd54a; --colour: #ffd54a; }
+.camera ellipse { fill: none; stroke: #ff5b3a; stroke-width: calc(2.5px * var(--unit)); }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; }
+.strip button { flex: 0 0 132px; flex-direction: column; align-items: start; gap: 4px; padding: 6px; font-size: 14px; }
+.strip img { width: 100%; display: block; }
+.shots small { display: block; margin-top: 4px; }

@@ -1,8 +1,9 @@
 import {
-  calibrate, CameraProblem, cardIn, findMarkers, measureBlank, practiceCamera, toGray,
-  type BlankPicture, type HandMeasured, type Lens, type Markers, type PracticeCamera, type PrintScale, type ProblemCode,
+  calibrate, CameraProblem, cardIn, comparePart, findMarkers, measureBlank, practiceCamera, toGray,
+  type BlankPicture, type Block, type HandMeasured, type Lens, type Markers, type Pose, type PracticeCamera, type PrintScale, type ProblemCode,
 } from '@metal-made/camera';
 import type { Frame } from '@metal-made/connections';
+import type { Triangles } from '@metal-made/toolpath';
 
 let practice: PracticeCamera | undefined;
 const now = (picture: Omit<Frame, 'takenAt'>): Frame => ({ ...picture, takenAt: Date.now() });
@@ -18,6 +19,9 @@ const tasks = {
     return { gray, markers, card: cardIn(markers, print) };
   },
   measure: (lens: Lens, pictures: BlankPicture[], hand: HandMeasured) => measureBlank(lens, pictures, hand),
+  compare(lens: Lens, camera: Pose, tilt: number, turn: number, triangles: Triangles, frame: Frame, blank: Block, jawTop: number) {
+    return comparePart(lens, camera, tilt, turn, triangles, toGray(frame), blank, jawTop);
+  },
   practise(hand: Parameters<typeof practiceCamera>[0]) {
     practice = practiceCamera(hand);
     const { width, height, line, sheetPictures } = practice;
@@ -25,6 +29,7 @@ const tasks = {
   },
   practiceSheet: (i: number) => now(practice!.sheet(i)),
   practiceBlank: (tilt: number, turn: number) => now(practice!.blank(tilt, turn)),
+  practicePart: (triangles: Triangles, tilt: number, turn: number) => now(practice!.part(triangles, tilt, turn)),
 };
 export type Tasks = typeof tasks;
 export interface TaskRequest {

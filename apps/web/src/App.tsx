@@ -2,7 +2,10 @@ import type { Catalog } from '@metal-made/catalog';
 import type { Connections } from '@metal-made/connections';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CameraView } from './camera/CameraView';
+import { PartLegend, PartOverlay } from './camera/PartOverlay';
 import { useCamera } from './camera/use-camera';
+import { useCutPictures } from './camera/use-cut-pictures';
+import { usePartCheck } from './camera/use-part-check';
 import app from './config/app.json';
 import text from './config/text.json';
 import { useJob } from './job/use-job';
@@ -12,6 +15,7 @@ import { usePart } from './part/use-part';
 import { CameraScreen } from './screens/CameraScreen';
 import { MakeScreen } from './screens/MakeScreen';
 import { PartScreen } from './screens/PartScreen';
+import { PicturesScreen } from './screens/PicturesScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SimulateScreen } from './screens/SimulateScreen';
@@ -25,12 +29,14 @@ import { workflow } from './workflow';
 const MILL_KEY = 'mill';
 const WORKSHOP = 'workshop';
 const CAMERA = 'camera';
+const PICTURES = 'pictures';
+const PARENT: Record<string, string> = { [CAMERA]: 'setup', [PICTURES]: 'make' };
 const steps = workflow.map((w) => w.step);
-const places = [...steps, CAMERA, WORKSHOP] as const;
+const places = [...steps, CAMERA, PICTURES, WORKSHOP] as const;
 
-type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill' | 'camera'>;
+type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill' | 'camera' | 'pictures'>;
 
-export function App({ catalog, storage, mill: millLink, camera: cameras }: Props) {
+export function App({ catalog, storage, mill: millLink, camera: cameras, pictures }: Props) {
   const place = usePlace(places, 'part');
   const opened = useRef(() => {});
   const part = usePart(useCallback(() => opened.current(), []));
@@ -42,13 +48,15 @@ export function App({ catalog, storage, mill: millLink, camera: cameras }: Props
   const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills[0]!;
 
   const job = useJob(storage, catalog, mill, part.part);
-  const camera = useCamera(cameras, storage, job.settled, place === CAMERA);
+  const camera = useCamera(cameras, storage, job.settled, place === CAMERA || place === PICTURES);
   opened.current = () => {
     job.newPart();
     camera.forgetBlank();
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP && place !== CAMERA);
+  const cutPictures = useCutPictures(camera, pictures);
+  const partCheck = usePartCheck(camera, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));
   const playback = usePlayback(plan.simulated, place === 'simulate');
   const shown = useMemo<Shown | null>(() => {
     if (place !== 'part' && plan.answer) return { bodies: [plan.answer.plan.placed], plan: plan.answer.plan };
@@ -56,7 +64,7 @@ export function App({ catalog, storage, mill: millLink, camera: cameras }: Props
   }, [place === 'part', plan.answer, part.part]);
 
   const link = (id: string, name: string) => (
-    <a href={`#${id}`} aria-current={place === id ? 'page' : place === CAMERA && id === 'setup' ? 'true' : undefined}>
+    <a href={`#${id}`} aria-current={place === id ? 'page' : PARENT[place] === id ? 'true' : undefined}>
       {name}
     </a>
   );
@@ -92,6 +100,15 @@ export function App({ catalog, storage, mill: millLink, camera: cameras }: Props
           <CameraView state={camera} settled={job.settled} />
           <section className="panel">
             <CameraScreen state={camera} settled={job.settled} />
+          </section>
+        </main>
+      ) : place === PICTURES ? (
+        <main className="job">
+          <CameraView state={camera} settled={job.settled} legend={<PartLegend state={partCheck} />}>
+            <PartOverlay state={partCheck} />
+          </CameraView>
+          <section className="panel">
+            <PicturesScreen camera={camera} cut={cutPictures} part={partCheck} settled={job.settled} />
           </section>
         </main>
       ) : (

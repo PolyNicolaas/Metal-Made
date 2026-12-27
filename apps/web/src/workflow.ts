@@ -22,7 +22,7 @@ export const workflow: { step: StepId; parts: WorkflowPart[] }[] = [
       { id: 'send-gcode', needsMill: true },
       { id: 'mill-status', needsMill: true },
       { id: 'mill-control', needsMill: true },
-      { id: 'cut-pictures' },
+      { id: 'cut-pictures', built: true },
       { id: 'camera-stop', needsMill: true },
     ],
   },

@@ -308,7 +308,8 @@
     "blocked": "This job can’t be saved yet. See Simulate.",
     "noPlan": "This job can’t be saved yet. See Plan.",
     "guesses": "{n} of {all} measurements are guesses. The file says so at the top. Don’t cut with it until yours are entered under Setup.",
-    "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button."
+    "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button.",
+    "pictures": "Take pictures"
   },
   "camera": {
     "title": "Camera check",
@@ -427,5 +428,56 @@
       "moved": "The camera has moved since the other pictures. Start again and keep it still.",
       "failed": "Something went wrong with the camera check. Try again."
     }
+  },
+  "pictures": {
+    "title": "Pictures of the cut",
+    "back": "Back to the gcode",
+    "during": "During the cut",
+    "duringNote": "The app keeps pictures on this device and warns when the camera gets bumped. It can’t stop the mill, so stay near the stop button.",
+    "every": "Take a picture every",
+    "seconds": "{n} seconds",
+    "minutes": "{n} min",
+    "start": "Start",
+    "stop": "Stop",
+    "now": "Take one now",
+    "live": "Show live",
+    "running": "Taking pictures. Keep this page open and in front.",
+    "bumped": "The camera has moved since the blank was checked. Check the blank again before comparing the part.",
+    "count": "{n} pictures",
+    "one": "1 picture",
+    "latest": "The newest {n} are shown.",
+    "save": "Save all",
+    "clear": "Delete all",
+    "sure": "Really delete all?",
+    "notKept": "This browser won’t keep the pictures. Save them before closing the page.",
+    "picture": "{time}, {reason}",
+    "reasons": {
+      "start": "start",
+      "timed": "timed",
+      "end": "end",
+      "by-hand": "by hand"
+    },
+    "part": "The finished part",
+    "partSteps": [
+      "Leave the part in the vise, stop the spindle and brush off the chips.",
+      "Send X, Y and Z to the same spot as for the blank.",
+      "Turn the mill to each pair of angles below and take the picture. One view can miss a mistake that another shows."
+    ],
+    "needsBlank": "Check the blank first. That tells the app where the camera is.",
+    "needsPlan": "The app is still working out where the part sits.",
+    "practice": "One end of the practice part is 1 mm too short.",
+    "practiseAll": "Take them all",
+    "same": "No clear difference",
+    "off": "Look here: about {n} mm off",
+    "unclear": "Too little shows from here",
+    "where": "Picture {n}: about {by} mm off near X {x}, Y {y}, and {z} mm above the table. Measure it with calipers.",
+    "allSame": "No clear difference from the design in these pictures.",
+    "limits": "This is a rough check. It can miss errors of a millimetre or more, and can’t see hole depths. Measure what has to fit.",
+    "legend": {
+      "same": "Matches",
+      "off": "Off",
+      "unclear": "Can’t tell"
+    },
+    "hidden": "The keep-still marker is hidden, so the app can’t tell if the camera moved. Clear the view and try again."
   }
 }
