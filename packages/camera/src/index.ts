@@ -1,6 +1,7 @@
 export { blockByHand, compareWithHand, directionsSeen, lowestSeen, measureBlank, outlineSeen, topCornersSeen } from './block';
 export type { BlankPicture, Comparison, HandMeasured, MeasuredBlank, MeasuredBlock } from './block';
 export { calibrate, isLineLikely, judgeSheet, readCalibration, sheetPictures, type Calibration, type SheetView } from './calibrate';
+export { comparePart, type PartCheck, type PartSpot } from './compare';
 export { findMarkers, toGray } from './markers';
 export { isBumped, isCardClear, movedBetween } from './place';
 export { boardLine, boardMarkers, cardIn, type PrintScale } from './sheets';

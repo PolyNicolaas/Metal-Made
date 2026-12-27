@@ -36,7 +36,7 @@ export function renderer(l: Lens, noise: number, seed: number) {
   const looks = new Float32Array(across * (height + 1) * 2);
   for (let y = 0; y <= height; y++) for (let x = 0; x <= width; x++) looks.set(direction(l, [x, y]), (y * across + x) * 2);
   const nearness = new Float32Array(width * height * SAMPLES.length);
-  const paints = new Uint16Array(nearness.length);
+  const paints = new Uint32Array(nearness.length);
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   return (faces: Face[], pose: Pose, look: Look): Picture => {

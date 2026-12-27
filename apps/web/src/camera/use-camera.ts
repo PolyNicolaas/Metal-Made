@@ -21,6 +21,8 @@ export interface Shot {
 }
 export type Trouble = { code: CameraProblem['code'] | CameraError['code'] | 'unplugged' | 'moved' | 'failed'; value: number };
 export type Source = { width: number; height: number } & ({ kind: 'camera'; feed: CameraFeed; focus: Focus } | { kind: 'practice' });
+/** `hidden` when the marker showed before but not now, `unknown` when it never did. */
+export type Bumped = 'yes' | 'no' | 'hidden' | 'unknown';
 type Kept = { lens: Calibration; focusDistance: number | null };
 
 function readKept(text: string | null): Kept | null {
@@ -47,7 +49,7 @@ const troubleFrom = (e: unknown): Trouble => {
   return { code: 'failed', value: 0 };
 };
 
-/** The camera, its lens and the pictures of the blank. `open` says whether its screen is showing. */
+/** The camera, its lens and the pictures of the blank. `open` says whether a screen that uses it is showing. */
 export function useCamera(connection: CameraConnection, storage: Storage, settled: SettledJob | null, open: boolean) {
   const ask = useMemo(cameraWorker, []);
   const [source, setSource] = useState<Source | null>(null);
@@ -89,7 +91,7 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
     setSheetView(null);
   }, []);
   useEffect(() => {
-    if (!open) close(); // the camera's light goes off with its screen. The pictures stay
+    if (!open) close(); // the camera's light goes off with its screens. The pictures stay
   }, [open, close]);
   useEffect(() => close, [close]);
 
@@ -135,12 +137,15 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
       close();
       used.current = '';
       const { width, height, line } = await ask('practise', settled!.measured);
-      setLens(null);
-      setLines([line, line]);
-      forgetSheet();
-      forgetBlank();
       setPractised(true);
-      setStill(await ask('practiceSheet', 0));
+      if (!(practised && result)) {
+        // otherwise carry on where the practice was
+        setLens(null);
+        setLines([line, line]);
+        forgetSheet();
+        forgetBlank();
+        setStill(await ask('practiceSheet', 0));
+      }
       setSource({ kind: 'practice', width, height });
     });
 
@@ -235,7 +240,18 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
       throw e;
     }
   };
+  /** A picture for the parts that come after the blank. In practice, `pretend` draws it. */
+  const picture = async (pretend: () => Promise<Frame>) => (source!.kind === 'camera' ? source!.feed.grab() : pretend());
+  /** Whether the camera has moved since the pictures of the blank, going by the marker that never moves. */
+  const bumpedSince = async (frame: Frame): Promise<Bumped> => {
+    const before = shots.map((s) => s.taken?.markers).find((m) => m && movedBetween(m, m) !== null);
+    if (!before) return 'unknown';
+    const moved = movedBetween(before, await ask('markers', frame));
+    return moved === null ? 'hidden' : isBumped(moved, frame.width) ? 'yes' : 'no';
+  };
+
   return {
+    ask, run, picture, bumpedSince, setStill,
     source, cameras, lens, lines, sheet, sheetView, shots, selected, still, result, practised, trouble, busy,
     connect, practise, refocus, watchSheet, practiseSheet, setLines,
     /** Whether the marker that never moves shows in a picture. */

@@ -14,5 +14,6 @@
     "twistTolerance": 1,
     "vague": 2
   },
+  "part": { "sharpAngle": 25, "reach": 1.5, "tolerance": 0.5, "leastContrast": 8, "otherLine": 3.5, "leastClear": 0.4, "blankStep": 0.5 },
   "bumped": { "pixels": 1.5, "atWidth": 1920, "plus": 0.5 }
 }

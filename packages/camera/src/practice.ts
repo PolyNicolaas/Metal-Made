@@ -1,4 +1,4 @@
-import { apply, multiply, poseAt, SAME, type Matrix, type Point } from '@metal-made/toolpath';
+import { apply, multiply, poseAt, SAME, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { blockByHand, type HandMeasured } from './block';
 import { isInk } from './codes';
 import { add, cross, scale, subtract, turn, unit } from './linear';
@@ -51,6 +51,23 @@ function disc(top: number): Face[] {
   });
 }
 
+/** Pushes the far right end of a part back. */
+function shortened(triangles: Triangles, by: number): Triangles {
+  const { within, over } = settings.shortEnd;
+  const out = triangles.slice();
+  let right = -Infinity;
+  for (let i = 0; i < out.length; i += 3) right = Math.max(right, out[i]!);
+  for (let i = 0; i < out.length; i += 3) out[i]! -= by * Math.max(0, Math.min(1, (out[i]! - right + within) / over));
+  return out;
+}
+function solid(triangles: Triangles): Face[] {
+  const point = (i: number): Point => [triangles[i]!, triangles[i + 1]!, triangles[i + 2]!];
+  return Array.from({ length: triangles.length / 9 }, (_, i): Face => {
+    const corner = point(i * 9);
+    return { corner, across: subtract(point(i * 9 + 3), corner), down: subtract(point(i * 9 + 6), corner), triangle: true, colour: colours.blank };
+  });
+}
+
 /** A printed sheet, given where its first marker corner is and which way its paper runs. */
 function paper(grid: Grid, width: number, height: number, edgeX: number, edgeY: number, pose: Pose): Face {
   const [x, y] = [apply(pose.turn, 1, 0, 0), apply(pose.turn, 0, 1, 0)];
@@ -91,6 +108,11 @@ export interface PracticeCamera {
   sheetPictures: number;
   sheet(i: number): Picture;
   blank(tilt: number, turn: number): Picture;
+  /**
+   * The finished part, still joined to the rest of the blank. In practice its right end is too short,
+   * to show what a mistake looks like.
+   */
+  part(triangles: Triangles, tilt: number, turn: number, short?: number): Picture;
   /** What the block really measures. */
   truth: Block;
   camera: Pose;
@@ -115,12 +137,14 @@ export function practiceCamera(hand: HandMeasured & { viseX: number; viseY: numb
   // the card stands on the front of the vise, or on the table where the vise is low
   const cardTop = Math.max(hand.jawTop, card.size + 1) + table;
   const standing: Matrix = [1, 0, 0, 0, 0, 1, 0, -1, 0];
-  const riding: Face[] = [
+  const mounted: Face[] = [
     ...disc(table),
     ...box([hand.viseX, hand.viseY, hand.jawTop], [hand.viseCentreX, hand.viseCentreY, table + hand.jawTop / 2], 0, 0, colours.vise),
-    ...box([truth.sizeX, truth.sizeY, hand.stockZ], [truth.centreX, truth.centreY, truth.top - hand.stockZ / 2], truth.twist, settings.roundedEdge, colours.blank),
     paper(card, card.size, card.size, edge, edge, { turn: multiply(standing, turn([0, 0, 0.03])), shift: [hand.viseCentreX - 11, hand.viseCentreY - hand.viseY / 2 - 1, cardTop - edge] }),
   ];
+  const underside = truth.top - hand.stockZ;
+  /** What stands of the blank, up to a height. */
+  const blankUpTo = (top: number) => box([truth.sizeX, truth.sizeY, top - underside], [truth.centreX, truth.centreY, (top + underside) / 2], truth.twist, settings.roundedEdge, colours.blank);
   const stillEdge = (still.size - still.marker) / 2;
   const fixed: Face[] = [
     ...box([260, 40, 12], [0, -78, -70], 0, 0, colours.wall),
@@ -148,7 +172,14 @@ export function practiceCamera(hand: HandMeasured & { viseX: number; viseY: numb
     },
     blank(tilt, turnAngle) {
       const pose = poseAt(tilt, turnAngle);
-      return draw([...moved(riding, pose), ...fixed], camera, look(colours.bench));
+      return draw([...moved([...mounted, ...blankUpTo(truth.top)], pose), ...fixed], camera, look(colours.bench));
+    },
+    part(triangles, tilt, turnAngle, short = settings.shortEnd.by) {
+      const made = shortened(triangles, short);
+      let bottom = Infinity;
+      for (let i = 2; i < made.length; i += 3) bottom = Math.min(bottom, made[i]!);
+      const pose = poseAt(tilt, turnAngle);
+      return draw([...moved([...mounted, ...(bottom > underside ? blankUpTo(bottom) : []), ...solid(made)], pose), ...fixed], camera, look(colours.bench));
     },
   };
 }

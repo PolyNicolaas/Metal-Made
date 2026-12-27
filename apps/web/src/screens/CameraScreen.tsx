@@ -1,17 +1,16 @@
-import { boardLine, isLineLikely, sheetPictures, sheetsPdf, type Comparison } from '@metal-made/camera';
+import { boardLine, isLineLikely, sheetPictures, type Comparison } from '@metal-made/camera';
 import type { SettledJob } from '@metal-made/job';
 import { useEffect, useRef, useState } from 'react';
 import { comparisonsOf, namesOf } from '../camera/compare';
-import type { CameraState, Trouble } from '../camera/use-camera';
-import settings from '../config/camera.json';
+import { CameraSource, troubleWords } from '../camera/CameraSource';
+import type { CameraState } from '../camera/use-camera';
 import text from '../config/text.json';
+import { AngleField } from '../ui/AngleField';
 import { fill, showNumber, unitLabel } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
-import { saveFile } from '../ui/save-file';
+import { Steps } from '../ui/Steps';
 
 const t = text.camera;
-const COUNTS_FROM_ZERO: Trouble['code'][] = ['card-unclear', 'angles-disagree']; // people count pictures from one
-const troubleWords = ({ code, value }: Trouble) => fill(t.troubles[code], { n: showNumber(COUNTS_FROM_ZERO.includes(code) ? value + 1 : value, 0) });
 /** Brings news into view, because the buttons that lead to it can be far down the panel. */
 function useReveal(news: unknown) {
   const place = useRef<HTMLHeadingElement>(null);
@@ -20,14 +19,6 @@ function useReveal(news: unknown) {
   }, [news]);
   return place;
 }
-const Steps = ({ steps }: { steps: string[] }) => (
-  <ol className="how">
-    {steps.map((s) => (
-      <li key={s}>{s}</li>
-    ))}
-  </ol>
-);
-
 function Lens({ state }: { state: CameraState }) {
   const { source, lens, lines, setLines, sheet, sheetView, busy } = state;
   const l = t.lens;
@@ -83,27 +74,6 @@ function Lens({ state }: { state: CameraState }) {
         </button>
       )}
     </section>
-  );
-}
-
-function AngleField({ label, value, disabled, onChange }: { label: string; value: number; disabled: boolean; onChange: (value: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
-  const read = (raw: string) => (raw.trim() === '' ? NaN : Number(raw.replace(',', '.')));
-  return (
-    <input
-      inputMode="decimal"
-      autoComplete="off"
-      aria-label={label}
-      disabled={disabled}
-      value={draft ?? String(value)}
-      aria-invalid={(draft !== null && !Number.isFinite(read(draft))) || undefined}
-      onChange={(e) => {
-        setDraft(e.target.value);
-        const n = read(e.target.value);
-        if (Number.isFinite(n)) onChange(n);
-      }}
-      onBlur={() => setDraft(null)}
-    />
   );
 }
 
@@ -261,8 +231,7 @@ function Blank({ state, settled }: { state: CameraState; settled: SettledJob }) 
 
 /** Checks the blank with a camera. It only ever asks to measure again, and never changes a number itself. */
 export function CameraScreen({ state, settled }: { state: CameraState; settled: SettledJob | null }) {
-  const { source, cameras, lens, trouble, busy } = state;
-  const focus = source?.kind === 'camera' ? source.focus : null;
+  const { source, lens, trouble } = state;
   const hasPictures = state.shots.some((s) => s.taken);
   const top = useReveal(trouble ?? state.result);
   return (
@@ -283,47 +252,7 @@ export function CameraScreen({ state, settled }: { state: CameraState; settled: 
               <p className="soft">{t.tested}</p>
             </>
           )}
-          {state.practised && <p className="warn">{t.practising}</p>}
-          <div className="buttons">
-            {source?.kind !== 'camera' && (
-              <button type="button" className={source ? undefined : 'main button'} disabled={busy} onClick={() => state.connect()}>
-                {hasPictures && !state.practised ? t.again : t.use}
-              </button>
-            )}
-            {!source && (
-              <button type="button" disabled={busy} onClick={state.practise}>
-                {t.practise}
-              </button>
-            )}
-            {!lens && (
-              <button type="button" onClick={() => saveFile(sheetsPdf(), settings.sheetsFile, 'application/pdf')}>
-                {t.sheets}
-              </button>
-            )}
-          </div>
-          {source?.kind === 'camera' && cameras.length > 1 && (
-            <label className="pick">
-              {t.choose}
-              <select value={source.feed.id} disabled={busy} onChange={(e) => state.connect(e.target.value)}>
-                {cameras.map((c, i) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label || fill(t.unnamed, { n: String(i + 1) })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {focus && <p className={focus.held === false ? 'warn' : 'soft'}>{focus.held ? t.focus.held : focus.held === false ? t.focus.free : t.focus.unknown}</p>}
-          {focus?.held && (
-            <button type="button" disabled={busy} onClick={state.refocus}>
-              {t.focus.again}
-            </button>
-          )}
-          {trouble && (
-            <p role="alert" className="bad">
-              {troubleWords(trouble)}
-            </p>
-          )}
+          <CameraSource state={state} sheets />
           {!source && !hasPictures && (
             <section>
               <h2>{t.placing}</h2>

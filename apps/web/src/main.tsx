@@ -9,14 +9,22 @@ import app from './config/app.json';
 import camera from './config/camera.json';
 import text from './config/text.json';
 import { browserCamera } from './connections/browser-camera';
+import { browserPictures } from './connections/browser-pictures';
 import { browserStorage } from './connections/browser-storage';
 import './style.css';
 
+const pictures = browserPictures(app.id);
 const root = createRoot(document.getElementById('root')!);
 try {
   root.render(
     <StrictMode>
-      <App catalog={readCatalog()} storage={browserStorage(app.id)} camera={browserCamera({ ...camera, picture: camera.picture as [number, number] })} mill={null} />
+      <App
+        catalog={readCatalog()}
+        storage={browserStorage(app.id)}
+        camera={browserCamera({ ...camera, picture: camera.picture as [number, number] })}
+        pictures={pictures}
+        mill={null}
+      />
     </StrictMode>,
   );
 } catch (error) {

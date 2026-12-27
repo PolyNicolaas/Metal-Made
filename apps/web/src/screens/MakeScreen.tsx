@@ -27,6 +27,11 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         {ready && guesses > 0 && <p className="warn">{fill(t.guesses, { n: String(guesses), all: String(measurements.length) })}</p>}
         {ready && <p>{t.first}</p>}
       </div>
+      <p>
+        <a className="button" href="#pictures">
+          {t.pictures}
+        </a>
+      </p>
       {gcode !== null && <GcodeView gcode={gcode} />}
     </>
   );

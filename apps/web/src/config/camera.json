@@ -4,6 +4,8 @@
   "sheetInterval": 250,
   "focusTime": 2500,
   "angles": [[0, 0], [0, 30], [0, 60], [25, 30], [45, 20], [45, 50]],
+  "partAngles": [[20, 0], [20, 60], [20, 120], [20, 180], [20, 240], [20, 300]],
+  "cut": { "every": [15, 60, 300], "first": 60, "keep": 400, "quality": 0.85, "shown": 30, "file": "cut-pictures.zip" },
   "arrowBeyond": 9,
   "arrowKeyStep": 2,
   "sheetsFile": "camera-sheets.pdf"
