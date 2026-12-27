@@ -2,7 +2,7 @@
 
 Turns a part designed in Shapr3D into checked gcode for a Pocket NC desktop mill. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
 
-**Status:** opens STEP, 3MF and STL files, shows the part in 3D and checks its size against the mill. Planning the cut and writing gcode come next.
+**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one tool, shows the toolpath in 3D and writes the gcode. The simulator comes next, and the gcode can be saved once it exists. Nothing has been cut on a real mill yet.
 
 **Limits:** a job uses one tool until a tool change has been tested on a real mill. The web version can't reach the mill, so it shows those parts grayed out.
 
@@ -24,8 +24,12 @@ npm run check   # types, tests and a full build
 | `packages/catalog` | Reads and checks the catalog |
 | `packages/import` | Turns a STEP, 3MF or STL file into one kind of part |
 | `packages/advice` | Works out what suits a part, such as whether the mill can reach it |
+| `packages/job` | The person's choices and measurements, and what follows from them |
+| `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
+| `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
 | `packages/connections` | What an app must provide: storage, mill and camera |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |
+| `licences/` | Licence texts of packages that don't bring their own |
 | `checks/` | Tests that keep the rules below |
 
 ## Rules the checks enforce
@@ -33,6 +37,8 @@ npm run check   # types, tests and a full build
 - Names, limits and addresses of mills, tools and materials live in `catalog/`, not in code.
 - Every catalog value has a unit and a source: published, measured or a guess.
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
+- A plan with a problem never becomes gcode.
+- The gcode stops for the person after a tool is loaded and after every turn of the table.
 
 ## Add a mill, tool or material
 

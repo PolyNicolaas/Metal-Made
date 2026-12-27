@@ -1,0 +1,13 @@
+{
+  "name": "@metal-made/job",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@metal-made/catalog": "*",
+    "@metal-made/gcode": "*",
+    "@metal-made/toolpath": "*",
+    "zod": "^4.6.7"
+  }
+}

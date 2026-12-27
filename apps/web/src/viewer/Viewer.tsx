@@ -1,9 +1,9 @@
-import type { Part } from '@metal-made/import';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import settings from '../config/viewer.json';
 import text from '../config/text.json';
-import { createScene, type PartScene } from './scene';
+import { createScene, type PartScene, type Shown } from './scene';
 
-export function Viewer({ part, onFile }: { part: Part | null; onFile: (file: File) => void }) {
+export function Viewer({ shown, onFile }: { shown: Shown | null; onFile: (file: File) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<PartScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -21,7 +21,7 @@ export function Viewer({ part, onFile }: { part: Part | null; onFile: (file: Fil
     setScene(made);
     return () => made.close();
   }, []);
-  useEffect(() => scene?.show(part), [scene, part]);
+  useEffect(() => scene?.show(shown), [scene, shown]);
 
   return (
     <div
@@ -39,7 +39,16 @@ export function Viewer({ part, onFile }: { part: Part | null; onFile: (file: Fil
       }}
     >
       <div ref={host} className="canvas" role="img" aria-label={text.viewer.label} />
-      {(failed || !part) && <p>{failed ? text.viewer.failed : text.viewer.empty}</p>}
+      {(failed || !shown) && <p>{failed ? text.viewer.failed : text.viewer.empty}</p>}
+      {shown?.plan && !failed && (
+        <ul className="legend">
+          {Object.entries(text.viewer.toolpath).map(([id, name]) => (
+            <li key={id} style={{ '--colour': settings.colours[id as keyof typeof text.viewer.toolpath] } as CSSProperties}>
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

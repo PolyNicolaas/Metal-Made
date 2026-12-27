@@ -1,0 +1,274 @@
+import { areaOf, climbLoops, covers, grow, union, type Shape, type XY } from './flat';
+import { apply, boxOf, inverse, move, poseAt, turnBox, type Box, type Matrix, type Triangles } from './geometry';
+import { HeightMap, partTops } from './height-map';
+import type { Layout } from './layout';
+import { nearest, PathWriter, trim, type Meets, type Probe, type Track } from './path';
+import rules from './rules.json';
+import { flatFaces, shadowsAt } from './slices';
+import type { Finding, PlanInput, Side, SidePlan } from './types';
+
+const NOTHING_TO_DO = 0.01;
+const SAME_LEVEL = 0.006;
+const WALL_SLACK = 0.01; // so a track that touches the wall is not counted as inside it
+const FACET_SLACK = 0.02; // curves are flat facets, so the path may sit this much inside one
+const EDGE_SLACK = 0.02;
+const STANDING = 0.05;
+const MAX_RINGS = 2000;
+
+export interface SideResult {
+  plan: SidePlan | null;
+  findings: Finding[];
+  /** Deepest place the path cuts into the part. */
+  gouge: number;
+  /** Deepest cut below the top of the stock. */
+  depth: number;
+}
+
+/** How deep this side may cut, and what sets that limit. */
+function depthLimit(input: PlanInput, layout: Layout, side: Side, fromAbove: boolean, stock: Box, part: Box) {
+  const { tool, mill } = input;
+  const findings: Finding[] = [];
+  const top = stock[5];
+  const byTravel = mill.travel.z.min - tool.offset + rules.travelMargin;
+  const byStickOut = top - tool.stickOut + rules.holderGap;
+  let floor = fromAbove ? Math.max(layout.part[2], layout.aboveJaws) : stock[2];
+  if (fromAbove && floor > layout.part[2] + NOTHING_TO_DO) findings.push({ level: 'note', code: 'bottom-gripped', side: side.id, values: { height: floor - layout.part[2] } });
+  let limit: 'limited-by-travel' | 'limited-by-stick-out' | null = null;
+  if (byTravel > floor) [floor, limit] = [byTravel, 'limited-by-travel'];
+  if (byStickOut > floor) [floor, limit] = [byStickOut, 'limited-by-stick-out'];
+  if (!fromAbove && floor < part[2]) floor = part[2];
+  if (floor >= top - NOTHING_TO_DO) return { floor, findings: [{ level: 'note', code: 'out-of-reach', side: side.id } satisfies Finding], reachable: false };
+  if (limit) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
+  return { floor, findings, reachable: true };
+}
+
+/** Depths to cut at: every flat face, with even steps between them. */
+function levels(stops: number[], top: number, { depthPerPass, finish }: PlanInput['cutting']) {
+  const allowance = finish ? Math.min(rules.flatAllowance, depthPerPass / 2) : 0;
+  const rough: { z: number; cut: number }[] = [];
+  const fine: number[] = [];
+  const passes = (height: number, depth: number) => Math.ceil(height / depth - 1e-6);
+  let from = top;
+  for (const stop of stops) {
+    const height = from - stop;
+    if (height < SAME_LEVEL) continue;
+    const n = passes(height, depthPerPass);
+    for (let i = 1; i <= n; i++) {
+      const z = i === n ? stop : from - (height * i) / n;
+      rough.push({ z, cut: i === n && height > allowance * 1.5 ? stop + allowance : z });
+    }
+    if (finish) {
+      const m = Math.max(n, passes(height, finish.depth));
+      for (let i = 1; i <= m; i++) fine.push(i === m ? stop : from - (height * i) / m);
+    }
+    from = stop;
+  }
+  return { rough, fine, allowance };
+}
+
+/** Whether a spot on the table still holds stock after the sides cut so far. */
+function standing(stock: Box, done: SidePlan[]) {
+  return (p: readonly [number, number, number]) => {
+    for (let i = 0; i < 3; i++) if (p[i]! < stock[i]! || p[i]! > stock[i + 3]!) return false;
+    return done.every(({ pose, heights }) => {
+      const q = apply(pose, ...p);
+      return heights.at(q[0], q[1]) >= q[2] + STANDING;
+    });
+  };
+}
+
+/** Spots spread over the end of the tool, to feel for stock with. */
+function toolSpots(radius: number, cell: number): XY[] {
+  const spots: XY[] = [[0, 0]];
+  for (const share of [0.5, Math.max(0.6, 1 - Math.max(0.1, cell / radius))])
+    for (let i = 0; i < 10; i++) spots.push([Math.cos((i * Math.PI) / 5) * radius * share, Math.sin((i * Math.PI) / 5) * radius * share]);
+  return spots;
+}
+
+interface Feeler {
+  stock: Box;
+  radius: number;
+  minY: number;
+  back: Matrix;
+  spots: XY[];
+  stands: ((p: readonly [number, number, number]) => boolean) | null;
+}
+/** Tells what the tool meets at a depth, looking up to `height` above it. */
+function feel({ stock, radius, minY, back, spots, stands }: Feeler, z: number, height: number): Probe {
+  const heights: number[] = [];
+  for (let h = Math.min(0.35, height * 0.9); h <= height; h += 0.5) heights.push(z + h);
+  if (!heights.length) heights.push(z + 0.35);
+  return (x, y): Meets => {
+    if (y < minY) return 'blocked';
+    const dx = Math.max(stock[0] - x, 0, x - stock[3]);
+    const dy = Math.max(stock[1] - y, 0, y - stock[4]);
+    if (dx * dx + dy * dy > (radius - EDGE_SLACK) ** 2) return 'air';
+    if (!stands) return 'stock';
+    return spots.some(([a, b]) => heights.some((h) => stands(apply(back, x + a, y + b, h)))) ? 'stock' : 'air';
+  };
+}
+
+/** Whether any part of the loops comes near enough to touch the stock. */
+function touches(loops: XY[][], stock: Box, radius: number): boolean {
+  const near = (x: number, y: number) => x > stock[0] - radius && x < stock[3] + radius && y > stock[1] - radius && y < stock[4] + radius;
+  return loops.some((loop) =>
+    loop.some((a, i) => {
+      const b = loop[(i + 1) % loop.length]!;
+      for (let t = 0; t < 1; t += 0.02) if (near(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return true;
+      return false;
+    }),
+  );
+}
+
+/** Whether a corner of one track lies within a distance of the other. */
+function closeTo(a: Track, b: Track, reach: number): boolean {
+  const last = b.points.length - (b.closed ? 0 : 1);
+  return a.points.some((u) => {
+    for (let i = 0; i < last; i++) {
+      const v = b.points[i]!;
+      const w = b.points[(i + 1) % b.points.length]!;
+      const dx = w[0] - v[0];
+      const dy = w[1] - v[1];
+      const length2 = dx * dx + dy * dy;
+      const t = length2 ? Math.max(0, Math.min(1, ((u[0] - v[0]) * dx + (u[1] - v[1]) * dy) / length2)) : 0;
+      if (Math.hypot(u[0] - v[0] - dx * t, u[1] - v[1] - dy * t) < reach) return true;
+    }
+    return false;
+  });
+}
+
+/** Loops that follow the walls, the one along the wall first. */
+function rings(shadow: Shape, stock: Box, radius: number, step: number, leave: number, probe: Probe): Track[][] {
+  const out: Track[][] = [];
+  if (!shadow.length) {
+    for (let k = 0; k < MAX_RINGS; k++) {
+      const e = radius - step * (k + 1);
+      const [x0, y0, x1, y1] = [stock[0] - e, stock[1] - e, stock[3] + e, stock[4] + e];
+      if (x1 - x0 < 0.02 || y1 - y0 < 0.02) break;
+      out.unshift(trim([[x0, y0], [x0, y1], [x1, y1], [x1, y0]], probe, radius));
+    }
+    return out;
+  }
+  for (let k = 0; k < MAX_RINGS; k++) {
+    const loops = climbLoops(grow(shadow, radius + leave + k * step));
+    if (!loops.length) break;
+    out.push(loops.flatMap((loop) => trim(loop, probe, radius)));
+    if (!touches(loops, stock, radius)) break;
+  }
+  return out;
+}
+
+/** Clears everything around the part at one depth, working towards the walls. */
+function clearArea(writer: PathWriter, tracks: Track[][], step: number, cut: Parameters<PathWriter['cut']>[1]): void {
+  // a loop waits for its neighbours one step further from the wall
+  const items = tracks.flatMap((ring, k) => ring.map((track) => ({ track, k, waits: 0, next: [] as number[] })));
+  items.forEach((a, i) => {
+    for (const b of items)
+      if (b.k === a.k + 1 && (closeTo(a.track, b.track, step * 1.6) || closeTo(b.track, a.track, step * 1.6))) {
+        a.waits++;
+        b.next.push(i);
+      }
+  });
+  const open = items.filter((i) => !i.waits);
+  while (open.length) {
+    const i = nearest(open, writer.spot, ({ track }) => (track.closed ? track.points : [track.points[0]!]));
+    const [item] = open.splice(i, 1);
+    writer.cut(item!.track, cut);
+    for (const n of item!.next) if (!--items[n]!.waits) open.push(items[n]!);
+  }
+}
+
+/** Plans everything the tool cuts while the table stands still. */
+export function planSide(input: PlanInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
+  const { tool, cutting } = input;
+  const pose = poseAt(side.tilt, side.turn);
+  const back = inverse(pose);
+  const fromAbove = pose[8] === 1;
+  if (!fromAbove && pose[5] !== 1) throw new Error(`Side "${side.id}" is neither from above nor level`);
+
+  const radius = tool.diameter / 2;
+  const step = Math.max(rules.minSidewaysStep, cutting.sidewaysStep * tool.diameter);
+  const triangles: Triangles = move(layout.triangles, pose);
+  const stock = turnBox(pose, layout.stock);
+  const top = stock[5];
+  const { floor, findings, reachable } = depthLimit(input, layout, side, fromAbove, stock, boxOf(triangles));
+  if (!reachable) return { plan: null, findings, gouge: 0, depth: 0 };
+
+  // from a level side, machine Y is height above the table
+  const minY = fromAbove ? -Infinity : Math.max(layout.part[2] + radius, layout.aboveJaws + radius, layout.table + tool.holderRadius + rules.holderGap);
+  const flats = flatFaces(triangles, floor, top - 0.02);
+  const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
+  const { rough, fine, allowance } = levels(stops, top, cutting);
+  const depths = new Set([...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);
+  const shadows = shadowsAt(triangles, [...depths].sort((a, b) => b - a));
+
+  const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands: done.length ? standing(layout.stock, done) : null };
+  const writer = new PathWriter({ clear: top + rules.clearance, minY, sidewaysStep: step, rampAngle: cutting.rampAngle });
+  const leave = cutting.finish?.leave ?? 0;
+  const area = (z: number, from: number, probe: Probe) => {
+    const shadow = shadows.get(z)!;
+    clearArea(writer, rings(shadow, stock, radius, step, leave, probe), step, { z, from, probe, wall: grow(shadow, radius + leave - WALL_SLACK) });
+  };
+
+  writer.stage('rough');
+  let from = top;
+  for (const { cut } of rough) {
+    area(cut, from, feel(feeler, cut, Math.max(0.3, from - cut)));
+    from = cut;
+  }
+  writer.lift();
+
+  if (cutting.finish) {
+    writer.stage('flats');
+    for (const face of flats) {
+      const region = grow(union(face.shape), radius * 0.9);
+      const probe = feel(feeler, face.z, cutting.depthPerPass);
+      area(face.z, face.z + allowance, (x, y) => {
+        const meets = probe(x, y);
+        return meets === 'stock' && !covers(region, x, y) ? 'air' : meets;
+      });
+    }
+    writer.lift();
+
+    writer.stage('walls');
+    // extra fine steps only where the wall is not upright
+    const wanted = new Set(rough.map((l) => l.z));
+    fine.forEach((z, i) => {
+      const next = fine[i + 1];
+      if (next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > 0.3) wanted.add(z);
+    });
+    let last = top;
+    for (const z of fine) {
+      if (!wanted.has(z)) continue;
+      const shadow = shadows.get(z)!;
+      const wall = grow(shadow, radius - WALL_SLACK);
+      const probe = feel(feeler, z, Math.max(0.3, last - z));
+      const tracks = climbLoops(grow(shadow, radius)).flatMap((loop) => trim(loop, probe, radius));
+      while (tracks.length) {
+        const [track] = tracks.splice(nearest(tracks, writer.spot, (t) => t.points), 1);
+        writer.cut(track!, { z, from: last, wall, probe: feel(feeler, z, 0.5), leadIn: leave + rules.leadInExtra });
+      }
+      last = z;
+    }
+    writer.lift();
+  }
+
+  const path = writer.path.filter((item, i, all) => item.kind !== 'stage' || (all[i + 1] && all[i + 1]!.kind !== 'stage'));
+  if (!path.length) return { plan: null, findings: findings.length ? findings : [{ level: 'note', code: 'nothing-left', side: side.id }], gouge: 0, depth: 0 };
+
+  const heights = new HeightMap(stock, cell);
+  const slack = new HeightMap(stock, cell);
+  let previous = null;
+  let lowest = top;
+  for (const m of path) {
+    if (m.kind === 'stage') continue;
+    if (previous) {
+      heights.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius);
+      slack.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius - FACET_SLACK);
+    }
+    lowest = Math.min(lowest, m.z);
+    previous = m;
+  }
+  const gouge = partTops(triangles, slack).reduce((worst, z, i) => Math.max(worst, z - slack.h[i]!), 0);
+  return { plan: { side, pose, path, heights }, findings, gouge, depth: top - lowest };
+}

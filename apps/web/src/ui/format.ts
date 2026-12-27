@@ -10,8 +10,10 @@ export const showNumber = (value: number, decimals: number) =>
   new Intl.NumberFormat('en', { maximumFractionDigits: decimals }).format(value);
 export const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
+export const unitLabel = (unit: Unit) => labels[unit] ?? unit;
+
 function withUnit(shown: string, unit: Unit) {
-  const label = labels[unit] ?? unit;
+  const label = unitLabel(unit);
   return label === '' || label.startsWith('°') ? shown + label : `${shown} ${label}`;
 }
 

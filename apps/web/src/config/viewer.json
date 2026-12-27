@@ -1,0 +1,10 @@
+{
+  "edgeAngle": 25,
+  "colours": {
+    "part": "#d9dce3",
+    "edge": "#1b1d2b",
+    "stock": "#7a7f8c",
+    "cut": "#3d49d6",
+    "rapid": "#d97a00"
+  }
+}

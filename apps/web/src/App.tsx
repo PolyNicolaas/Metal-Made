@@ -1,13 +1,19 @@
 import type { Catalog } from '@metal-made/catalog';
 import type { Connections } from '@metal-made/connections';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import app from './config/app.json';
 import text from './config/text.json';
+import { useJob } from './job/use-job';
+import { usePlan } from './job/use-plan';
 import { usePart } from './part/use-part';
+import { GcodeView } from './screens/GcodeView';
 import { PartScreen } from './screens/PartScreen';
+import { PlanScreen } from './screens/PlanScreen';
+import { SetupScreen } from './screens/SetupScreen';
 import { StepScreen } from './screens/StepScreen';
 import { Workshop } from './screens/Workshop';
 import { usePlace } from './use-place';
+import type { Shown } from './viewer/scene';
 import { Viewer } from './viewer/Viewer';
 import { workflow } from './workflow';
 
@@ -20,13 +26,23 @@ type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill'>;
 
 export function App({ catalog, storage, mill: millLink }: Props) {
   const place = usePlace(places, 'part');
-  const part = usePart();
+  const opened = useRef(() => {});
+  const part = usePart(useCallback(() => opened.current(), []));
   const [millId, setMillId] = useState<string | null>(null);
   useEffect(() => {
     // a browser that blocks storage still gets a working page
     storage.read(MILL_KEY).then(setMillId, () => {});
   }, [storage]);
   const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills[0]!;
+
+  const job = useJob(storage, catalog, mill, part.part);
+  opened.current = job.newPart;
+  const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
+  const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP);
+  const shown = useMemo<Shown | null>(() => {
+    if (place !== 'part' && plan.answer) return { bodies: [plan.answer.plan.placed], plan: plan.answer.plan };
+    return part.part && { bodies: part.part.bodies.map((b) => b.triangles) };
+  }, [place === 'part', plan.answer, part.part]);
 
   const link = (id: string, name: string) => (
     <a href={`#${id}`} aria-current={place === id ? 'page' : undefined}>
@@ -62,14 +78,26 @@ export function App({ catalog, storage, mill: millLink }: Props) {
         </main>
       ) : (
         <main className="job">
-          <Viewer part={part.part} onFile={part.openFile} />
+          <Viewer shown={shown} onFile={part.openFile} />
           <section className="panel">
             {place === 'part' ? (
               <PartScreen state={part} mill={mill} />
+            ) : !job.settled ? (
+              <>
+                <h1>{text.steps[place]}</h1>
+                <p>
+                  <a href="#part">{text.openFirst}</a>
+                </p>
+              </>
+            ) : place === 'plan' ? (
+              <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} />
+            ) : place === 'setup' ? (
+              <SetupScreen state={job} settled={job.settled} catalog={catalog} />
             ) : (
               <>
                 <h1>{text.steps[place]}</h1>
                 <p className="soft">{text.workflow.notes[place]}</p>
+                {place === 'make' && !plan.busy && plan.answer?.gcode && <GcodeView gcode={plan.answer.gcode} />}
               </>
             )}
             <StepScreen step={place} hasMillLink={millLink !== null} />

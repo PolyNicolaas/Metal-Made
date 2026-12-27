@@ -5,7 +5,7 @@ import text from '../config/text.json';
 import { stepReader } from './step-reader';
 
 /** The part being worked on, and everything needed to open another one. */
-export function usePart() {
+export function usePart(onOpened: () => void) {
   const [file, setFile] = useState<{ fileName: string; part: Part } | null>(null);
   const [unit, setUnit] = useState<LengthUnit>('millimeter');
   const [problem, setProblem] = useState<string | null>(null);
@@ -21,6 +21,7 @@ export function usePart() {
       if (turn !== latest.current) return;
       setFile({ fileName, part });
       setUnit('millimeter');
+      onOpened();
     } catch (error) {
       if (turn !== latest.current) return;
       if (!(error instanceof ImportError)) console.error(error);
@@ -28,7 +29,7 @@ export function usePart() {
     } finally {
       if (turn === latest.current) setBusy(false);
     }
-  }, []);
+  }, [onOpened]);
 
   const openFile = useCallback((f: File) => open(f.name, () => f.arrayBuffer()), [open]);
   const openSample = useCallback(

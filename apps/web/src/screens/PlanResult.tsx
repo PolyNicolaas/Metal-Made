@@ -1,0 +1,46 @@
+import { measurements, type SettledJob } from '@metal-made/job';
+import type { Finding } from '@metal-made/toolpath';
+import text from '../config/text.json';
+import type { PlanState } from '../job/use-plan';
+import { fill, showAmount, showNumber } from '../ui/format';
+
+const t = text.plan;
+const LEVEL_CLASS = { problem: 'bad', warning: 'warn', note: 'soft' };
+
+function showTime(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes < 60 ? fill(t.minutes, { n: String(minutes) }) : fill(t.hours, { h: String(Math.floor(minutes / 60)), m: String(minutes % 60) });
+}
+
+/** What the planner made of the job, in words. */
+export function PlanResult({ plan: { answer, busy, failed }, settled, guesses }: { plan: PlanState; settled: SettledJob; guesses: number }) {
+  if (failed) return <p role="status" className="bad">{t.failed}</p>;
+  if (busy || !answer) return <p role="status">{t.busy}</p>;
+  const { plan, gcode } = answer;
+  const { maxFileSize } = settled.mill.controller;
+  const tooLarge = gcode !== null && gcode.length > maxFileSize.value;
+  const sideName = (id?: string) => settled.mill.sides.find((s) => s.id === id)?.name ?? '';
+  const words = ({ code, side, axis, values = {} }: Finding) =>
+    fill(t.findings[code], {
+      side: sideName(side),
+      axis: axis?.toUpperCase() ?? '',
+      ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, showNumber(v, k === 'volume' ? 0 : 1)])),
+    });
+  return (
+    <div role="status">
+      <p>
+        <strong className={plan.usable && !tooLarge ? 'good' : 'bad'}>{plan.usable && !tooLarge ? t.ready : t.notReady}</strong>{' '}
+        {plan.usable && fill(t.time, { minutes: showTime(plan.seconds) })}
+      </p>
+      <ul className="findings">
+        {tooLarge && <li className="bad">{fill(t.tooLarge, { size: showAmount(maxFileSize) })}</li>}
+        {plan.findings.map((f, i) => (
+          <li key={i} className={LEVEL_CLASS[f.level]}>
+            {words(f)}
+          </li>
+        ))}
+        {guesses > 0 && <li className="soft">{fill(t.guesses, { n: String(guesses), all: String(measurements.length) })}</li>}
+      </ul>
+    </div>
+  );
+}

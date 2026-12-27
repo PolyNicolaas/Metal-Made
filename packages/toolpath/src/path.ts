@@ -1,0 +1,225 @@
+import { covers, type Shape, type XY } from './flat';
+import rules from './rules.json';
+import type { Move, PathItem, Stage } from './types';
+
+/** A line for the tool to follow. A closed one leaves out its first point at the end. */
+export interface Track {
+  points: XY[];
+  closed: boolean;
+}
+
+/** What the tool meets at a spot. */
+export type Meets = 'blocked' | 'air' | 'stock';
+export type Probe = (x: number, y: number) => Meets;
+
+const SAME_HEIGHT = 1e-6;
+const SAME_SPOT = 1e-4;
+const STEP_ALONG = 0.4;
+const STEP_ACROSS = 0.2;
+const RUN_ON = 0.6; // share of the radius a cut continues into air
+const TOO_SHORT_TO_RAMP = 0.05;
+
+export const distance = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const lengthOf = (points: XY[]) => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]!), 0);
+
+/** The index of the item nearest to a spot, or the first when there is no spot yet. */
+export function nearest<T>(items: T[], from: XY | null, spots: (item: T) => XY[]): number {
+  let best = 0;
+  let least = Infinity;
+  if (from)
+    items.forEach((item, i) => {
+      for (const p of spots(item)) {
+        const d = distance(p, from);
+        if (d < least) [least, best] = [d, i];
+      }
+    });
+  return best;
+}
+
+/** Cuts a loop down to the pieces that meet stock, each running a little into the air around it. */
+export function trim(loop: XY[], probe: Probe, radius: number): Track[] {
+  const spots: { at: XY; corner: boolean }[] = [];
+  loop.forEach((a, i) => {
+    const b = loop[(i + 1) % loop.length]!;
+    const parts = Math.max(1, Math.ceil(distance(b, a) / STEP_ALONG));
+    for (let j = 0; j < parts; j++) spots.push({ at: [a[0] + ((b[0] - a[0]) * j) / parts, a[1] + ((b[1] - a[1]) * j) / parts], corner: j === 0 });
+  });
+  const n = spots.length;
+  const meets = spots.map((s) => probe(s.at[0], s.at[1]));
+  const whole: Track[] = [{ points: loop, closed: true }];
+  if (!meets.includes('stock')) return [];
+  if (meets.every((m) => m === 'stock')) return whole;
+
+  const keep = meets.map((m) => m === 'stock');
+  const runOn = Math.max(1, Math.ceil((radius * RUN_ON) / STEP_ALONG));
+  meets.forEach((m, i) => {
+    if (m !== 'stock') return;
+    for (const way of [1, -1])
+      for (let k = 1; k <= runOn; k++) {
+        const q = (((i + way * k) % n) + n) % n;
+        if (meets[q] === 'blocked') break;
+        keep[q] = true;
+      }
+  });
+  if (keep.every(Boolean)) return whole;
+
+  const start = keep.findIndex((k, i) => k && !keep[(i - 1 + n) % n]);
+  const out: Track[] = [];
+  let run: XY[] | null = null;
+  for (let i = 0; i < n; i++) {
+    const q = (start + i) % n;
+    if (!keep[q]) {
+      run = null;
+      continue;
+    }
+    if (!run) out.push({ points: (run = []), closed: false });
+    const last = !keep[(q + 1) % n];
+    const spot = spots[q]!;
+    if (spot.corner || !run.length || last) run.push(spot.at);
+  }
+  return out.filter((t) => t.points.length > 1);
+}
+
+interface Settings {
+  clear: number;
+  /** Machine Y below which the tool or holder would touch the vise, table or part's foot. */
+  minY: number;
+  sidewaysStep: number;
+  rampAngle: number;
+}
+export interface Cut {
+  z: number;
+  /** Height of what still stands here. */
+  from: number;
+  /** Where the middle of the tool may not come. */
+  wall: Shape;
+  probe: Probe;
+  /** For finishing: come down this far from the wall, then move in. */
+  leadIn?: number;
+}
+
+/** Builds the moves of one side, and remembers where the tool is. */
+export class PathWriter {
+  readonly path: PathItem[] = [];
+  private at: Move | null = null;
+
+  constructor(private readonly set: Settings) {}
+
+  get spot(): XY | null {
+    return this.at && [this.at.x, this.at.y];
+  }
+
+  stage(stage: Stage): void {
+    this.path.push({ kind: 'stage', stage });
+  }
+
+  lift(): void {
+    if (this.at && this.at.z < this.set.clear) this.go('rapid', [this.at.x, this.at.y], this.set.clear);
+  }
+
+  cut(track: Track, cut: Cut): void {
+    const points = this.startNearby(track);
+    const start = points[0]!;
+    if (this.slideTo(start, cut)) return this.follow(points.slice(1), cut.z);
+
+    this.lift();
+    const drop = Math.min(this.set.clear, cut.from + rules.approach);
+    if (cut.leadIn && this.leadIn(points, cut, drop)) return;
+
+    this.approach(start, drop);
+    if (cut.probe(start[0], start[1]) === 'air' || lengthOf(points) < TOO_SHORT_TO_RAMP) {
+      this.go('plunge', start, cut.z);
+      return this.follow(points.slice(1), cut.z);
+    }
+    this.rampAlong(points, track.closed, cut, drop);
+  }
+
+  private go(kind: Move['kind'], [x, y]: XY, z: number): void {
+    this.at = { kind, x, y, z };
+    this.path.push(this.at);
+  }
+
+  private follow(points: XY[], z: number): void {
+    for (const p of points) this.go('feed', p, z);
+  }
+
+  private approach(at: XY, drop: number): void {
+    this.go('rapid', at, this.set.clear);
+    if (drop < this.set.clear) this.go('rapid', at, drop);
+  }
+
+  /** A closed track can start anywhere, so it starts where the tool is. */
+  private startNearby({ points, closed }: Track): XY[] {
+    if (!closed) return points;
+    const i = nearest(points, this.spot, (p) => [p]);
+    return [...points.slice(i), ...points.slice(0, i), points[i]!];
+  }
+
+  /** Moves straight to the next track at the same depth, when that is short and free. */
+  private slideTo(to: XY, { z, wall }: Cut): boolean {
+    const from = this.spot;
+    if (!from || Math.abs(this.at!.z - z) >= SAME_HEIGHT) return false;
+    const d = distance(to, from);
+    if (d >= 2.5 * this.set.sidewaysStep + 0.5) return false;
+    const n = Math.ceil(d / STEP_ACROSS);
+    for (let i = 0; i <= n; i++) {
+      const t = n ? i / n : 1;
+      const x = from[0] + (to[0] - from[0]) * t;
+      const y = from[1] + (to[1] - from[1]) * t;
+      if (y < this.set.minY || covers(wall, x, y)) return false;
+    }
+    if (d > SAME_SPOT) this.go('feed', to, z);
+    return true;
+  }
+
+  private leadIn(points: XY[], { z, wall, leadIn = 0 }: Cut, drop: number): boolean {
+    const [a, b] = points as [XY, XY];
+    const length = distance(a, b) || 1;
+    const beside: XY = [a[0] - ((b[1] - a[1]) / length) * leadIn, a[1] + ((b[0] - a[0]) / length) * leadIn];
+    if (beside[1] < this.set.minY || covers(wall, beside[0], beside[1])) return false;
+    this.approach(beside, drop);
+    this.go('plunge', beside, z);
+    this.follow(points, z);
+    return true;
+  }
+
+  /** Goes down along the track itself, then cuts what the slope left behind. */
+  private rampAlong(p: XY[], closed: boolean, { z, from }: Cut, drop: number): void {
+    const slope = Math.tan((this.set.rampAngle * Math.PI) / 180);
+    let height = Math.min(drop, from + rules.rampStart);
+    let i = 0;
+    let way = 1;
+    this.go('plunge', p[0]!, height);
+    while (height > z + SAME_HEIGHT) {
+      let j = i + way;
+      if (j < 0 || j >= p.length) {
+        if (closed) [i, j, way] = [0, 1, 1];
+        else {
+          way = -way;
+          j = i + way;
+        }
+      }
+      const here = this.spot!;
+      const next = p[j]!;
+      const d = distance(next, here);
+      const needed = (height - z) / slope;
+      if (d > needed) {
+        const t = needed / d;
+        height = z;
+        this.go('plunge', [here[0] + (next[0] - here[0]) * t, here[1] + (next[1] - here[1]) * t], z);
+        if (way < 0) i = j + 1;
+      } else {
+        height -= d * slope;
+        this.go('plunge', next, height);
+        i = j;
+      }
+    }
+    if (closed) {
+      this.follow(p.slice(i + 1), z);
+      this.follow(p.slice(1, Math.min(i + 1, p.length - 1) + 1), z);
+    } else {
+      this.follow(p.slice(0, Math.min(i, p.length - 1) + 1).reverse(), z);
+      this.follow(p.slice(1), z);
+    }
+  }
+}

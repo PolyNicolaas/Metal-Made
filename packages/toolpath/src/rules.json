@@ -1,0 +1,21 @@
+{
+  "//": "Distances in mm, times in seconds. How careful the planner is, apart from any mill, tool or material.",
+  "clearance": 5,
+  "approach": 1,
+  "rampStart": 0.2,
+  "gripGap": 0.5,
+  "holderGap": 1,
+  "travelMargin": 0.05,
+  "flatAllowance": 0.15,
+  "leadInExtra": 0.3,
+  "minSidewaysStep": 0.05,
+  "maxGouge": 0.06,
+  "leftoverNearPart": 0.5,
+  "leftoverReport": 5,
+  "gridShare": 220,
+  "finestGrid": 0.15,
+  "coarsestGrid": 0.5,
+  "maxFlats": 80,
+  "smallestFlat": 0.8,
+  "secondsPerSide": 6
+}

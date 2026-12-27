@@ -12,8 +12,8 @@ export interface WorkflowPart {
 /** Every part of the job, in order. What works on this device is decided from the connections, not here. */
 export const workflow: { step: StepId; parts: WorkflowPart[] }[] = [
   { step: 'part', parts: [{ id: 'open-design', built: true }, { id: 'check-fit', built: true }] },
-  { step: 'plan', parts: [{ id: 'choose-stock' }, { id: 'make-toolpath' }] },
-  { step: 'setup', parts: [{ id: 'measure' }, { id: 'camera-check' }, { id: 'camera-guide', needsMill: true }] },
+  { step: 'plan', parts: [{ id: 'choose-stock', built: true }, { id: 'make-toolpath', built: true }] },
+  { step: 'setup', parts: [{ id: 'measure', built: true }, { id: 'camera-check' }, { id: 'camera-guide', needsMill: true }] },
   { step: 'simulate', parts: [{ id: 'simulate' }, { id: 'find-problems' }] },
   {
     step: 'make',
