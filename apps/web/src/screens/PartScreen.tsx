@@ -18,8 +18,7 @@ export function PartScreen({ state, mill }: { state: PartState; mill: Mill }) {
         <label className="button main">
           {t.open}
           <input
-            type="file"
-            accept=".step,.stp,.3mf,.stl"
+            type="file" // without a list of types, because iPhones then gray out the ones they don't know
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) state.openFile(file);
@@ -31,7 +30,9 @@ export function PartScreen({ state, mill }: { state: PartState; mill: Mill }) {
           {t.sample}
         </button>
       </div>
-      <p className="soft">{t.formats}</p>
+      <p className="soft">
+        {t.formats} <span className="mouse-only">{t.drop}</span>
+      </p>
       <div role="status">
         {state.busy && <p>{t.busy}</p>}
         {state.problem && <p className="bad">{state.problem}</p>}

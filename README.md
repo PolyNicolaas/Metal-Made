@@ -29,7 +29,7 @@ npm run check   # types, tests and a full build
 | `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
 | `packages/simulator` | Runs finished gcode on a simple copy of the mill and looks for collisions |
 | `packages/camera` | Calibrates a camera, finds the blank in its pictures and compares it with the hand measurements, and the finished part with the design. `sheets.json` holds the printed markers, `rules.json` its tolerances |
-| `packages/connections` | What an app must provide: storage, mill, camera and a place for pictures |
+| `packages/connections` | What an app must provide: storage, mill, camera and places for the part and pictures |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |
 | `licences/` | Licence texts of packages that don't bring their own |
 | `checks/` | Tests that keep the rules below |

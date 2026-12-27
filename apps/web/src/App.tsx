@@ -22,6 +22,10 @@ import { SetupScreen } from './screens/SetupScreen';
 import { SimulateScreen } from './screens/SimulateScreen';
 import { StepScreen } from './screens/StepScreen';
 import { Workshop } from './screens/Workshop';
+import { fill } from './ui/format';
+import { Header } from './ui/Header';
+import { OpenFirst } from './ui/OpenFirst';
+import { useCatchDrops } from './use-catch-drops';
 import { usePlace } from './use-place';
 import type { Shown } from './viewer/scene';
 import { Viewer } from './viewer/Viewer';
@@ -31,16 +35,18 @@ const MILL_KEY = 'mill';
 const WORKSHOP = 'workshop';
 const CAMERA = 'camera';
 const PICTURES = 'pictures';
-const PARENT: Record<string, string> = { [CAMERA]: 'setup', [PICTURES]: 'make' };
+/** Screens that belong to a step. */
+const PARENT: Partial<Record<string, string>> = { [CAMERA]: 'setup', [PICTURES]: 'make' };
 const steps = workflow.map((w) => w.step);
 const places = [...steps, CAMERA, PICTURES, WORKSHOP] as const;
 
-type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill' | 'camera' | 'pictures'>;
+type Props = { catalog: Catalog } & Connections;
 
-export function App({ catalog, storage, mill: millLink, camera: cameras, pictures }: Props) {
+export function App({ catalog, storage, part: keptPart, mill: millLink, camera: cameras, pictures }: Props) {
   const place = usePlace(places, 'part');
+  useCatchDrops();
   const opened = useRef(() => {});
-  const part = usePart(useCallback(() => opened.current(), []));
+  const part = usePart(keptPart, useCallback(() => opened.current(), []));
   const [millId, setMillId] = useState<string | null>(null);
   useEffect(() => {
     // a browser that blocks storage still gets a working page
@@ -65,24 +71,10 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
     return part.part && { bodies: part.part.bodies.map((b) => b.triangles) };
   }, [place === 'part', plan.answer, part.part]);
 
-  const link = (id: string, name: string) => (
-    <a href={`#${id}`} aria-current={place === id ? 'page' : PARENT[place] === id ? 'true' : undefined}>
-      {name}
-    </a>
-  );
+  const next = steps[steps.findIndex((id) => id === place) + 1];
   return (
     <div className="app">
-      <header>
-        <strong>{app.name}</strong>
-        <nav aria-label={text.stepsLabel}>
-          <ol>
-            {steps.map((id) => (
-              <li key={id}>{link(id, text.steps[id])}</li>
-            ))}
-          </ol>
-        </nav>
-        {link(WORKSHOP, text.workshop.title)}
-      </header>
+      <Header step={place === WORKSHOP ? null : (PARENT[place] ?? place)} exact={!(place in PARENT)} workshop={{ id: WORKSHOP, open: place === WORKSHOP }} />
       {place === WORKSHOP ? (
         <main className="page">
           <Workshop
@@ -123,9 +115,7 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
             ) : !job.settled ? (
               <>
                 <h1>{text.steps[place]}</h1>
-                <p>
-                  <a href="#part">{text.openFirst}</a>
-                </p>
+                <OpenFirst busy={part.busy} />
               </>
             ) : place === 'plan' ? (
               <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} />
@@ -135,6 +125,13 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
               <SimulateScreen plan={plan} playback={playback} />
             ) : (
               <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} />
+            )}
+            {next && part.part && (
+              <p className="next">
+                <a className="main button" href={`#${next}`}>
+                  {fill(text.next, { step: text.steps[next] })}
+                </a>
+              </p>
             )}
             <StepScreen step={place} hasMillLink={millLink !== null} />
           </section>

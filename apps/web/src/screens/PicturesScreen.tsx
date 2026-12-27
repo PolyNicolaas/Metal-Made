@@ -234,7 +234,7 @@ export function PicturesScreen({ camera, cut, part, settled }: Props) {
   return (
     <>
       <p>
-        <a href="#make">{t.back}</a>
+        <a className="back" href="#make">{t.back}</a>
       </p>
       <h1>{t.title}</h1>
       <CameraSource state={camera} />

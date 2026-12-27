@@ -102,6 +102,8 @@ export const millSchema = z.strictObject({
   safePosition: z.strictObject({ x: amount('length'), y: amount('length'), z: amount('length') }),
   probe: z.strictObject({ maxDiameter: positive('length'), maxStickOut: positive('length') }),
   holders: z.array(id).min(1),
+  /** Another simulator for this mill, for a second opinion. */
+  simulator: z.strictObject({ name: text, url: z.url({ protocol: /^https$/ }), from }).nullable(),
   controller: z.strictObject({
     fileExtension: z.string().regex(/^\.[a-z0-9]+$/),
     maxFileSize: positive('size'),

@@ -63,6 +63,7 @@
     "maxStickOut": { "value": 38.1, "unit": "mm", "from": "probe" }
   },
   "holders": ["v2-extended", "v2-standard"],
+  "simulator": { "name": "Penta’s simulator", "url": "https://sim.pentamachine.com", "from": "model" },
   "controller": {
     "fileExtension": ".ngc",
     "maxFileSize": { "value": 2500000, "unit": "byte", "from": "docs" },
