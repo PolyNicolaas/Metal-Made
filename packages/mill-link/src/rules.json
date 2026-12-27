@@ -1,0 +1,12 @@
+{
+  "//": "Milliseconds, except where the name says otherwise.",
+  "readEvery": 500,
+  "roundsPerToolList": 20,
+  "tryAgainAfter": 2000,
+  "connectWithin": 3000,
+  "answerWithin": 30000,
+  "settleWithin": 5000,
+  "settleStep": 100,
+  "errorsArriveWithin": 300,
+  "mostTools": 60
+}

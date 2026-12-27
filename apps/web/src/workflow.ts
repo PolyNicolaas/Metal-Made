@@ -19,8 +19,8 @@ export const workflow: { step: StepId; parts: WorkflowPart[] }[] = [
     step: 'make',
     parts: [
       { id: 'save-gcode', built: true },
-      { id: 'send-gcode', needsMill: true },
-      { id: 'mill-status', needsMill: true },
+      { id: 'send-gcode', built: true, needsMill: true },
+      { id: 'mill-status', built: true, needsMill: true },
       { id: 'mill-control', needsMill: true },
       { id: 'cut-pictures', built: true },
       { id: 'camera-stop', needsMill: true },

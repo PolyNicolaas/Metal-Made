@@ -45,6 +45,7 @@ const mill = {
       useOffsets: ['G43 H{tool}'],
       end: ['M30'],
     },
+    link: null,
   },
 };
 

@@ -10,6 +10,7 @@ import app from './config/app.json';
 import text from './config/text.json';
 import { useJob } from './job/use-job';
 import { useChangeTested } from './job/use-change-tested';
+import { useMill } from './job/use-mill';
 import { usePlan } from './job/use-plan';
 import { usePlayback } from './job/use-playback';
 import { usePart } from './part/use-part';
@@ -37,7 +38,7 @@ const places = [...steps, CAMERA, PICTURES, WORKSHOP] as const;
 
 type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill' | 'camera' | 'pictures'>;
 
-export function App({ catalog, storage, mill: millLink, camera: cameras, pictures }: Props) {
+export function App({ catalog, storage, mill: millLinks, camera: cameras, pictures }: Props) {
   const place = usePlace(places, 'part');
   const opened = useRef(() => {});
   const part = usePart(useCallback(() => opened.current(), []));
@@ -49,6 +50,8 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
   const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills[0]!;
 
   const job = useJob(storage, catalog, mill, part.part);
+  const millLink = useMemo(() => (millLinks && mill.controller.link ? millLinks(mill.id) : null), [millLinks, mill]);
+  const millState = useMill(millLink, place === 'make');
   const change = useChangeTested(storage, mill);
   const camera = useCamera(cameras, storage, job.settled, place === CAMERA || place === PICTURES);
   opened.current = () => {
@@ -134,7 +137,7 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} playback={playback} />
             ) : (
-              <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} />
+              <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} mill={millState} />
             )}
             <StepScreen step={place} hasMillLink={millLink !== null} />
           </section>

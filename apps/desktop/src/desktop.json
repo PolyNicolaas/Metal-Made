@@ -1,0 +1,15 @@
+{
+  "scheme": "app",
+  "window": {
+    "width": 1360,
+    "height": 900,
+    "minWidth": 380,
+    "minHeight": 500
+  },
+  "pagePolicy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "workerPolicy": "default-src 'self'; script-src 'self' 'unsafe-eval'; connect-src 'self' data: blob:",
+  "macAsks": {
+    "NSCameraUsageDescription": "The camera checks the blank and the finished part.",
+    "NSLocalNetworkUsageDescription": "The app talks to the mill over its USB cable, which works like a small network."
+  }
+}

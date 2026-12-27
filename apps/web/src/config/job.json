@@ -8,5 +8,6 @@
     "tellApart": 5,
     "approach": 10,
     "feed": 200
-  }
+  },
+  "offsetAgrees": 0.05
 }

@@ -5,7 +5,7 @@ const t = text.workflow;
 
 /** The parts of a step, with why each one cannot be used yet. */
 export function StepScreen({ step, hasMillLink }: { step: StepId; hasMillLink: boolean }) {
-  const parts = workflow.find((w) => w.step === step)!.parts.filter((p) => !p.built);
+  const parts = workflow.find((w) => w.step === step)!.parts.filter((p) => !p.built || (p.needsMill && !hasMillLink));
   if (!parts.length) return null;
   return (
     <ul className="parts">

@@ -4,7 +4,9 @@ import { find, read, readJson, shippedCode } from './project';
 const IMPORT = /^\s*(?:(?:import|export)\b[^'"]*?\bfrom\s*|import\s*)['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/gm;
 const imports = (code: string) => [...code.matchAll(IMPORT)].map((m) => (m[1] ?? m[2])!);
 const packageName = (path: string) => path.split('/').slice(0, path.startsWith('@') ? 2 : 1).join('/');
-const manifest = (folder: string) => readJson(`${folder}/package.json`) as { name: string; dependencies?: Record<string, string> };
+const manifest = (folder: string) => readJson(`${folder}/package.json`) as { name: string; dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+/** The desktop app is bundled whole, so its builder wants everything under devDependencies. It alone runs outside a page. */
+const DESKTOP = 'electron';
 const folderOf = (file: string) => file.split('/').slice(0, 2).join('/');
 
 it('finds every way to import', () => {
@@ -13,8 +15,10 @@ it('finds every way to import', () => {
 });
 
 it.each(shippedCode())('%s only uses modules its package lists', (file) => {
-  const listed = Object.keys(manifest(folderOf(file)).dependencies ?? {});
-  const used = imports(read(file)).filter((i) => !i.startsWith('.')).map(packageName);
+  const { dependencies = {}, devDependencies = {} } = manifest(folderOf(file));
+  const desktop = DESKTOP in devDependencies;
+  const listed = Object.keys({ ...dependencies, ...(desktop && devDependencies) });
+  const used = imports(read(file)).filter((i) => !i.startsWith('.') && !(desktop && i.startsWith('node:'))).map(packageName);
   expect(used.filter((u) => !listed.includes(u))).toEqual([]);
 });
 

@@ -11,6 +11,7 @@ import text from './config/text.json';
 import { browserCamera } from './connections/browser-camera';
 import { browserPictures } from './connections/browser-pictures';
 import { browserStorage } from './connections/browser-storage';
+import { desktopMill } from './connections/desktop-mill';
 import './style.css';
 
 const pictures = browserPictures(app.id);
@@ -23,7 +24,7 @@ try {
         storage={browserStorage(app.id)}
         camera={browserCamera({ ...camera, picture: camera.picture as [number, number] })}
         pictures={pictures}
-        mill={null}
+        mill={desktopMill()}
       />
     </StrictMode>,
   );

@@ -91,7 +91,8 @@
     },
     "notes": {
       "simulate": "The finished gcode runs on a simple copy of your mill.",
-      "make": "Save the gcode, then upload it on the mill’s own page."
+      "make": "Save the gcode, then upload it on the mill’s own page.",
+      "makeLinked": "Send the gcode to the mill, then start it on the mill’s own page."
     }
   },
   "viewer": {
@@ -345,6 +346,51 @@
       "failed": "If the mill didn’t wait, or a tip was at another height, don’t cut with several tools.",
       "tested": "Tool changes are tested on this mill.",
       "forget": "Test again"
+    },
+    "mill": {
+      "title": "Mill",
+      "states": {
+        "offline": "Not connected.",
+        "starting": "The mill is still starting.",
+        "emergency-stop": "Emergency stop is on.",
+        "off": "The mill is on, but its motors are off.",
+        "idle": "Ready.",
+        "running": "Running.",
+        "paused": "Paused."
+      },
+      "notHomed": "Not homed yet.",
+      "offline": "Turn the mill on, plug in the USB cable and give it a minute. The app keeps trying.",
+      "loaded": "Loaded: {file}.",
+      "at": "{file}, line {line}.",
+      "says": "The mill says: {message}",
+      "offsetDiffers": "T{number}: the mill’s length offset is {mill} mm, but this job was planned with {job} mm. Make them the same before cutting.",
+      "offsetMissing": "T{number}: the mill has no length offset for this tool. Measure it on the mill first.",
+      "unknownVersion": "The mill runs version {version}. The app can’t send files to that version yet, so save the gcode and upload it on the mill’s page.",
+      "noVersion": "The mill doesn’t say which version it runs, so the app only reads its state. Save the gcode and upload it on the mill’s page.",
+      "send": "Send to the mill",
+      "sending": "Sending, {n}%",
+      "sent": "{file} is loaded on the mill, and reads back the same. Start it on the mill’s own page.",
+      "replace": "Replace it",
+      "failed": "Something went wrong while sending. Try again.",
+      "errors": {
+        "offline": "The connection to the mill was lost. Don’t run the file. Send it again.",
+        "login": "The mill refused its standard login.",
+        "starting": "The mill is still starting. Try again in a minute.",
+        "unknown-version": "The app can’t send files to this version of the mill’s software.",
+        "busy": "The mill is running a program. Wait until it has finished.",
+        "exists": "The mill already has a file called {file}.",
+        "refused": "The mill refused the file: {detail}.",
+        "not-loaded": "The file is on the mill, but the mill didn’t load it. {detail}",
+        "not-the-same": "The file on the mill is not the same as the one sent. Don’t run it. Send it again.",
+        "file-name": "The mill can’t use this file name.",
+        "file-empty": "The file is empty.",
+        "file-characters": "Line {detail} has characters the mill can’t read.",
+        "file-too-large": "The file is too large for this mill.",
+        "file-long-line": "Line {detail} is one the mill can’t read whole.",
+        "file-units": "The file doesn’t say its units.",
+        "file-end": "The file has no end, so it may be cut short."
+      },
+      "guesses": "The app sends a job once all its numbers are measured. {n} are still missing under Setup."
     }
   },
   "camera": {
