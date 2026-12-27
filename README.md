@@ -2,9 +2,9 @@
 
 Turns a part designed in Shapr3D into checked gcode for a Pocket NC desktop mill. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
 
-**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one tool, writes the gcode and runs it in a simulator. A job without problems can be saved. A camera can check the blank against the hand measurements. Nothing has been cut on a real mill yet.
+**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one or more tools, writes them into one gcode file and runs it in a simulator. A job without problems can be saved. A camera can check the blank against the hand measurements. Nothing has been cut on a real mill yet.
 
-**Limits:** a job uses one tool until a tool change has been tested on a real mill. The web version can't reach the mill, so it shows those parts grayed out.
+**Limits:** a job with several tools can be planned and simulated, but not saved until a tool change has been tested on that mill. The app makes a small program for that test, which cuts nothing. The web version can't reach the mill, so it shows those parts grayed out.
 
 ## Run it
 
@@ -41,7 +41,8 @@ npm run check   # types, tests and a full build
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
 - A plan with a problem never becomes gcode.
 - The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem.
-- The gcode stops for the person after a tool is loaded and after every turn of the table.
+- The gcode stops for the person at every tool change and after every turn of the table, and applies the length of the new tool before it moves down.
+- A later tool only cuts what the earlier ones left. A shank thicker than its cutter stays clear of the part.
 
 ## Camera check
 

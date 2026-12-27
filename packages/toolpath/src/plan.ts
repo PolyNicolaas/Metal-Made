@@ -2,31 +2,34 @@ import { layOut } from './layout';
 import { leftover } from './leftover';
 import rules from './rules.json';
 import { planSide } from './side';
-import type { Finding, Plan, PlanInput, SidePlan } from './types';
+import type { Finding, Plan, PlanInput, SidePlan, ToolUse } from './types';
 
 const SLACK = 0.01;
 const TRAVEL_SLACK = 0.005;
 const AXES = ['x', 'y', 'z'] as const;
 
 /** What is wrong before any path is made. */
-function check({ stock, cutting, mill, tool }: PlanInput, { stock: s, part: p }: Pick<Plan, 'stock' | 'part'>): Finding[] {
+function check({ stock, mill, tools }: PlanInput, { stock: s, part: p }: Pick<Plan, 'stock' | 'part'>): Finding[] {
   const out: Finding[] = [];
-  const problem = (wrong: boolean, code: Finding['code'], values?: Record<string, number>) => {
-    if (wrong) out.push({ level: 'problem', code, ...(values && { values }) });
+  const problem = (wrong: boolean, code: Finding['code'], more?: Partial<Finding>) => {
+    if (wrong) out.push({ level: 'problem', code, ...more });
   };
   const underside = stock.top - stock.size[2];
   problem(p[0] < s[0] - SLACK || p[3] > s[3] + SLACK || p[1] < s[1] - SLACK || p[4] > s[4] + SLACK, 'part-outside-stock');
   problem(p[2] < s[2] - SLACK, 'part-too-tall');
   problem(underside < -SLACK, 'stock-below-table');
   problem(stock.jawTop < underside - SLACK, 'stock-not-held');
-  problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { min: mill.spindle.min, max: mill.spindle.max });
-  problem(Math.max(cutting.feed, cutting.plunge) > mill.maxFeed, 'feed-too-fast', { max: mill.maxFeed });
-  if (cutting.depthPerPass > tool.cuttingLength) out.push({ level: 'warning', code: 'deeper-than-tool', values: { length: tool.cuttingLength } });
+  tools.forEach(({ tool, cutting }, i) => {
+    problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { tool: tool.number, values: { min: mill.spindle.min, max: mill.spindle.max } });
+    problem(Math.max(cutting.feed, cutting.plunge) > mill.maxFeed, 'feed-too-fast', { tool: tool.number, values: { max: mill.maxFeed } });
+    problem(tools.findIndex((t) => t.tool.number === tool.number) < i, 'same-tool-number', { tool: tool.number });
+    if (cutting.depthPerPass > tool.cuttingLength) out.push({ level: 'warning', code: 'deeper-than-tool', tool: tool.number, values: { length: tool.cuttingLength } });
+  });
   return out;
 }
 
-function secondsOf(path: SidePlan['path'], { mill, cutting }: PlanInput): number {
-  const speed = { rapid: mill.maxFeed, plunge: cutting.plunge, feed: cutting.feed };
+function secondsOf(path: SidePlan['path'], { cutting }: ToolUse, maxFeed: number): number {
+  const speed = { rapid: maxFeed, plunge: cutting.plunge, feed: cutting.feed };
   let minutes = 0;
   let last = null;
   for (const m of path) {
@@ -40,7 +43,7 @@ function secondsOf(path: SidePlan['path'], { mill, cutting }: PlanInput): number
 /** Cell size for height maps of a blank this big. */
 export const gridFor = (size: readonly number[]) => Math.min(rules.coarsestGrid, Math.max(rules.finestGrid, Math.max(...size) / rules.gridShare));
 
-/** Plans the cuts for one tool. Slow for detailed parts, so run it away from the screen. */
+/** Plans the cuts, one tool after the other. Slow for detailed parts, so run it away from the screen. */
 export function plan(input: PlanInput): Plan {
   const layout = layOut(input, rules.gripGap);
   const findings = check(input, layout);
@@ -57,27 +60,41 @@ export function plan(input: PlanInput): Plan {
   if (findings.some((f) => f.level === 'problem')) return result(0);
 
   const cell = gridFor(input.stock.size);
-  let deepest = 0;
-  for (const side of input.sides) {
-    const made = planSide(input, layout, side, sides, cell);
-    findings.push(...made.findings);
-    if (made.plan) sides.push(made.plan);
-    if (made.gouge > rules.maxGouge) findings.push({ level: 'problem', code: 'cuts-into-part', side: side.id, values: { depth: made.gouge } });
-    deepest = Math.max(deepest, made.depth);
-  }
-  if (!sides.length) findings.push({ level: 'problem', code: 'nothing-to-cut' });
+  let seconds = 0;
+  // a later tool has nothing to add when an earlier one met the same limit, or left nothing
+  const said = (f: Finding) =>
+    findings.some((g) => g.code === f.code && g.side === f.side && JSON.stringify(g.values) === JSON.stringify(f.values)) || (f.code === 'nothing-left' && sides.some((s) => s.side.id === f.side));
+  input.tools.forEach((use) => {
+    const { tool } = use;
+    let deepest = 0;
+    const own: SidePlan[] = [];
+    for (const side of input.sides) {
+      const made = planSide({ ...input, ...use }, layout, side, sides, cell);
+      for (const f of made.findings) if (!said(f)) findings.push({ ...f, tool: tool.number });
+      if (made.plan) {
+        own.push(made.plan);
+        sides.push(made.plan);
+        seconds += secondsOf(made.plan.path, use, input.mill.maxFeed);
+      }
+      if (made.gouge > rules.maxGouge) findings.push({ level: 'problem', code: 'cuts-into-part', side: side.id, tool: tool.number, values: { depth: made.gouge } });
+      deepest = Math.max(deepest, made.depth);
+    }
+    if (!own.length && input.tools.length > 1) findings.push({ level: 'warning', code: 'tool-not-needed', tool: tool.number });
 
-  const moves = sides.flatMap((s) => s.path).filter((m) => m.kind !== 'stage');
-  for (const axis of AXES) {
-    const { min, max } = input.mill.travel[axis];
-    const lift = axis === 'z' ? input.tool.offset : 0;
-    const over = moves.reduce((worst, m) => Math.max(worst, min - (m[axis] + lift), m[axis] + lift - max), 0);
-    if (over > TRAVEL_SLACK) findings.push({ level: 'problem', code: 'past-travel', axis, values: { distance: over } });
-  }
-  if (deepest > input.tool.cuttingLength + SLACK) findings.push({ level: 'warning', code: 'shank-may-rub', values: { depth: deepest, length: input.tool.cuttingLength } });
+    const moves = own.flatMap((s) => s.path).filter((m) => m.kind !== 'stage');
+    for (const axis of AXES) {
+      const { min, max } = input.mill.travel[axis];
+      const lift = axis === 'z' ? tool.offset : 0;
+      const over = moves.reduce((worst, m) => Math.max(worst, min - (m[axis] + lift), m[axis] + lift - max), 0);
+      if (over > TRAVEL_SLACK) findings.push({ level: 'problem', code: 'past-travel', axis, tool: tool.number, values: { distance: over } });
+    }
+    // a thicker shank is kept clear of the part, one as wide as the cutter can only rub
+    if (tool.shankDiameter <= tool.diameter && deepest > tool.cuttingLength + SLACK) findings.push({ level: 'warning', code: 'shank-may-rub', tool: tool.number, values: { depth: deepest, length: tool.cuttingLength } });
+  });
+  if (!sides.length) findings.push({ level: 'problem', code: 'nothing-to-cut' });
   if (sides.length) {
     const volume = leftover(layout.triangles, layout.stock, layout.part[2], sides);
     if (volume > rules.leftoverReport) findings.push({ level: 'warning', code: 'material-left', values: { volume } });
   }
-  return result(sides.reduce((sum, s) => sum + secondsOf(s.path, input), 0));
+  return result(seconds);
 }

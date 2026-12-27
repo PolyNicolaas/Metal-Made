@@ -25,10 +25,10 @@ export class Replay {
   }
 
   /** The tool as seen from the table. */
-  at(time: number): { tip: Point; turned: Matrix } {
-    const { tip, tilt, turn } = this.between(time);
+  at(time: number): { tip: Point; turned: Matrix; tool: number } {
+    const { tip, tilt, turn, tool } = this.between(time);
     const back = inverse(poseOf(tilt, turn));
-    return { tip: apply(back, ...tip), turned: back };
+    return { tip: apply(back, ...tip), turned: back, tool };
   }
 
   stock(time: number): StockMesh {
@@ -46,17 +46,17 @@ export class Replay {
     this.views = this.job.result.views.map(({ pose, box }) => ({ pose, heights: new HeightMap(box, settings.stockCell) }));
   }
 
-  private cut(from: Step, to: Point, { kind, view }: Step): void {
-    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to, this.job.input.tool.diameter / 2);
+  private cut(from: Step, to: Point, { kind, view, tool }: Step): void {
+    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to, this.job.input.tools[tool]!.diameter / 2);
   }
 
-  private between(time: number): Pick<Step, 'tip' | 'tilt' | 'turn'> {
+  private between(time: number): Pick<Step, 'tip' | 'tilt' | 'turn' | 'tool'> {
     const { steps } = this.job.result;
     const i = stepAt(steps, time);
     const b = steps[i]!;
     const a = steps[i - 1] ?? b;
     const f = b.time > a.time ? Math.min(1, Math.max(0, (time - a.time) / (b.time - a.time))) : 1;
     const mix = (p: number, q: number) => p + (q - p) * f;
-    return { tip: [mix(a.tip[0], b.tip[0]), mix(a.tip[1], b.tip[1]), mix(a.tip[2], b.tip[2])], tilt: mix(a.tilt, b.tilt), turn: mix(a.turn, b.turn) };
+    return { tip: [mix(a.tip[0], b.tip[0]), mix(a.tip[1], b.tip[1]), mix(a.tip[2], b.tip[2])], tilt: mix(a.tilt, b.tilt), turn: mix(a.turn, b.turn), tool: b.tool };
   }
 }

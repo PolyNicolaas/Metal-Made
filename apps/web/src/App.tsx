@@ -9,6 +9,7 @@ import { usePartCheck } from './camera/use-part-check';
 import app from './config/app.json';
 import text from './config/text.json';
 import { useJob } from './job/use-job';
+import { useChangeTested } from './job/use-change-tested';
 import { usePlan } from './job/use-plan';
 import { usePlayback } from './job/use-playback';
 import { usePart } from './part/use-part';
@@ -48,6 +49,7 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
   const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills[0]!;
 
   const job = useJob(storage, catalog, mill, part.part);
+  const change = useChangeTested(storage, mill);
   const camera = useCamera(cameras, storage, job.settled, place === CAMERA || place === PICTURES);
   opened.current = () => {
     job.newPart();
@@ -86,6 +88,7 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
           <Workshop
             catalog={catalog}
             mill={mill}
+            changeTested={change.tested}
             onMill={(id) => {
               setMillId(id);
               storage.write(MILL_KEY, id).catch(() => {});
@@ -131,7 +134,7 @@ export function App({ catalog, storage, mill: millLink, camera: cameras, picture
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} playback={playback} />
             ) : (
-              <MakeScreen plan={plan} settled={job.settled} partName={partName} />
+              <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} />
             )}
             <StepScreen step={place} hasMillLink={millLink !== null} />
           </section>

@@ -5,7 +5,7 @@ import type { Layout } from './layout';
 import { nearest, PathWriter, trim, type Meets, type Probe, type Track } from './path';
 import rules from './rules.json';
 import { flatFaces, shadowsAt } from './slices';
-import type { Finding, PlanInput, Side, SidePlan } from './types';
+import type { Finding, PlanInput, Side, SidePlan, ToolUse } from './types';
 
 const NOTHING_TO_DO = 0.01;
 const SAME_LEVEL = 0.006;
@@ -15,6 +15,11 @@ const EDGE_SLACK = 0.02;
 const STANDING = 0.05;
 const MAX_RINGS = 2000;
 const LOOK_DOWN = 0.3;
+const SHANK_SPOTS = 24;
+const TOP_STEP = 0.1;
+
+/** The job as one of its tools sees it. */
+type SideInput = PlanInput & ToolUse;
 
 const outside = (b: Box, x: number, y: number) => x < b[0] || x > b[3] || y < b[1] || y > b[4];
 
@@ -28,7 +33,7 @@ export interface SideResult {
 }
 
 /** How deep this side may cut, and what sets that limit. */
-function depthLimit(input: PlanInput, layout: Layout, side: Side, fromAbove: boolean, stock: Box, part: Box) {
+function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boolean, stock: Box, part: Box) {
   const { tool, mill } = input;
   const findings: Finding[] = [];
   const top = stock[5];
@@ -46,7 +51,7 @@ function depthLimit(input: PlanInput, layout: Layout, side: Side, fromAbove: boo
 }
 
 /** Depths to cut at: every flat face, with even steps between them. */
-function levels(stops: number[], top: number, { depthPerPass, finish }: PlanInput['cutting']) {
+function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse['cutting']) {
   const allowance = finish ? Math.min(rules.flatAllowance, depthPerPass / 2) : 0;
   const rough: { z: number; cut: number }[] = [];
   const fine: number[] = [];
@@ -80,11 +85,31 @@ function standing(stock: Box, done: SidePlan[]) {
   };
 }
 
+const ring = (radius: number, n: number): XY[] => Array.from({ length: n }, (_, i) => [Math.cos((i * 2 * Math.PI) / n) * radius, Math.sin((i * 2 * Math.PI) / n) * radius]);
+
+/** The highest stock really standing at a spot. Remembered per cell, because thick shanks ask for it over and over. */
+function tops(map: HeightMap, stock: Box, stands: ((x: number, y: number, z: number) => boolean) | null) {
+  const known = new Float32Array(map.h.length).fill(NaN);
+  const cutTo = new Float32Array(map.h.length); // how far this side had cut when it was looked up
+  return (x: number, y: number): number => {
+    const k = map.cellAt(x, y);
+    const top = map.h[k]!;
+    if (!stands) return top;
+    if (Number.isNaN(known[k]!) || cutTo[k] !== top) {
+      const [mx, my] = map.middleOf(k);
+      let z = top - TOP_STEP / 2;
+      while (z > stock[2] && !stands(mx, my, z)) z -= TOP_STEP;
+      known[k] = z + TOP_STEP / 2;
+      cutTo[k] = top;
+    }
+    return known[k]!;
+  };
+}
+
 /** Spots spread over the end of the tool, to feel for stock with. */
 function toolSpots(radius: number, cell: number): XY[] {
   const spots: XY[] = [[0, 0]];
-  for (const share of [0.5, Math.max(0.6, 1 - Math.max(0.1, cell / radius))])
-    for (let i = 0; i < 10; i++) spots.push([Math.cos((i * Math.PI) / 5) * radius * share, Math.sin((i * Math.PI) / 5) * radius * share]);
+  for (const share of [0.5, Math.max(0.6, 1 - Math.max(0.1, cell / radius))]) spots.push(...ring(radius * share, 10));
   return spots;
 }
 
@@ -95,14 +120,16 @@ interface Feeler {
   back: Matrix;
   spots: XY[];
   stands: ((p: readonly [number, number, number]) => boolean) | null;
+  /** Whether a shank wider than the cutter runs into what still stands. Null when it can't. */
+  shankMeets: ((x: number, y: number, z: number) => boolean) | null;
 }
 /** Tells what the tool meets at a depth, looking up to `height` above it. */
-function feel({ stock, radius, minY, back, spots, stands }: Feeler, z: number, height: number): Probe {
+function feel({ stock, radius, minY, back, spots, stands, shankMeets }: Feeler, z: number, height: number): Probe {
   const heights: number[] = [];
   for (let h = Math.min(0.35, height * 0.9); h <= height; h += 0.5) heights.push(z + h);
   if (!heights.length) heights.push(z + 0.35);
   return (x, y): Meets => {
-    if (y < minY) return 'blocked';
+    if (y < minY || shankMeets?.(x, y, z)) return 'blocked';
     const dx = Math.max(stock[0] - x, 0, x - stock[3]);
     const dy = Math.max(stock[1] - y, 0, y - stock[4]);
     if (dx * dx + dy * dy > (radius - EDGE_SLACK) ** 2) return 'air';
@@ -182,7 +209,7 @@ function clearArea(writer: PathWriter, tracks: Track[][], step: number, cut: Par
 }
 
 /** Plans everything the tool cuts while the table stands still. */
-export function planSide(input: PlanInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
+export function planSide(input: SideInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
   const { tool, cutting } = input;
   const pose = poseAt(side.tilt, side.turn);
   const back = inverse(pose);
@@ -197,16 +224,25 @@ export function planSide(input: PlanInput, layout: Layout, side: Side, done: Sid
   const { floor, findings, reachable } = depthLimit(input, layout, side, fromAbove, stock, boxOf(triangles));
   if (!reachable) return { plan: null, findings, gouge: 0, depth: 0 };
 
+  // a shank wider than the cutter must stay clear of what stands above the cutting edges
+  const wider = tool.shankDiameter > tool.diameter ? tool.shankDiameter / 2 - radius + rules.shankGap : 0;
+
   // from a level side, machine Y is height above the table
-  const minY = fromAbove ? -Infinity : Math.max(layout.part[2] + radius, layout.aboveJaws + radius, layout.table + tool.holderRadius + rules.holderGap);
+  const minY = fromAbove ? -Infinity : Math.max(Math.max(layout.part[2], layout.aboveJaws) + radius + wider, layout.table + tool.holderRadius + rules.holderGap);
   const flats = flatFaces(triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
   const { rough, fine, allowance } = levels(stops, top, cutting);
   const depths = new Set([...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);
-  const shadows = shadowsAt(triangles, [...depths].sort((a, b) => b - a));
+  const atShank = (z: number) => z + tool.cuttingLength;
+  const slices = shadowsAt(triangles, [...new Set([...depths].flatMap((z) => (wider ? [z, atShank(z)] : [z])))].sort((a, b) => b - a));
+  const shadows = new Map([...depths].map((z) => [z, wider ? union([...slices.get(z)!, ...grow(slices.get(atShank(z))!, wider)]) : slices.get(z)!]));
 
-  const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands: done.length ? standing(layout.stock, done) : null };
   const heights = new HeightMap(stock, cell);
+  const stands = done.length ? standing(layout.stock, done) : null;
+  const around = [0.5, 1].flatMap((cells) => ring(Math.max(radius, tool.shankDiameter / 2 - cell * cells), SHANK_SPOTS));
+  const topOf = tops(heights, stock, stands && ((x, y, z) => stands(apply(back, x, y, z))));
+  const shankMeets = (x: number, y: number, z: number) => around.some(([a, b]) => !outside(stock, x + a, y + b) && topOf(x + a, y + b) > atShank(z) + STANDING);
+  const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands, shankMeets: wider ? shankMeets : null };
   // every cell under the tool, because a sliver can be thinner than the gaps between a few spots
   const underTool: XY[] = [];
   for (let a = -radius; a <= radius; a += cell) for (let b = -radius; b <= radius; b += cell) if (Math.hypot(a, b) <= radius) underTool.push([a, b]);
@@ -221,7 +257,6 @@ export function planSide(input: PlanInput, layout: Layout, side: Side, done: Sid
   };
   const writer = new PathWriter({
     clear: top + rules.clearance,
-    minY,
     sidewaysStep: step,
     rampAngle: cutting.rampAngle,
     highest,
@@ -289,5 +324,5 @@ export function planSide(input: PlanInput, layout: Layout, side: Side, done: Sid
     previous = m;
   }
   const gouge = partTops(triangles, slack).reduce((worst, z, i) => Math.max(worst, z - slack.h[i]!), 0);
-  return { plan: { side, pose, path, heights }, findings, gouge, depth: top - lowest };
+  return { plan: { tool: tool.number, side, pose, path, heights }, findings, gouge, depth: top - lowest };
 }

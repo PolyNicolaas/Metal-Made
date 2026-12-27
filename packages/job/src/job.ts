@@ -19,8 +19,6 @@ const measured = z.strictObject({
   jawTop: above.nullable(),
   centreX: spot.nullable(),
   centreY: spot.nullable(),
-  stickOut: above.nullable(),
-  toolOffset: spot.nullable(),
   // added later, so jobs kept before then still open
   viseX: above.nullable().default(null),
   viseY: above.nullable().default(null),
@@ -37,41 +35,51 @@ const cutting = z.strictObject({
   rampAngle: above.max(45).nullable(),
 });
 
+/** One tool of the job. Null follows the app's suggestion. */
+const jobTool = z.strictObject({
+  toolId: id,
+  holderId: id,
+  /** Its place in the mill's tool list. */
+  number: z.number().int().positive().nullable(),
+  measured: z.strictObject({ stickOut: above.nullable(), offset: spot.nullable() }),
+  cutting,
+});
+export type JobTool = z.infer<typeof jobTool>;
+export type ToolMeasurement = keyof JobTool['measured'];
+
 /** The person's choices for one job. It holds only what they chose, never what the app worked out. */
 export const jobSchema = z.strictObject({
   materialId: id,
-  toolId: id,
-  holderId: id,
-  toolNumber: z.number().int().positive().nullable(),
+  /** In the order they are used. */
+  tools: z.array(jobTool).min(1),
   /** How the part was turned from the way it was drawn. */
   turned: matrix,
   /** Sides cut after the one from above. */
   sideIds: z.array(z.string()),
   finish: z.boolean(),
   measured,
-  cutting,
 });
 export type Job = z.infer<typeof jobSchema>;
 export type Measurement = keyof Job['measured'];
-export type CuttingValue = keyof Job['cutting'];
+export type CuttingValue = keyof JobTool['cutting'];
 
 const nothing = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, null])) as Record<K, null>;
 export const measurements = Object.keys(measured.shape) as Measurement[];
+export const toolMeasurements = Object.keys(jobTool.shape.measured.shape) as ToolMeasurement[];
 export const cuttingValues = Object.keys(cutting.shape) as CuttingValue[];
+
+export const emptyTool: JobTool = { toolId: null, holderId: null, number: null, measured: nothing(toolMeasurements), cutting: nothing(cuttingValues) };
 
 export const emptyJob: Job = {
   materialId: null,
-  toolId: null,
-  holderId: null,
-  toolNumber: null,
+  tools: [emptyTool],
   turned: [1, 0, 0, 0, 1, 0, 0, 0, 1],
   sideIds: [],
   finish: true,
   measured: nothing(measurements),
-  cutting: nothing(cuttingValues),
 };
 
-/** Another part needs another blank. What belongs to the mill and tool stays. */
+/** Another part needs another blank. What belongs to the mill and tools stays. */
 export const forNewPart = (job: Job): Job => ({
   ...job,
   turned: emptyJob.turned,
@@ -79,11 +87,19 @@ export const forNewPart = (job: Job): Job => ({
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
 });
 
+/** Before a job could have several tools, its one tool was spread over the job. */
+function withTools(job: Record<string, unknown>): unknown {
+  if (!('toolId' in job)) return job;
+  const { toolId, holderId, toolNumber, cutting, measured, ...rest } = job;
+  const { stickOut, toolOffset, ...blank } = measured as Record<string, unknown>;
+  return { ...rest, measured: blank, tools: [{ toolId, holderId, number: toolNumber, measured: { stickOut, offset: toolOffset }, cutting }] };
+}
+
 /** A kept job, or null when it was written by another version and no longer makes sense. */
 export function readJob(text: string | null): Job | null {
   if (!text) return null;
   try {
-    return jobSchema.parse(JSON.parse(text));
+    return jobSchema.parse(withTools(JSON.parse(text)));
   } catch {
     return null;
   }

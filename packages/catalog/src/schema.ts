@@ -132,6 +132,8 @@ export const toolSchema = z.strictObject({
   diameter: positive('length'),
   flutes: amount('count', z.number().int().positive()),
   cuttingLength: positive('length'),
+  /** Of the smooth part above the cutting edges. */
+  shankDiameter: positive('length'),
 });
 
 export const materialSchema = z.strictObject({

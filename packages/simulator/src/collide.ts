@@ -1,7 +1,7 @@
 import type { Solid } from '@metal-made/catalog';
 import { apply, inverse, type Matrix, type Point } from '@metal-made/toolpath';
 import { cornersOf, footprint, inBox, inSolid, outline, ring } from './solids';
-import type { Moving, Obstacle, SimulatorInput, View } from './types';
+import type { Moving, Obstacle, SimulatorInput, SimulatorTool, View } from './types';
 
 const TOUCH = 0.01;
 const STANDING = 0.05;
@@ -18,7 +18,7 @@ export interface Pose {
   vise: Point[];
 }
 
-/** Finds what touches at one position. Shapes are felt at points, so contacts under a few mm can be missed. */
+/** Finds what one tool, and all that holds it, touches at one position. Shapes are felt at points, so contacts under a few mm can be missed. */
 export class Collider {
   private readonly carried: { what: Moving; solid: Solid; from: number; to: number; spots: [number, number][]; spacing: number }[];
   private readonly tableTop: Point[];
@@ -30,18 +30,25 @@ export class Collider {
 
   constructor(
     private readonly input: SimulatorInput,
+    tool: SimulatorTool,
     private readonly views: View[],
     cell: number,
   ) {
-    const { tool, mill, vise, stock, table } = input;
+    const { mill, vise, stock, table } = input;
     const { shapes } = mill;
     const face = tool.stickOut + tool.holder.length;
     const lifted = (s: Solid): Solid =>
       s.shape === 'box' ? { ...s, min: [s.min[0], s.min[1], s.min[2] + face], max: [s.max[0], s.max[1], s.max[2] + face] } : { ...s, from: s.from + face, to: s.to + face };
     const upright = (radius: number, from: number, to: number): Solid => ({ shape: 'cylinder', axis: 'z', radius, from, to });
     const radius = tool.diameter / 2;
+    const shank = tool.shankDiameter / 2;
+    // one as wide as the cutter follows it into the cut, so only a wider one can hit the blank
+    const wider = shank > radius && tool.stickOut > tool.cuttingLength;
     this.carried = [
       { what: 'tool', solid: upright(radius, 0, tool.stickOut), from: 0, to: tool.stickOut, spots: ring(radius, 6), spacing: 3 },
+      ...(wider
+        ? [{ what: 'shank' as const, solid: upright(shank, tool.cuttingLength, tool.stickOut), from: tool.cuttingLength, to: tool.stickOut, spots: ring(Math.max(radius, shank - cell), 12), spacing: 1.5 }]
+        : []),
       {
         what: 'holder',
         solid: upright(tool.holder.radius, tool.stickOut, face),

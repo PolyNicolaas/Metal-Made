@@ -23,9 +23,18 @@ export class HeightMap {
   }
 
   at(x: number, y: number): number {
+    return this.h[this.cellAt(x, y)]!;
+  }
+
+  /** The cell a spot lies in, or the nearest one for a spot outside. */
+  cellAt(x: number, y: number): number {
     const i = Math.min(this.nx - 1, Math.max(0, Math.floor((x - this.x0) / this.cell)));
     const j = Math.min(this.ny - 1, Math.max(0, Math.floor((y - this.y0) / this.cell)));
-    return this.h[j * this.nx + i]!;
+    return j * this.nx + i;
+  }
+
+  middleOf(cell: number): [number, number] {
+    return [this.x0 + ((cell % this.nx) + 0.5) * this.cell, this.y0 + (Math.floor(cell / this.nx) + 0.5) * this.cell];
   }
 
   /** The height between cell centres, blended. */

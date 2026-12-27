@@ -11,17 +11,10 @@ export interface Side {
   turn: number;
 }
 
-/** Everything the planner needs. Millimetres, degrees and millimetres per minute. */
-export interface PlanInput {
-  /** The part, already turned the way it lies in the stock. Z is up. */
-  triangles: Triangles;
-  /** How the stock is held. Heights are above the table, and the centre is measured from the turn axis. */
-  stock: { size: [number, number, number]; centre: [number, number]; top: number; jawTop: number };
-  /** The part's place in the stock: sideways from its middle, and how far below its top. */
-  part: { shift: [number, number]; below: number };
-  mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
-  /** `offset` is the tool length offset the mill uses. */
-  tool: { diameter: number; cuttingLength: number; stickOut: number; offset: number; holderRadius: number };
+/** A tool and how it cuts. */
+export interface ToolUse {
+  /** `number` is its place in the mill's tool list, and `offset` the length offset the mill uses. */
+  tool: { number: number; diameter: number; cuttingLength: number; shankDiameter: number; stickOut: number; offset: number; holderRadius: number };
   cutting: {
     spindle: number;
     feed: number;
@@ -33,6 +26,19 @@ export interface PlanInput {
     /** Null leaves the part as the rough passes made it. */
     finish: { leave: number; depth: number } | null;
   };
+}
+
+/** Everything the planner needs. Millimetres, degrees and millimetres per minute. */
+export interface PlanInput {
+  /** The part, already turned the way it lies in the stock. Z is up. */
+  triangles: Triangles;
+  /** How the stock is held. Heights are above the table, and the centre is measured from the turn axis. */
+  stock: { size: [number, number, number]; centre: [number, number]; top: number; jawTop: number };
+  /** The part's place in the stock: sideways from its middle, and how far below its top. */
+  part: { shift: [number, number]; below: number };
+  mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
+  /** In the order they are used. Each one cuts what the tools before it left. */
+  tools: ToolUse[];
   /** In the order they are cut. */
   sides: Side[];
 }
@@ -50,8 +56,9 @@ export type Problem =
   | 'feed-too-fast'
   | 'cuts-into-part'
   | 'past-travel'
-  | 'nothing-to-cut';
-export type Warning = 'deeper-than-tool' | 'shank-may-rub' | 'material-left';
+  | 'nothing-to-cut'
+  | 'same-tool-number';
+export type Warning = 'deeper-than-tool' | 'shank-may-rub' | 'material-left' | 'tool-not-needed';
 export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out';
 
 /** Something to tell the person. The app that shows it chooses the words. */
@@ -59,11 +66,15 @@ export interface Finding {
   level: 'problem' | 'warning' | 'note';
   code: Problem | Warning | Note;
   side?: string;
+  /** Number of the tool it is about. */
+  tool?: number;
   axis?: Axis;
   values?: Record<string, number>;
 }
 
 export interface SidePlan {
+  /** Number of the tool that cuts it. */
+  tool: number;
   side: Side;
   /** Turns table positions into the machine's own X, Y and Z for this side. */
   pose: Matrix;
@@ -74,6 +85,7 @@ export interface SidePlan {
 }
 
 export interface Plan {
+  /** In the order they are cut. A side comes back for every tool that has something to cut there. */
   sides: SidePlan[];
   findings: Finding[];
   /** Any problem means the path must not be used. */

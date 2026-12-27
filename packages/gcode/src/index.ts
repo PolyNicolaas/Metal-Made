@@ -1,14 +1,20 @@
 import type { Mill } from '@metal-made/catalog';
-import type { Move, Plan } from '@metal-made/toolpath';
+import type { Move, Plan, Side } from '@metal-made/toolpath';
 import words from './words.json';
+
+export interface GcodeTool {
+  number: number;
+  name: string;
+  stickOut: number;
+  cutting: { spindle: number; feed: number; plunge: number };
+}
 
 export interface GcodeJob {
   /** Name of the part, as the person knows it. */
   part: string;
   mill: Mill;
   materialName: string;
-  tool: { number: number; name: string; stickOut: number };
-  cutting: { spindle: number; feed: number; plunge: number };
+  tools: GcodeTool[];
   stock: { size: [number, number, number]; centre: [number, number]; top: number };
   tableOffset: number;
   /** How many measurements nobody has made yet. */
@@ -31,19 +37,58 @@ function decimal(value: number, decimals: number): string {
   return +fixed === 0 ? '0.' : fixed.replace(/0+$/, '');
 }
 
-/** Writes a plan as gcode for one tool. The mill's catalog file says how each step is written. */
-export function writeGcode(plan: Plan, job: GcodeJob): string {
-  if (!plan.usable) throw new Error('A plan with problems must not become gcode');
-  const { mill, tool, cutting, stock } = job;
+/** What every program for this mill has in common. The mill's catalog file says how each step is written. */
+function startProgram({ mill }: GcodeJob) {
   const { program, toolChange } = mill.controller;
   const number = (v: number) => decimal(v, program.decimals);
   const out: string[] = [];
   const add = (lines: string[], values: Record<string, string | number> = {}) => out.push(...lines.map((l) => fill(l, values)));
   const comment = (text: string, values: Record<string, string | number> = {}) => out.push(fill(program.comment, { comment: plain(fill(text, values)) }));
+  const message = (text: string, values: Record<string, string | number>) => out.push(fill(program.message, { message: plain(fill(text, values)) }));
   const { x, y, z } = mill.safePosition;
-  const retract = () => add(program.retract, { safeX: number(x.value), safeY: number(y.value), safeZ: number(z.value) });
+  const pullBack = () => {
+    add(program.spindleOff);
+    add(program.retract, { safeX: number(x.value), safeY: number(y.value), safeZ: number(z.value) });
+  };
+  return {
+    out,
+    number,
+    comment,
+    message,
+    pullBack,
+    pause: () => add(program.stop),
+    spindleOn: (spindle: number) => add(program.spindleOn, { spindle: Math.round(spindle) }),
+    useOffsets: (tool: GcodeTool) => add(program.useOffsets, { tool: tool.number }),
+    begin() {
+      add(program.modes);
+      pullBack();
+    },
+    /** Call it pulled back. The program stops by itself, because not every mill waits at a tool change. */
+    load(tool: GcodeTool) {
+      message(words.fit, toolWords(tool));
+      add(program.loadTool, { tool: tool.number });
+      add([toolChange.stopCode]);
+    },
+    turnTable: ({ tilt, turn }: Side) => add(program.turnTable, { tilt: number(tilt), turn: number(turn) }),
+    finish() {
+      pullBack();
+      add(program.end);
+      return out.join('\n') + '\n';
+    },
+    open: () => add(program.start),
+  };
+}
+const toolWords = ({ number, name, stickOut }: GcodeTool) => ({ number, tool: name, stickOut: short(stickOut) });
 
-  add(program.start);
+/** Writes a plan as gcode, with a stop for the person at every tool change and turn of the table. */
+export function writeGcode(plan: Plan, job: GcodeJob): string {
+  if (!plan.usable) throw new Error('A plan with problems must not become gcode');
+  const { mill, stock } = job;
+  const tools = job.tools.filter((t) => plan.sides.some((s) => s.tool === t.number));
+  const p = startProgram(job);
+  const { out, number, comment } = p;
+
+  p.open();
   comment(words.title, { part: job.part, mill: mill.name });
   comment(words.untested);
   if (job.guesses) comment(words.guesses, { n: job.guesses });
@@ -51,23 +96,26 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
   comment(words.stock, { x: w, y: d, z: h, material: job.materialName });
   comment(words.heights, { underside: short(stock.top - stock.size[2]), top: short(stock.top), offset: short(job.tableOffset) });
   comment(words.centre, { x: short(stock.centre[0]), y: short(stock.centre[1]) });
-  comment(words.tool, { number: tool.number, tool: tool.name, stickOut: short(tool.stickOut) });
+  for (const tool of tools) comment(words.tool, toolWords(tool));
   comment(words.zero);
-  add(program.modes);
-  retract();
-  add(program.loadTool, { tool: tool.number });
-  add([toolChange.stopCode]);
+  p.begin();
 
-  for (const { side, path } of plan.sides) {
+  let loaded: number | null = null;
+  for (const { side, path, tool: toolNumber } of plan.sides) {
+    const tool = tools.find((t) => t.number === toolNumber)!;
+    if (loaded !== toolNumber) {
+      if (loaded !== null) p.pullBack();
+      p.load(tool);
+      loaded = toolNumber;
+    }
     const { name } = mill.sides.find((s) => s.id === side.id)!;
     comment(words.side, { side: name });
-    add(program.spindleOff);
-    retract();
-    add(program.turnTable, { tilt: number(side.tilt), turn: number(side.turn) });
-    out.push(fill(program.message, { message: plain(fill(words.check, { side: name.toLowerCase() })) }));
-    add(program.stop);
-    add(program.spindleOn, { spindle: Math.round(cutting.spindle) });
-    add(program.useOffsets, { tool: tool.number });
+    p.pullBack();
+    p.turnTable(side);
+    p.message(words.check, { side: name.toLowerCase() });
+    p.pause();
+    p.spindleOn(tool.cutting.spindle);
+    p.useOffsets(tool);
     let last: { x: string; y: string; z: string } | null = null;
     let code = '';
     let feed = 0;
@@ -82,7 +130,7 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
         out.push(`G0 X${at.x} Y${at.y}`, `Z${at.z}`);
         code = 'G0';
       } else {
-        const line = moveLine(item.kind, at, last, code, feed, cutting);
+        const line = moveLine(item.kind, at, last, code, feed, tool.cutting);
         if (!line) continue;
         out.push(line.text);
         ({ code, feed } = line);
@@ -90,15 +138,48 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       last = at;
     }
   }
-  add(program.spindleOff);
-  retract();
-  add(program.end);
-  return out.join('\n') + '\n';
+  return p.finish();
+}
+
+export interface ChangeTest {
+  /** The side that turns the table square to the tool. */
+  side: Side;
+  /** Where every tip must stop, above the table. */
+  height: number;
+  /** How far above that the slow part starts. */
+  approach: number;
+  feed: number;
+}
+
+/**
+ * A program that cuts nothing. It loads each tool and brings its tip to the same height with the spindle off,
+ * so the person can see that the mill waits at a change and then uses the length of the new tool.
+ */
+export function writeChangeTest(job: GcodeJob, { side, height, approach, feed }: ChangeTest): string {
+  const p = startProgram(job);
+  const { out, number, comment } = p;
+  const z = height - job.tableOffset;
+  p.open();
+  comment(words.test.title, { mill: job.mill.name });
+  comment(words.test.empty);
+  for (const tool of job.tools) comment(words.tool, toolWords(tool));
+  comment(words.zero);
+  p.begin();
+  for (const tool of job.tools) {
+    p.load(tool);
+    p.turnTable(side);
+    p.useOffsets(tool);
+    out.push(`G0 X${number(0)} Y${number(0)}`, `Z${number(z + approach)}`, `G1 Z${number(z)} F${feed.toFixed(0)}`);
+    p.message(words.test.look, { number: tool.number, height: short(height) });
+    p.pause();
+    p.pullBack();
+  }
+  return p.finish();
 }
 
 type Spot = { x: string; y: string; z: string };
 /** Only what changed since the last line. */
-function moveLine(kind: Move['kind'], at: Spot, last: Spot, code: string, feed: number, cutting: GcodeJob['cutting']) {
+function moveLine(kind: Move['kind'], at: Spot, last: Spot, code: string, feed: number, cutting: GcodeTool['cutting']) {
   const words = (['x', 'y', 'z'] as const).filter((a) => at[a] !== last[a]).map((a) => a.toUpperCase() + at[a]);
   if (!words.length) return null;
   const nextCode = kind === 'rapid' ? 'G0' : 'G1';

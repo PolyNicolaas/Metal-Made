@@ -16,8 +16,12 @@ const input: PlanInput = {
   stock: { size: [24, 20, 18], centre: [1, -2], top: 38, jawTop: 25 },
   part: { shift: [0, 0], below: 1 },
   mill: { travel: { x: { min: -50, max: 50 }, y: { min: -50, max: 50 }, z: { min: -80, max: 5 } }, tableOffset: 20, maxFeed: 1500, spindle: { min: 2000, max: 10000 } },
-  tool: { diameter: 3, cuttingLength: 12, stickOut: 30, offset: -70, holderRadius: 11 },
-  cutting: { spindle: 9000, feed: 600, plunge: 200, depthPerPass: 1.5, sidewaysStep: 0.4, rampAngle: 8, finish: { leave: 0.2, depth: 0.5 } },
+  tools: [
+    {
+      tool: { number: 1, diameter: 3, cuttingLength: 12, shankDiameter: 3, stickOut: 30, offset: -70, holderRadius: 11 },
+      cutting: { spindle: 9000, feed: 600, plunge: 200, depthPerPass: 1.5, sidewaysStep: 0.4, rampAngle: 8, finish: { leave: 0.2, depth: 0.5 } },
+    },
+  ],
   sides: [above],
 };
 const change = (edit: (i: PlanInput) => void) => {
@@ -49,7 +53,7 @@ describe('plan', () => {
     for (const m of movesOf(made))
       for (const b of [tower, plate]) {
         const gap = Math.hypot(Math.max(b.x0 - m.x, 0, m.x - b.x1), Math.max(b.y0 - m.y, 0, m.y - b.y1));
-        if (gap < input.tool.diameter / 2 - 0.01) expect(m.z).toBeGreaterThan(b.z - 0.01);
+        if (gap < input.tools[0]!.tool.diameter / 2 - 0.01) expect(m.z).toBeGreaterThan(b.z - 0.01);
       }
   });
 
@@ -77,10 +81,10 @@ describe('plan', () => {
     ['part-too-tall', (i: PlanInput) => (i.stock.size[2] = 10)],
     ['stock-below-table', (i: PlanInput) => (i.stock.top = 10)],
     ['stock-not-held', (i: PlanInput) => (i.stock.jawTop = 15)],
-    ['spindle-speed', (i: PlanInput) => (i.cutting.spindle = 20000)],
-    ['feed-too-fast', (i: PlanInput) => (i.cutting.feed = 2000)],
+    ['spindle-speed', (i: PlanInput) => (i.tools[0]!.cutting.spindle = 20000)],
+    ['feed-too-fast', (i: PlanInput) => (i.tools[0]!.cutting.feed = 2000)],
     ['past-travel', (i: PlanInput) => (i.stock.centre = [45, 0])],
-    ['nothing-to-cut', (i: PlanInput) => (i.tool.stickOut = 0.5)],
+    ['nothing-to-cut', (i: PlanInput) => (i.tools[0]!.tool.stickOut = 0.5)],
   ])('refuses a job with %s', (code, edit) => {
     const bad = change(edit);
     expect(codes(bad)).toContain(code);
@@ -88,8 +92,46 @@ describe('plan', () => {
   });
 
   it('says when a side is reached too shallowly', () => {
-    expect(codes(change((i) => (i.tool.stickOut = 6)))).toContain('limited-by-stick-out');
+    expect(codes(change((i) => (i.tools[0]!.tool.stickOut = 6)))).toContain('limited-by-stick-out');
     expect(codes(change((i) => (i.mill.travel.z.min = -56)))).toContain('limited-by-travel');
+  });
+});
+
+describe('a second tool', () => {
+  /** A block with a slot across it, 2 wide and 5 deep. */
+  const slotted = new Float32Array([...block([0, 0, 0], [20, 16, 5]), ...block([0, 0, 5], [20, 7, 10]), ...block([0, 9, 5], [20, 16, 10])]);
+  const small = { ...input.tools[0]!, tool: { ...input.tools[0]!.tool, number: 2, diameter: 1.5, cuttingLength: 8 } };
+  const slot = (edit: (i: PlanInput) => void = () => {}) =>
+    change((i) => {
+      i.triangles = slotted;
+      i.tools.push(structuredClone(small));
+      edit(i);
+    });
+  const middle = (p: ReturnType<typeof plan>) => Math.min(...p.sides.map((s) => s.heights.at(input.stock.centre[0], input.stock.centre[1])));
+
+  it('cuts only what the first one could not reach', () => {
+    const one = change((i) => (i.triangles = slotted));
+    const both = slot();
+    expect(middle(one)).toBeCloseTo(one.stock[5] - 1, 2);
+    expect(middle(both)).toBeCloseTo(both.stock[5] - 6, 2);
+    expect(both.usable).toBe(true);
+    expect(both.sides.map((s) => s.tool)).toEqual([1, 2]);
+    const [x, y] = input.stock.centre;
+    for (const m of both.sides[1]!.path)
+      if (m.kind === 'feed' && m.z < both.part[5] - 0.01) expect([Math.abs(m.x - x) < 11.5, Math.abs(m.y - y) < 0.5]).toEqual([true, true]);
+  });
+
+  it('keeps a shank wider than the cutter out of the slot', () => {
+    const wide = slot((i) => Object.assign(i.tools[1]!.tool, { cuttingLength: 3, shankDiameter: 3 }));
+    expect(middle(wide)).toBeGreaterThan(wide.part[5] - 3.01);
+    expect(middle(wide)).toBeLessThan(wide.part[5] - 1);
+  });
+
+  it('is reported when it has nothing to do, or the number of another tool', () => {
+    expect(codes(change((i) => i.tools.push({ ...small, tool: { ...i.tools[0]!.tool, number: 2 } })))).toContain('tool-not-needed');
+    const same = slot((i) => (i.tools[1]!.tool.number = 1));
+    expect(codes(same)).toContain('same-tool-number');
+    expect(same.usable).toBe(false);
   });
 });
 

@@ -4,7 +4,7 @@ import { ValueList, type Row } from '../ui/ValueList';
 
 const t = text.values;
 
-function millGroups(mill: Mill): { title: string; rows: Row[] }[] {
+function millGroups(mill: Mill, changeTested: boolean): { title: string; rows: Row[] }[] {
   return [
     {
       title: text.groups.reach,
@@ -38,7 +38,7 @@ function millGroups(mill: Mill): { title: string; rows: Row[] }[] {
       rows: [
         { label: t.extension, value: mill.controller.fileExtension },
         { label: t.maxFileSize, value: mill.controller.maxFileSize },
-        { label: t.toolChange, value: mill.controller.toolChange.tested ? text.toolChange.tested : text.toolChange.untested },
+        { label: t.toolChange, value: changeTested ? text.toolChange.tested : text.toolChange.untested },
       ],
     },
   ];
@@ -61,10 +61,11 @@ function Entries<T extends CatalogEntry>({ title, entries, rows }: { title: stri
 interface Props {
   catalog: Catalog;
   mill: Mill;
+  changeTested: boolean;
   onMill: (id: string) => void;
 }
 
-export function Workshop({ catalog, mill, onMill }: Props) {
+export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
   const holders = catalog.holders.filter((h) => mill.holders.includes(h.id));
   return (
     <section>
@@ -81,7 +82,7 @@ export function Workshop({ catalog, mill, onMill }: Props) {
         </select>
       </label>
       <div className="groups">
-        {millGroups(mill).map((group) => (
+        {millGroups(mill, changeTested).map((group) => (
           <section key={group.title}>
             <h2>{group.title}</h2>
             <ValueList entry={mill} rows={group.rows} />
@@ -96,6 +97,7 @@ export function Workshop({ catalog, mill, onMill }: Props) {
             { label: t.diameter, value: e.diameter },
             { label: t.flutes, value: e.flutes },
             { label: t.cuttingLength, value: e.cuttingLength },
+            { label: t.shankDiameter, value: e.shankDiameter },
           ]}
         />
         <Entries

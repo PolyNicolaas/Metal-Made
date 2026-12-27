@@ -157,8 +157,8 @@ export function createScene(host: HTMLElement): PartScene {
     playTo(time) {
       if (!playing) return;
       now = time;
-      const { tip, turned } = playing.replay.at(time);
-      playing.machine.moveTool(tip, turned);
+      const { tip, turned, tool } = playing.replay.at(time);
+      playing.machine.moveTool(tip, turned, tool);
       // the blank takes longer to work out than the tool, so it follows a few times a second
       blankTimer ??= setTimeout(() => {
         blankTimer = undefined;

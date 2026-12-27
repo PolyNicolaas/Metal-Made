@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { loadCatalog } from '@metal-made/catalog';
-import { writeGcode } from '@metal-made/gcode';
+import { writeChangeTest, writeGcode } from '@metal-made/gcode';
 import { importPart } from '@metal-made/import';
-import { emptyJob, gcodeJob, planInput, settle, simulatorInput, type Job, type SettledJob } from '@metal-made/job';
+import { emptyJob, emptyTool, gcodeJob, planInput, settle, simulatorInput, type Job, type SettledJob } from '@metal-made/job';
 import { poseOf, simulate, stockMesh, type SimulatorInput } from '@metal-made/simulator';
 import { HeightMap, plan, poseAt } from '@metal-made/toolpath';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -71,7 +71,7 @@ describe('the sample job', () => {
   });
 
   it('says at the top that its measurements are guesses', () => {
-    expect(gcode.split('\n').slice(0, 5).join()).toContain(`DO NOT CUT. ${settled.guesses.length} measurements`);
+    expect(gcode.split('\n').slice(0, 5).join()).toContain(`DO NOT CUT. ${settled.asked.guessed} measurements`);
   });
 
   describe('in the simulator', () => {
@@ -102,7 +102,7 @@ describe('the sample job', () => {
     });
 
     it('finds no fast move through a sliver when the travel stops a cut early', () => {
-      const job: Job = { ...emptyJob, sideIds: ['front'], measured: { ...emptyJob.measured, stickOut: 36, toolOffset: -100 } };
+      const job: Job = { ...emptyJob, sideIds: ['front'], tools: [{ ...emptyTool, measured: { stickOut: 36, offset: -100 } }] };
       const short = settle(job, triangles, mill!, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
       const cut = plan(planInput(job, short, triangles));
       expect(cut.findings.map((f) => f.code)).toContain('limited-by-travel');
@@ -116,9 +116,69 @@ describe('the sample job', () => {
     });
 
     it('notices a holder that comes too low', () => {
-      const run = simulate(gcode, { ...input, tool: { ...input.tool, stickOut: 5 } });
+      const run = simulate(gcode, { ...input, tools: [{ ...input.tools[0]!, stickOut: 5 }] });
       expect(run.issues.some((i) => i.code === 'hits' && i.moving === 'holder')).toBe(true);
     });
+  });
+});
+
+describe('a job with two tools', () => {
+  const catalog = loadCatalog(catalogFiles());
+  const mill = catalog.mills[0]!;
+  let gcode = '';
+  let test = '';
+  let input: SimulatorInput;
+  const simulated = (text: string, change: Partial<SimulatorInput> = {}) => simulate(text, { ...input, ...change }).issues.map((i) => i.code);
+
+  beforeAll(async () => {
+    const file = new Uint8Array(readFileSync(`${root}apps/web/public/sample-bracket.stl`));
+    const { triangles } = (await importPart('sample.stl', file, { stepReader: async () => null, maxTriangles: 1e6 })).bodies[0]!;
+    const job: Job = {
+      ...emptyJob,
+      sideIds: ['front'],
+      tools: [
+        { ...emptyTool, toolId: 'flat-6mm' },
+        { ...emptyTool, toolId: 'flat-1-8in', measured: { stickOut: 30, offset: null } },
+      ],
+    };
+    const settled = settle(job, triangles, mill, catalog, { material: 'machinable-wax' });
+    const made = plan(planInput(job, settled, triangles));
+    gcode = writeGcode(made, gcodeJob(settled, 'x'));
+    test = writeChangeTest(gcodeJob(settled, 'x'), { side: mill.sides[0]!, height: settled.measured.stockTop + 20, approach: 10, feed: 200 });
+    input = simulatorInput(settled, made);
+  }, 60_000);
+
+  it('runs clean from one file, with each tool loaded once', () => {
+    expect(gcode.match(/^T\d+ M6$/gm)).toEqual(['T1 M6', 'T2 M6']);
+    const run = simulate(gcode, input);
+    expect(run.issues).toEqual([]);
+    expect(new Set(run.steps.filter((s) => s.kind === 'feed').map((s) => s.tool))).toEqual(new Set([0, 1]));
+  });
+
+  it.each<[string, string, (g: string) => string]>([
+    ['a change without a stop', 'change-without-pause', (g) => g.replace('T2 M6\nM0', 'T2 M6').replace(/^M0\n(?=S)/gm, '')],
+    ['the length of the tool before', 'no-tool-length', (g) => g.replace(/^G43 H2$/gm, '')],
+    ['the wrong length', 'wrong-tool', (g) => g.replace(/^G43 H2$/gm, 'G43 H1')],
+    ['a change while the spindle turns', 'change-while-turning', (g) => g.replace('T2 M6', 'S5000 M3\nT2 M6')],
+    ['a change down at the blank', 'change-too-low', (g) => g.replace('T2 M6', 'G53 G0 X0. Y0.\nG53 G0 Z-60.\nT2 M6')],
+  ])('notices %s', (_, code, edit) => {
+    expect(edit(gcode)).not.toBe(gcode);
+    expect(simulated(edit(gcode))).toContain(code);
+  });
+
+  it('notices a shank that is too thick for the cut', () => {
+    const [first, second] = input.tools as [SimulatorInput['tools'][number], SimulatorInput['tools'][number]];
+    const run = simulate(gcode, { ...input, tools: [first, { ...second, cuttingLength: 3, shankDiameter: 6 }] });
+    expect(run.issues.some((i) => i.code === 'hits' && i.moving === 'shank')).toBe(true);
+  });
+
+  it('comes with a test that cuts nothing and stops both tips at the same height', () => {
+    const { issues, steps } = simulate(test, input);
+    expect(issues).toEqual([]);
+    expect(test).not.toMatch(/M3$/m);
+    const low = [0, 1].map((tool) => Math.min(...steps.filter((s) => s.tool === tool && s.kind === 'feed').map((s) => s.tip[2])));
+    expect(low[0]).toBeCloseTo(input.stock[5] + 20, 3);
+    expect(low[1]).toBeCloseTo(low[0]!, 3);
   });
 });
 

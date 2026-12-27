@@ -1,10 +1,22 @@
 import type { Mill } from '@metal-made/catalog';
 import type { Box, HeightMap, Matrix, Point, Triangles } from '@metal-made/toolpath';
 
+export interface SimulatorTool {
+  number: number;
+  diameter: number;
+  cuttingLength: number;
+  shankDiameter: number;
+  stickOut: number;
+  /** The tool length offset the mill uses. */
+  offset: number;
+  holder: { radius: number; length: number };
+}
+
 /** Everything but the gcode. Positions are measured from the centre of rotation, with Z up from the table. */
 export interface SimulatorInput {
   mill: Mill;
-  tool: { number: number; diameter: number; stickOut: number; offset: number; holder: { radius: number; length: number } };
+  /** Every tool of the job, by its number in the mill's tool list. */
+  tools: SimulatorTool[];
   /** Height of the table. */
   table: number;
   stock: Box;
@@ -12,7 +24,7 @@ export interface SimulatorInput {
   part: Triangles;
 }
 
-export type Moving = 'tool' | 'holder' | 'spindle';
+export type Moving = 'tool' | 'shank' | 'holder' | 'spindle';
 export type Obstacle = 'stock' | 'vise' | 'table' | 'platform' | 'drive';
 export type IssueCode =
   | 'unreadable-line'
@@ -21,6 +33,8 @@ export type IssueCode =
   | 'no-end'
   | 'change-without-number'
   | 'change-while-turning'
+  | 'change-without-pause'
+  | 'change-too-low'
   | 'wrong-tool'
   | 'no-tool-length'
   | 'spindle-speed'
@@ -54,12 +68,14 @@ export interface Issue {
 export interface Step {
   /** Seconds into the job when it ends. */
   time: number;
-  kind: 'start' | 'pause' | 'turn' | 'rapid' | 'feed';
+  kind: 'start' | 'pause' | 'change' | 'turn' | 'rapid' | 'feed';
   line: number;
   /** Tip of the tool in machine axes. */
   tip: Point;
   tilt: number;
   turn: number;
+  /** Which of the job's tools is in the spindle. */
+  tool: number;
   /** Which of `views` this step cuts in. */
   view: number;
 }

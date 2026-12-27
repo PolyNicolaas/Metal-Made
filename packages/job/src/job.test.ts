@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptyJob, forNewPart, readJob, settle, suggestCutting, type Job } from './index';
+import { emptyJob, emptyTool, forNewPart, readJob, settle, suggestCutting, type Job } from './index';
 import type { Catalog, Material, Mill, Tool } from '@metal-made/catalog';
 
 const v = (value: number) => ({ value });
@@ -15,7 +15,7 @@ const mill = {
   ],
 } as unknown as Mill;
 const material = { id: 'm', cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;
-const tool = (diameter: number) => ({ id: `t${diameter}`, diameter: v(diameter), flutes: v(1), cuttingLength: v(10) }) as unknown as Tool;
+const tool = (diameter: number) => ({ id: `t${diameter}`, diameter: v(diameter), flutes: v(1), cuttingLength: v(10), shankDiameter: v(diameter) }) as unknown as Tool;
 const catalog = { mills: [mill], materials: [material], tools: [tool(3), tool(6)], holders: [{ id: 'h', length: v(50), nutRadius: v(10) }] } as unknown as Catalog;
 const flat = new Float32Array([0, 0, 0, 10, 0, 0, 10, 20, 5]);
 const settled = (job: Partial<Job>) => settle({ ...emptyJob, ...job }, flat, mill, catalog);
@@ -33,8 +33,8 @@ it('suggests a blank around the part the way it lies', () => {
 });
 
 it('follows a measured number instead of its guess', () => {
-  const s = settled({ measured: { ...emptyJob.measured, stickOut: 30, stockTop: 50, stockZ: 20 } });
-  expect(s.measured.toolOffset).toBe(50 + 30 - 150);
+  const s = settled({ measured: { ...emptyJob.measured, stockTop: 50, stockZ: 20 }, tools: [{ ...emptyTool, measured: { stickOut: 30, offset: null } }] });
+  expect(s.tools[0]!.measured.offset).toBe(50 + 30 - 150);
   expect(s.measured.jawTop).toBeGreaterThan(30); // the blank's underside
   expect(s.measured.jawTop).toBeLessThan(50);
 });
@@ -53,4 +53,26 @@ it('keeps what belongs to the mill when another part is opened', () => {
 it('reads back what it wrote, and nothing it does not understand', () => {
   expect(readJob(JSON.stringify(emptyJob))).toEqual(emptyJob);
   for (const text of [null, '', '{', '{}', JSON.stringify({ ...emptyJob, turned: [1] })]) expect(readJob(text)).toBeNull();
+});
+
+it('gives every tool its own number, and keeps the ones the person chose', () => {
+  const { tools } = settled({ tools: [{ ...emptyTool, toolId: 't6' }, { ...emptyTool, number: 1 }, { ...emptyTool, toolId: 't3' }] });
+  expect(tools.map((t) => t.number)).toEqual([2, 1, 3]);
+  expect(tools.map((t) => t.tool.id)).toEqual(['t6', 't3', 't3']);
+});
+
+it('counts what is still a guess, tools included', () => {
+  const one = settled({}).asked;
+  expect(one.guessed).toBe(one.all);
+  const two = settled({ tools: [emptyTool, { ...emptyTool, measured: { stickOut: 30, offset: null } }] }).asked;
+  expect([two.all, two.guessed]).toEqual([one.all + 2, one.all + 1]);
+});
+
+it('opens a job kept before it could have several tools', () => {
+  const { tools, ...rest } = emptyJob;
+  const { cutting } = tools[0]!;
+  const old = { ...rest, toolId: 't3', holderId: 'h', toolNumber: 4, cutting: { ...cutting, feed: 300 }, measured: { ...rest.measured, stockX: 40, stickOut: 31, toolOffset: -70 } };
+  const job = readJob(JSON.stringify(old))!;
+  expect(job.measured.stockX).toBe(40);
+  expect(job.tools).toEqual([{ toolId: 't3', holderId: 'h', number: 4, measured: { stickOut: 31, offset: -70 }, cutting: { ...cutting, feed: 300 } }]);
 });
