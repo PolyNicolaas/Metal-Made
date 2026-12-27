@@ -130,3 +130,17 @@ progress { width: 100%; accent-color: var(--act); }
 .strip button { flex: 0 0 132px; flex-direction: column; align-items: start; gap: 4px; padding: 6px; font-size: 14px; }
 .strip img { width: 100%; display: block; }
 .shots small { display: block; margin-top: 4px; }
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.75rem 0;
+}
+.readout dt {
+  font-weight: 600;
+}
+.readout dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

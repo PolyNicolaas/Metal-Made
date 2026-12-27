@@ -16,22 +16,71 @@ export interface GcodeFile {
 }
 
 export interface MillStatus {
-  state: 'offline' | 'idle' | 'running' | 'paused' | 'stopped';
-  /** Line of the running file, if the mill reports it. */
+  /** Offline: no answer. Starting: the mill is on, but its controller is not ready yet. */
+  state: 'offline' | 'starting' | 'emergency-stop' | 'off' | 'idle' | 'running' | 'paused';
+  /** Version of the mill's own software. Null when it doesn't say. */
+  version: string | null;
+  /** Whether this app knows how to send files to that version. */
+  canSend: boolean;
+  homed: boolean | null;
+  /** Millimetres and degrees, as the mill counts them. */
+  position: { x: number; y: number; z: number; a: number; b: number } | null;
+  /** Name of the loaded file, and the line it is at. */
+  file: string | null;
   line: number | null;
+  /** Tool in the spindle, if the mill keeps track. */
+  tool: number | null;
+  /** The mill's own list of tool length offsets, in millimetres. */
+  tools: { number: number; offset: number }[];
+  /** The last thing the mill reported as wrong, in its own words. */
+  message: string | null;
+}
+
+export type MillErrorCode =
+  | 'offline'
+  | 'login'
+  | 'starting'
+  | 'unknown-version'
+  | 'busy'
+  | 'exists'
+  | 'refused'
+  | 'not-loaded'
+  | 'not-the-same'
+  | 'file-name'
+  | 'file-empty'
+  | 'file-characters'
+  | 'file-too-large'
+  | 'file-long-line'
+  | 'file-units'
+  | 'file-end';
+export class MillError extends Error {
+  /** `detail` is for the message, such as a line number or the mill's own words. */
+  constructor(
+    readonly code: MillErrorCode,
+    readonly detail = '',
+  ) {
+    super(detail ? `${code}: ${detail}` : code);
+  }
 }
 
 /**
- * A direct link to a mill. Commands differ between versions of a mill's software, so an
- * implementation takes them from the catalog and refuses a version it does not know.
+ * A direct link to a mill. It can read, and send a file. Nothing here makes the mill move.
+ * Commands differ between versions of a mill's software, so they come from the catalog.
  */
 export interface MillLink {
-  send(file: GcodeFile): Promise<void>;
-  watchStatus(onStatus: (status: MillStatus) => void): () => void;
-  start(): Promise<void>;
-  pause(): Promise<void>;
-  /** Asks the running program to stop. An extra, never a replacement for the emergency stop button. */
-  requestStop(reason: string): Promise<void>;
+  /** Connects, keeps trying, and calls back with every change until the returned function is called. */
+  watch(onStatus: (status: MillStatus) => void): () => void;
+  /** Uploads a file, loads it and reads it back. Fails with a MillError. It never starts the cut. */
+  send(file: GcodeFile, options?: { replace?: boolean; onProgress?: (share: number) => void }): Promise<void>;
+}
+
+/** Makes links to mills, by the id of a mill whose catalog file describes its server. */
+export type MillLinks = (millId: string) => MillLink;
+
+/** What the desktop app puts on the page. Only plain data passes, so an error comes back as its code. */
+export interface DesktopBridge {
+  watchMill(millId: string, onStatus: (status: MillStatus) => void): () => void;
+  sendToMill(millId: string, file: GcodeFile, replace: boolean, onProgress: (share: number) => void): Promise<{ code: MillErrorCode; detail: string } | null>;
 }
 
 /** One picture: red, green, blue and alpha bytes, row by row. */
@@ -101,8 +150,8 @@ export interface PictureStore {
 
 export interface Connections {
   storage: Storage;
-  /** Null where the app cannot reach a mill. Everything that needs one is then shown grayed out. */
-  mill: MillLink | null;
+  /** Null where the app cannot reach mills. Everything that needs one is then shown grayed out. */
+  mill: MillLinks | null;
   camera: CameraConnection;
   pictures: PictureStore;
 }

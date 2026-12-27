@@ -114,8 +114,36 @@ export const millSchema = z.strictObject({
       tested: z.boolean(),
     }),
     program,
+    /** The mill's own server, for apps that can reach it. It is at the host of `pages`. Null when it has none. */
+    link: z
+      .strictObject({
+        port: z.number().int().positive(),
+        path: z.string().startsWith('/'),
+        /** The standard login that the maker's own page uses. */
+        login: z.strictObject({ user: text, password: text }),
+        /** Largest piece of a file to send at once. */
+        chunk: positive('size'),
+        /** Characters in the longest line the controller reads. */
+        longestLine: z.number().int().positive(),
+        /** How to send a file, by software version. A version that is not listed is only read. */
+        sending: z.array(
+          z.strictObject({
+            /** What the version starts with. */
+            version: text,
+            upload: text,
+            mode: text,
+            open: text,
+            size: text,
+            readBack: text,
+            from,
+          }),
+        ),
+        from,
+      })
+      .nullable(),
   }),
 });
+export type LinkSettings = NonNullable<z.infer<typeof millSchema>['controller']['link']>;
 
 export const holderSchema = z.strictObject({
   kind: z.literal('holder'),
