@@ -40,7 +40,7 @@ export function ChangeTest({ settled, plan, change }: Props) {
       {alike && <p className="warn">{fill(t.alike, { n: String(tellApart) })}</p>}
       {gcode === null && <p className="bad">{t.blocked}</p>}
       <div className="buttons">
-        <button type="button" className="main button" disabled={gcode === null || alike} onClick={() => saveFile(gcode!, t.file + mill.controller.fileExtension, 'text/plain')}>
+        <button type="button" className="main button" disabled={gcode === null || alike} onClick={() => saveFile(gcode!, t.file + mill.controller.fileExtension)}>
           {t.save}
         </button>
         <button type="button" disabled={alike} onClick={() => change.setTested(true)}>

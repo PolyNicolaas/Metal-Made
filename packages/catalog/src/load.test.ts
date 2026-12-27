@@ -25,6 +25,7 @@ const mill = {
   safePosition: { x: mm(0), y: mm(0), z: mm(0) },
   probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
   holders: ['test-holder'],
+  simulator: null,
   controller: {
     fileExtension: '.nc',
     maxFileSize: { value: 1000, unit: 'byte', from: 'made-up' },

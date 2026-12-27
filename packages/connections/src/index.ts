@@ -10,6 +10,18 @@ export interface Storage {
   remove(key: string): Promise<void>;
 }
 
+/** The design file being worked on, kept to open it again after a reload. */
+export interface KeptPart {
+  name: string;
+  bytes: Uint8Array;
+  /** Unit the person chose for a file that doesn't say. */
+  unit: string;
+}
+export interface PartStore {
+  read(): Promise<KeptPart | null>;
+  write(part: KeptPart): Promise<void>;
+}
+
 export interface GcodeFile {
   name: string;
   text: string;
@@ -101,6 +113,7 @@ export interface PictureStore {
 
 export interface Connections {
   storage: Storage;
+  part: PartStore;
   /** Null where the app cannot reach a mill. Everything that needs one is then shown grayed out. */
   mill: MillLink | null;
   camera: CameraConnection;

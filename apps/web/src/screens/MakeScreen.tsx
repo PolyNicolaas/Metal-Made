@@ -2,7 +2,7 @@ import type { SettledJob } from '@metal-made/job';
 import text from '../config/text.json';
 import type { ChangeTested } from '../job/use-change-tested';
 import type { PlanState } from '../job/use-plan';
-import { fill } from '../ui/format';
+import { fill, showNumber } from '../ui/format';
 import { saveFile } from '../ui/save-file';
 import { ChangeTest } from './ChangeTest';
 import { GcodeView } from './GcodeView';
@@ -15,6 +15,20 @@ interface Props {
   settled: SettledJob;
   partName: string;
   change: ChangeTested;
+}
+
+function SecondOpinion({ simulator: { name, url }, tools }: { simulator: NonNullable<SettledJob['mill']['simulator']>; tools: SettledJob['tools'] }) {
+  const offsets = tools.map(({ number, measured }) => fill(t.offset, { number: String(number), offset: showNumber(measured.offset, 3) })).join(', ');
+  const [before, after] = fill(t.second, { offsets, simulator: '\n' }).split('\n');
+  return (
+    <p className="soft">
+      {before}
+      <a href={url} target="_blank" rel="noreferrer">
+        {name}
+      </a>
+      {after}
+    </p>
+  );
 }
 
 /** Hands over the gcode, but only when the simulator found no problem in exactly this text. */
@@ -30,7 +44,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
     <>
       <h1>{text.steps.make}</h1>
       <p className="soft">{text.workflow.notes.make}</p>
-      <button type="button" className="main button" disabled={!ready} onClick={() => saveFile(gcode!, partName + settled.mill.controller.fileExtension, 'text/plain')}>
+      <button type="button" className="main button" disabled={!ready} onClick={() => saveFile(gcode!, partName + settled.mill.controller.fileExtension)}>
         {t.save}
       </button>
       <div role="status">
@@ -38,6 +52,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         {ready && guessed > 0 && <p className="warn">{fill(t.guesses, { n: String(guessed), all: String(all) })}</p>}
         {ready && <p>{t.first}</p>}
       </div>
+      {ready && settled.mill.simulator && <SecondOpinion simulator={settled.mill.simulator} tools={settled.tools} />}
       {locked && !noPlan && <ChangeTest settled={settled} plan={answer.plan} change={change} />}
       {changes && change.tested && !change.known && (
         <p className="soft">

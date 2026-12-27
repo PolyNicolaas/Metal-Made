@@ -36,7 +36,7 @@ export function Viewer({ shown, job, time, onFile }: Props) {
 
   return (
     <div
-      className={over ? 'viewer over' : 'viewer'}
+      className={`viewer${over ? ' over' : ''}${shown || job ? '' : ' empty'}`}
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);

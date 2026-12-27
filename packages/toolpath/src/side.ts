@@ -14,8 +14,7 @@ const FACET_SLACK = 0.02; // curves are flat facets, so the path may sit this mu
 const EDGE_SLACK = 0.02;
 const STANDING = 0.05;
 const MAX_RINGS = 2000;
-const LOOK_DOWN = 0.3;
-const SHANK_SPOTS = 24;
+const LOOK_DOWN = 0.1;
 const TOP_STEP = 0.1;
 
 /** The job as one of its tools sees it. */
@@ -90,6 +89,8 @@ const ring = (radius: number, n: number): XY[] => Array.from({ length: n }, (_, 
 /** The highest stock really standing at a spot. Remembered per cell, because thick shanks ask for it over and over. */
 function tops(map: HeightMap, stock: Box, stands: ((x: number, y: number, z: number) => boolean) | null) {
   const known = new Float32Array(map.h.length).fill(NaN);
+  const half = map.cell / 2;
+  const corners: XY[] = [[0, 0], [half, half], [half, -half], [-half, half], [-half, -half]];
   const cutTo = new Float32Array(map.h.length); // how far this side had cut when it was looked up
   return (x: number, y: number): number => {
     const k = map.cellAt(x, y);
@@ -98,7 +99,8 @@ function tops(map: HeightMap, stock: Box, stands: ((x: number, y: number, z: num
     if (Number.isNaN(known[k]!) || cutTo[k] !== top) {
       const [mx, my] = map.middleOf(k);
       let z = top - TOP_STEP / 2;
-      while (z > stock[2] && !stands(mx, my, z)) z -= TOP_STEP;
+      // the corners too, because other sides cut across this cell
+      while (z > stock[2] && !corners.some(([a, b]) => stands(mx + a, my + b, z))) z -= TOP_STEP;
       known[k] = z + TOP_STEP / 2;
       cutTo[k] = top;
     }
@@ -239,7 +241,11 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
 
   const heights = new HeightMap(stock, cell);
   const stands = done.length ? standing(layout.stock, done) : null;
-  const around = [0.5, 1].flatMap((cells) => ring(Math.max(radius, tool.shankDiameter / 2 - cell * cells), SHANK_SPOTS));
+  // close together, because a spike can be thinner than the gaps between a few spots
+  const around = [0, 1].flatMap((cells) => {
+    const r = Math.max(radius, tool.shankDiameter / 2 - cell * cells);
+    return ring(r, Math.ceil((2 * Math.PI * r) / (2 * cell)));
+  });
   const topOf = tops(heights, stock, stands && ((x, y, z) => stands(apply(back, x, y, z))));
   const shankMeets = (x: number, y: number, z: number) => around.some(([a, b]) => !outside(stock, x + a, y + b) && topOf(x + a, y + b) > atShank(z) + STANDING);
   const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands, shankMeets: wider ? shankMeets : null };

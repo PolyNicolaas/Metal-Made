@@ -237,7 +237,7 @@ export function CameraScreen({ state, settled }: { state: CameraState; settled: 
   return (
     <>
       <p>
-        <a href="#setup">{t.back}</a>
+        <a className="back" href="#setup">{t.back}</a>
       </p>
       <h1 ref={top}>{t.title}</h1>
       {!settled ? (

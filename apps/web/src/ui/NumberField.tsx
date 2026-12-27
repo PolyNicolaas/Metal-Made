@@ -2,6 +2,7 @@ import type { Unit } from '@metal-made/catalog';
 import { useId, useState } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber, unitLabel } from './format';
+import { readNumber } from './read-number';
 
 const DECIMALS = 3;
 
@@ -27,8 +28,8 @@ export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNeg
   const shown = value === null ? '' : String(Number((value * scale).toFixed(DECIMALS)));
   const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
   const read = (raw: string) => {
-    const n = Number(raw.replace(',', '.'));
-    return Number.isFinite(n) && (mayBeNegative || n > 0) && (max === undefined || n <= max) && (!whole || Number.isInteger(n)) ? n : undefined;
+    const n = readNumber(raw);
+    return n !== null && (mayBeNegative || n > 0) && (max === undefined || n <= max) && (!whole || Number.isInteger(n)) ? n : undefined;
   };
   const wrong = draft !== null && draft.trim() !== '' && read(draft) === undefined;
   const words = measure ? text.fields.measure : text.fields.choose;
@@ -39,7 +40,7 @@ export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNeg
       <span className="entry">
         <input
           id={id}
-          inputMode="decimal"
+          inputMode={mayBeNegative ? 'text' : 'decimal'} // a phone's number pad has no minus
           autoComplete="off"
           value={draft ?? shown}
           placeholder={showNumber(suggested * scale, DECIMALS).replaceAll(',', '')}

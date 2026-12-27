@@ -96,7 +96,7 @@
   },
   "viewer": {
     "label": "3D view of the part. Drag to turn it, scroll to zoom.",
-    "empty": "Open a part, or drop a file here.",
+    "empty": "Your part shows up here.",
     "failed": "This browser can’t show 3D. The rest of the app still works.",
     "toolpath": {
       "cut": "Cutting",
@@ -132,7 +132,8 @@
       "empty": "There is no solid body in this file.",
       "too-detailed": "This part has too much detail to work with. Export it at a lower quality.",
       "failed": "Something went wrong while opening this file. Try again, or export it in another format."
-    }
+    },
+    "drop": "You can also drop a file on the 3D view."
   },
   "licences": "Licences of the software inside",
   "fields": {
@@ -141,12 +142,13 @@
       "done": "Your value. Suggested: {value}."
     },
     "measure": {
-      "open": "Guess: {value}. Measure yours.",
+      "open": "A guess. Measure yours.",
       "done": "Yours. The guess was {value}."
     },
     "wrong": "This number can’t be used."
   },
   "openFirst": "Open a part first.",
+  "next": "Next: {step}",
   "plan": {
     "blank": "Blank",
     "material": "Material",
@@ -345,7 +347,9 @@
       "failed": "If the mill didn’t wait, or a tip was at another height, don’t cut with several tools.",
       "tested": "Tool changes are tested on this mill.",
       "forget": "Test again"
-    }
+    },
+    "second": "For a second opinion, open the saved file in {simulator}. Enter these length offsets under Summary there: {offsets}. It shows wrong moves, but not collisions.",
+    "offset": "T{number} {offset} mm"
   },
   "camera": {
     "title": "Camera check",
