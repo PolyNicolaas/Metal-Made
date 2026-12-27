@@ -21,6 +21,11 @@ const measured = z.strictObject({
   centreY: spot.nullable(),
   stickOut: above.nullable(),
   toolOffset: spot.nullable(),
+  // added later, so jobs kept before then still open
+  viseX: above.nullable().default(null),
+  viseY: above.nullable().default(null),
+  viseCentreX: spot.nullable().default(null),
+  viseCentreY: spot.nullable().default(null),
 });
 /** Cutting values the person changed. Null follows the material and tool. */
 const cutting = z.strictObject({

@@ -12,13 +12,16 @@ function showTime(seconds: number): string {
   return minutes < 60 ? fill(t.minutes, { n: String(minutes) }) : fill(t.hours, { h: String(Math.floor(minutes / 60)), m: String(minutes % 60) });
 }
 
+export const isTooLarge = (gcode: string | null, { mill }: SettledJob) => gcode !== null && gcode.length > mill.controller.maxFileSize.value;
+
 /** What the planner made of the job, in words. */
-export function PlanResult({ plan: { answer, busy, failed }, settled, guesses }: { plan: PlanState; settled: SettledJob; guesses: number }) {
+export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: PlanState; settled: SettledJob }) {
   if (failed) return <p role="status" className="bad">{t.failed}</p>;
   if (busy || !answer) return <p role="status">{t.busy}</p>;
   const { plan, gcode } = answer;
+  const guesses = settled.guesses.length;
   const { maxFileSize } = settled.mill.controller;
-  const tooLarge = gcode !== null && gcode.length > maxFileSize.value;
+  const tooLarge = isTooLarge(gcode, settled);
   const sideName = (id?: string) => settled.mill.sides.find((s) => s.id === id)?.name ?? '';
   const words = ({ code, side, axis, values = {} }: Finding) =>
     fill(t.findings[code], {

@@ -86,6 +86,10 @@ interface Settings {
   minY: number;
   sidewaysStep: number;
   rampAngle: number;
+  /** Highest stock really left under the tool at a spot, looking up from a height. */
+  highest: (at: XY, from: number) => number;
+  /** Told about every move, so that what is left stays up to date. */
+  onMove: (from: Move, to: Move) => void;
 }
 export interface Cut {
   z: number;
@@ -123,24 +127,32 @@ export class PathWriter {
     if (this.slideTo(start, cut)) return this.follow(points.slice(1), cut.z);
 
     this.lift();
-    const drop = Math.min(this.set.clear, cut.from + rules.approach);
-    if (cut.leadIn && this.leadIn(points, cut, drop)) return;
+    if (cut.leadIn && this.leadIn(points, cut)) return;
 
+    // an earlier pass can leave a sliver standing here, so the depth of that pass is not enough to go by
+    const from = this.set.highest(start, cut.from);
+    const drop = this.dropTo(from);
     this.approach(start, drop);
     if (cut.probe(start[0], start[1]) === 'air' || lengthOf(points) < TOO_SHORT_TO_RAMP) {
       this.go('plunge', start, cut.z);
       return this.follow(points.slice(1), cut.z);
     }
-    this.rampAlong(points, track.closed, cut, drop);
+    this.rampAlong(points, track.closed, { ...cut, from }, drop);
   }
 
   private go(kind: Move['kind'], [x, y]: XY, z: number): void {
-    this.at = { kind, x, y, z };
-    this.path.push(this.at);
+    const to: Move = { kind, x, y, z };
+    if (this.at) this.set.onMove(this.at, to);
+    this.at = to;
+    this.path.push(to);
   }
 
   private follow(points: XY[], z: number): void {
     for (const p of points) this.go('feed', p, z);
+  }
+
+  private dropTo(from: number): number {
+    return Math.min(this.set.clear, from + rules.approach);
   }
 
   private approach(at: XY, drop: number): void {
@@ -172,12 +184,12 @@ export class PathWriter {
     return true;
   }
 
-  private leadIn(points: XY[], { z, wall, leadIn = 0 }: Cut, drop: number): boolean {
+  private leadIn(points: XY[], { z, from, wall, leadIn = 0 }: Cut): boolean {
     const [a, b] = points as [XY, XY];
     const length = distance(a, b) || 1;
     const beside: XY = [a[0] - ((b[1] - a[1]) / length) * leadIn, a[1] + ((b[0] - a[0]) / length) * leadIn];
     if (beside[1] < this.set.minY || covers(wall, beside[0], beside[1])) return false;
-    this.approach(beside, drop);
+    this.approach(beside, this.dropTo(this.set.highest(beside, from)));
     this.go('plunge', beside, z);
     this.follow(points, z);
     return true;

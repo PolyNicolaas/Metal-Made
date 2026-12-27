@@ -17,6 +17,7 @@
     "@metal-made/gcode": "*",
     "@metal-made/import": "*",
     "@metal-made/job": "*",
+    "@metal-made/simulator": "*",
     "@metal-made/toolpath": "*",
     "occt-import-js": "^0.0.23",
     "react": "^19.3.1",

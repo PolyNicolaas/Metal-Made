@@ -8,6 +8,7 @@
   "underside": 20,
   "held": 6,
   "stickOut": 35,
+  "vise": [60, 40],
   "finish": { "leave": 0.2, "leaveSmallTool": 0.1, "smallToolShare": 0.6, "depth": 0.5 },
   "plungeShare": 0.3333333333333333,
   "roundFeedTo": 10,

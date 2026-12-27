@@ -9,10 +9,11 @@ import { NumberField } from '../ui/NumberField';
 const t = text.setup;
 const GROUPS: { id: keyof typeof t.groups; values: Measurement[] }[] = [
   { id: 'blank', values: ['stockX', 'stockY', 'stockZ'] },
+  { id: 'vise', values: ['viseX', 'viseY', 'viseCentreX', 'viseCentreY'] },
   { id: 'place', values: ['jawTop', 'stockTop', 'centreX', 'centreY'] },
   { id: 'tool', values: ['tableOffset', 'stickOut', 'toolOffset'] },
 ];
-const MAY_BE_NEGATIVE: Measurement[] = ['centreX', 'centreY', 'toolOffset'];
+const MAY_BE_NEGATIVE: Measurement[] = ['centreX', 'centreY', 'viseCentreX', 'viseCentreY', 'toolOffset'];
 const notes: Partial<Record<Measurement, string>> = t.notes;
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
 /** Everything the person measures on the mill. An empty field works with a guess and says so. */
 export function SetupScreen({ state: { job, change }, settled, catalog }: Props) {
   const { mill, tool, holder, measured, suggested } = settled;
-  const done = measurements.filter((k) => job.measured[k] !== null).length;
+  const done = measurements.length - settled.guesses.length;
   const away = Math.abs(measured.toolOffset - suggested.measured.toolOffset);
   const { maxDiameter, maxStickOut } = mill.probe;
   const noProbe = tool.diameter.value > maxDiameter.value || measured.stickOut > maxStickOut.value;

@@ -1,5 +1,5 @@
 import type { Catalog, Unit } from '@metal-made/catalog';
-import { cuttingValues, looksDown, measurements, type CuttingValue, type SettledJob } from '@metal-made/job';
+import { cuttingValues, looksDown, type CuttingValue, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { JobState } from '../job/use-job';
@@ -48,7 +48,7 @@ export function PlanScreen({ state: { job, change }, settled, catalog, plan }: P
   return (
     <>
       <h1>{text.steps.plan}</h1>
-      <PlanResult plan={plan} settled={settled} guesses={measurements.filter((k) => job.measured[k] === null).length} />
+      <PlanResult plan={plan} settled={settled} />
       {pick(t.material, catalog.materials, settled.material.id, 'materialId')}
       {pick(t.tool, catalog.tools, settled.tool.id, 'toolId')}
       {!settled.mill.controller.toolChange.tested && <small>{t.oneTool}</small>}

@@ -5,11 +5,13 @@ import app from './config/app.json';
 import text from './config/text.json';
 import { useJob } from './job/use-job';
 import { usePlan } from './job/use-plan';
+import { usePlayback } from './job/use-playback';
 import { usePart } from './part/use-part';
-import { GcodeView } from './screens/GcodeView';
+import { MakeScreen } from './screens/MakeScreen';
 import { PartScreen } from './screens/PartScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { SimulateScreen } from './screens/SimulateScreen';
 import { StepScreen } from './screens/StepScreen';
 import { Workshop } from './screens/Workshop';
 import { usePlace } from './use-place';
@@ -39,6 +41,7 @@ export function App({ catalog, storage, mill: millLink }: Props) {
   opened.current = job.newPart;
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP);
+  const playback = usePlayback(plan.simulated, place === 'simulate');
   const shown = useMemo<Shown | null>(() => {
     if (place !== 'part' && plan.answer) return { bodies: [plan.answer.plan.placed], plan: plan.answer.plan };
     return part.part && { bodies: part.part.bodies.map((b) => b.triangles) };
@@ -78,7 +81,7 @@ export function App({ catalog, storage, mill: millLink }: Props) {
         </main>
       ) : (
         <main className="job">
-          <Viewer shown={shown} onFile={part.openFile} />
+          <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFile={part.openFile} />
           <section className="panel">
             {place === 'part' ? (
               <PartScreen state={part} mill={mill} />
@@ -93,12 +96,10 @@ export function App({ catalog, storage, mill: millLink }: Props) {
               <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} />
             ) : place === 'setup' ? (
               <SetupScreen state={job} settled={job.settled} catalog={catalog} />
+            ) : place === 'simulate' ? (
+              <SimulateScreen plan={plan} playback={playback} />
             ) : (
-              <>
-                <h1>{text.steps[place]}</h1>
-                <p className="soft">{text.workflow.notes[place]}</p>
-                {place === 'make' && !plan.busy && plan.answer?.gcode && <GcodeView gcode={plan.answer.gcode} />}
-              </>
+              <MakeScreen plan={plan} settled={job.settled} partName={partName} />
             )}
             <StepScreen step={place} hasMillLink={millLink !== null} />
           </section>

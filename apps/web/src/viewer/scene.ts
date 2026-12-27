@@ -20,7 +20,11 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import timing from '../config/simulate.json';
 import settings from '../config/viewer.json';
+import type { SimulatedJob } from '../job/plan-worker';
+import { buildMachine } from './machine';
+import { Replay } from './replay';
 
 const VIEW_ANGLE = 35;
 const MARGIN = 1.15;
@@ -51,6 +55,10 @@ function pathLines(sides: NonNullable<Shown['plan']>['sides']) {
 
 export interface PartScene {
   show(shown: Shown | null): void;
+  /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
+  setJob(job: SimulatedJob | null): void;
+  /** Moves that job to a moment, in seconds. */
+  playTo(time: number): void;
   close(): void;
 }
 
@@ -82,6 +90,10 @@ export function createScene(host: HTMLElement): PartScene {
   const controls = new OrbitControls(camera, renderer.domElement);
   const around = new Sphere(new Vector3(), 1);
   let model = new Group();
+
+  let playing: { machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
+  let blankTimer: ReturnType<typeof setTimeout> | undefined;
+  let now = 0;
 
   let waiting = 0;
   const redraw = () => {
@@ -123,7 +135,38 @@ export function createScene(host: HTMLElement): PartScene {
     model = new Group();
   };
 
+  const stopJob = () => {
+    clearTimeout(blankTimer);
+    blankTimer = undefined;
+    if (!playing) return;
+    scene.remove(playing.machine.group);
+    playing.machine.close();
+    playing = null;
+  };
+
   return {
+    setJob(job) {
+      stopJob();
+      model.visible = !job;
+      if (job) {
+        playing = { machine: buildMachine(job), replay: new Replay(job) };
+        scene.add(playing.machine.group);
+      }
+      redraw();
+    },
+    playTo(time) {
+      if (!playing) return;
+      now = time;
+      const { tip, turned } = playing.replay.at(time);
+      playing.machine.moveTool(tip, turned);
+      // the blank takes longer to work out than the tool, so it follows a few times a second
+      blankTimer ??= setTimeout(() => {
+        blankTimer = undefined;
+        playing?.machine.setBlank(playing.replay.stock(now));
+        redraw();
+      }, timing.redrawStockEvery);
+      redraw();
+    },
     show(shown) {
       clear();
       for (const triangles of shown?.bodies ?? []) {
@@ -138,6 +181,7 @@ export function createScene(host: HTMLElement): PartScene {
         model.add(new LineSegments(new EdgesGeometry(block), stockLine));
         block.dispose();
       }
+      model.visible = !playing;
       scene.add(model);
       if (shown) new Box3().setFromObject(model).getBoundingSphere(around);
       if (shown?.plan)
@@ -151,6 +195,7 @@ export function createScene(host: HTMLElement): PartScene {
       cancelAnimationFrame(waiting);
       resize.disconnect();
       controls.dispose();
+      stopJob();
       clear();
       surface.dispose();
       for (const m of [line, stockLine, ...Object.values(pathLine)]) m.dispose();

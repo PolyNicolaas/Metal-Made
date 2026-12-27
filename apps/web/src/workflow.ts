@@ -14,11 +14,11 @@ export const workflow: { step: StepId; parts: WorkflowPart[] }[] = [
   { step: 'part', parts: [{ id: 'open-design', built: true }, { id: 'check-fit', built: true }] },
   { step: 'plan', parts: [{ id: 'choose-stock', built: true }, { id: 'make-toolpath', built: true }] },
   { step: 'setup', parts: [{ id: 'measure', built: true }, { id: 'camera-check' }, { id: 'camera-guide', needsMill: true }] },
-  { step: 'simulate', parts: [{ id: 'simulate' }, { id: 'find-problems' }] },
+  { step: 'simulate', parts: [{ id: 'simulate', built: true }, { id: 'find-problems', built: true }] },
   {
     step: 'make',
     parts: [
-      { id: 'save-gcode' },
+      { id: 'save-gcode', built: true },
       { id: 'send-gcode', needsMill: true },
       { id: 'mill-status', needsMill: true },
       { id: 'mill-control', needsMill: true },

@@ -1,0 +1,62 @@
+import { poseOf, stockMesh, type StockMesh, type Step, type View } from '@metal-made/simulator';
+import { apply, HeightMap, inverse, type Matrix, type Point } from '@metal-made/toolpath';
+import settings from '../config/simulate.json';
+import type { SimulatedJob } from '../job/plan-worker';
+
+/** The step that is running at a moment. */
+export function stepAt(steps: Step[], time: number): number {
+  let low = 0;
+  let high = steps.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (steps[middle]!.time < time) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/** Plays a simulated job back: where the tool is, and what is left of the blank. */
+export class Replay {
+  private views: View[] = [];
+  private done = 0; // steps already cut away
+
+  constructor(private readonly job: SimulatedJob) {
+    this.restart();
+  }
+
+  /** The tool as seen from the table. */
+  at(time: number): { tip: Point; turned: Matrix } {
+    const { tip, tilt, turn } = this.between(time);
+    const back = inverse(poseOf(tilt, turn));
+    return { tip: apply(back, ...tip), turned: back };
+  }
+
+  stock(time: number): StockMesh {
+    const { steps } = this.job.result;
+    const now = stepAt(steps, time);
+    if (now <= this.done) this.restart();
+    for (let i = this.done + 1; i < now; i++) this.cut(steps[i - 1]!, steps[i]!.tip, steps[i]!);
+    this.done = Math.max(0, now - 1);
+    if (now > 0) this.cut(steps[now - 1]!, this.between(time).tip, steps[now]!);
+    return stockMesh(this.job.input.stock, this.views, settings.stockDetail);
+  }
+
+  private restart(): void {
+    this.done = 0;
+    this.views = this.job.result.views.map(({ pose, box }) => ({ pose, heights: new HeightMap(box, settings.stockCell) }));
+  }
+
+  private cut(from: Step, to: Point, { kind, view }: Step): void {
+    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to, this.job.input.tool.diameter / 2);
+  }
+
+  private between(time: number): Pick<Step, 'tip' | 'tilt' | 'turn'> {
+    const { steps } = this.job.result;
+    const i = stepAt(steps, time);
+    const b = steps[i]!;
+    const a = steps[i - 1] ?? b;
+    const f = b.time > a.time ? Math.min(1, Math.max(0, (time - a.time) / (b.time - a.time))) : 1;
+    const mix = (p: number, q: number) => p + (q - p) * f;
+    return { tip: [mix(a.tip[0], b.tip[0]), mix(a.tip[1], b.tip[1]), mix(a.tip[2], b.tip[2])], tilt: mix(a.tilt, b.tilt), turn: mix(a.turn, b.turn) };
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "speeds": [1, 10, 60],
+  "speed": 60,
+  "stockDetail": 90,
+  "stockCell": 0.3,
+  "redrawStockEvery": 150
+}

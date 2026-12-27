@@ -2,7 +2,7 @@
 
 Turns a part designed in Shapr3D into checked gcode for a Pocket NC desktop mill. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
 
-**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one tool, shows the toolpath in 3D and writes the gcode. The simulator comes next, and the gcode can be saved once it exists. Nothing has been cut on a real mill yet.
+**Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one tool, writes the gcode and runs it in a simulator. A job without problems can be saved. Nothing has been cut on a real mill yet.
 
 **Limits:** a job uses one tool until a tool change has been tested on a real mill. The web version can't reach the mill, so it shows those parts grayed out.
 
@@ -27,6 +27,7 @@ npm run check   # types, tests and a full build
 | `packages/job` | The person's choices and measurements, and what follows from them |
 | `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
 | `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
+| `packages/simulator` | Runs finished gcode on a simple copy of the mill and looks for collisions |
 | `packages/connections` | What an app must provide: storage, mill and camera |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |
 | `licences/` | Licence texts of packages that don't bring their own |
@@ -38,6 +39,7 @@ npm run check   # types, tests and a full build
 - Every catalog value has a unit and a source: published, measured or a guess.
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
 - A plan with a problem never becomes gcode.
+- The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem.
 - The gcode stops for the person after a tool is loaded and after every turn of the table.
 
 ## Add a mill, tool or material

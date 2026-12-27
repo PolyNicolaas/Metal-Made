@@ -14,6 +14,9 @@ const FACET_SLACK = 0.02; // curves are flat facets, so the path may sit this mu
 const EDGE_SLACK = 0.02;
 const STANDING = 0.05;
 const MAX_RINGS = 2000;
+const LOOK_DOWN = 0.3;
+
+const outside = (b: Box, x: number, y: number) => x < b[0] || x > b[3] || y < b[1] || y > b[4];
 
 export interface SideResult {
   plan: SidePlan | null;
@@ -203,7 +206,27 @@ export function planSide(input: PlanInput, layout: Layout, side: Side, done: Sid
   const shadows = shadowsAt(triangles, [...depths].sort((a, b) => b - a));
 
   const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands: done.length ? standing(layout.stock, done) : null };
-  const writer = new PathWriter({ clear: top + rules.clearance, minY, sidewaysStep: step, rampAngle: cutting.rampAngle });
+  const heights = new HeightMap(stock, cell);
+  // every cell under the tool, because a sliver can be thinner than the gaps between a few spots
+  const underTool: XY[] = [];
+  for (let a = -radius; a <= radius; a += cell) for (let b = -radius; b <= radius; b += cell) if (Math.hypot(a, b) <= radius) underTool.push([a, b]);
+  const highest = ([x, y]: XY, from: number) => {
+    let found = from;
+    for (const [a, b] of underTool)
+      for (let z = Math.min(top, heights.at(x + a, y + b)) - LOOK_DOWN / 10; z > found; z -= LOOK_DOWN) {
+        if (outside(stock, x + a, y + b) || (feeler.stands && !feeler.stands(apply(back, x + a, y + b, z)))) continue;
+        found = z;
+      }
+    return found;
+  };
+  const writer = new PathWriter({
+    clear: top + rules.clearance,
+    minY,
+    sidewaysStep: step,
+    rampAngle: cutting.rampAngle,
+    highest,
+    onMove: (a, b) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius),
+  });
   const leave = cutting.finish?.leave ?? 0;
   const area = (z: number, from: number, probe: Probe) => {
     const shadow = shadows.get(z)!;
@@ -256,16 +279,12 @@ export function planSide(input: PlanInput, layout: Layout, side: Side, done: Sid
   const path = writer.path.filter((item, i, all) => item.kind !== 'stage' || (all[i + 1] && all[i + 1]!.kind !== 'stage'));
   if (!path.length) return { plan: null, findings: findings.length ? findings : [{ level: 'note', code: 'nothing-left', side: side.id }], gouge: 0, depth: 0 };
 
-  const heights = new HeightMap(stock, cell);
   const slack = new HeightMap(stock, cell);
   let previous = null;
   let lowest = top;
   for (const m of path) {
     if (m.kind === 'stage') continue;
-    if (previous) {
-      heights.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius);
-      slack.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius - FACET_SLACK);
-    }
+    if (previous) slack.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius - FACET_SLACK);
     lowest = Math.min(lowest, m.z);
     previous = m;
   }

@@ -5,6 +5,11 @@
     "edge": "#1b1d2b",
     "stock": "#7a7f8c",
     "cut": "#3d49d6",
-    "rapid": "#d97a00"
+    "rapid": "#d97a00",
+    "blank": "#c9b58f",
+    "tool": "#3d49d6",
+    "holder": "#5d6270",
+    "vise": "#8a93a8",
+    "table": "#a3a9b8"
   }
 }

@@ -32,6 +32,26 @@
     { "id": "left", "name": "Left", "tilt": 0, "turn": 90, "unit": "deg", "from": "model" }
   ],
   "spindleFace": { "value": 159, "unit": "mm", "from": "model" },
+  "shapes": {
+    "unit": "mm",
+    "from": "model",
+    "table": { "radius": 45, "thickness": 26 },
+    "spindle": [
+      { "shape": "cylinder", "axis": "z", "radius": 15.2, "from": 0, "to": 30 },
+      { "shape": "box", "min": [-30.2, -55, 30], "max": [30.2, 30, 152] }
+    ],
+    "platform": [
+      { "shape": "cylinder", "axis": "y", "radius": 68, "from": -72.6, "to": -21.5 },
+      { "shape": "cylinder", "axis": "x", "radius": 45, "from": 75, "to": 77 },
+      { "shape": "box", "min": [-62, -72.6, -68], "max": [60, -21.5, 0] },
+      { "shape": "box", "min": [0, -72.6, -46], "max": [77, -21.5, 46] },
+      { "shape": "box", "min": [-62, -64, -103], "max": [-20, -22, -68] }
+    ],
+    "drive": [
+      { "shape": "box", "min": [76.5, -82, -74], "max": [101, 68, 77] },
+      { "shape": "box", "min": [70, 20, -109], "max": [110, 63, -67] }
+    ]
+  },
   "tableOffset": { "value": 21.3, "unit": "mm", "from": "typical" },
   "safePosition": {
     "x": { "value": 63.5, "unit": "mm", "from": "docs" },
