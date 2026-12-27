@@ -2,5 +2,11 @@
   "material": "machinable-wax",
   "tool": "flat-1-8in",
   "waitBeforePlanning": 400,
-  "offsetTolerance": 4
+  "offsetTolerance": 4,
+  "changeTest": {
+    "clearance": 20,
+    "tellApart": 5,
+    "approach": 10,
+    "feed": 200
+  }
 }

@@ -1,9 +1,10 @@
-import type { Catalog, Unit } from '@metal-made/catalog';
-import { cuttingValues, looksDown, type CuttingValue, type SettledJob } from '@metal-made/job';
+import type { Catalog, Tool, Unit } from '@metal-made/catalog';
+import { cuttingValues, emptyTool, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
+import { fill } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { PlanResult } from './PlanResult';
 
@@ -22,7 +23,9 @@ const FIELDS: Record<CuttingValue, { unit: Unit; percent?: true; max?: number }>
   sidewaysStep: { unit: 'ratio', percent: true, max: 100 },
   rampAngle: { unit: 'deg', max: 45 },
 };
-const NO_CUTTING = Object.fromEntries(cuttingValues.map((k) => [k, null])) as Record<CuttingValue, null>;
+/** The next one down, because a thinner tool reaches what the last one left. */
+const nextTool = (tools: Tool[], last: Tool) =>
+  tools.filter((o) => o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
 
 interface Props {
   state: JobState;
@@ -32,11 +35,12 @@ interface Props {
 }
 
 export function PlanScreen({ state: { job, change }, settled, catalog, plan }: Props) {
-  const pick = (label: string, list: { id: string; name: string }[], value: string, key: 'materialId' | 'toolId') => (
+  const changeTool = (at: number, edit: (tool: JobTool) => JobTool) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? edit(own) : own)) }));
+  // changed cutting values belong to the material and tool they were set for
+  const pick = (label: string, list: { id: string; name: string }[], value: string, onPick: (id: string) => void) => (
     <label className="pick">
       {label}
-      {/* changed cutting values belong to the material and tool they were set for */}
-      <select value={value} onChange={(e) => change((j) => ({ ...j, [key]: e.target.value, cutting: NO_CUTTING }))}>
+      <select value={value} onChange={(e) => onPick(e.target.value)}>
         {list.map(({ id, name }) => (
           <option key={id} value={id}>
             {name}
@@ -49,9 +53,50 @@ export function PlanScreen({ state: { job, change }, settled, catalog, plan }: P
     <>
       <h1>{text.steps.plan}</h1>
       <PlanResult plan={plan} settled={settled} />
-      {pick(t.material, catalog.materials, settled.material.id, 'materialId')}
-      {pick(t.tool, catalog.tools, settled.tool.id, 'toolId')}
-      {!settled.mill.controller.toolChange.tested && <small>{t.oneTool}</small>}
+      {pick(t.material, catalog.materials, settled.material.id, (materialId) =>
+        change((j) => ({ ...j, materialId, tools: j.tools.map((own) => ({ ...own, cutting: emptyTool.cutting })) })),
+      )}
+
+      <h2>{t.tools}</h2>
+      {settled.tools.map(({ tool, cutting, suggested }, at) => {
+        const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
+        return (
+          <div key={at} className="tool">
+            {pick(name, catalog.tools, tool.id, (toolId) => changeTool(at, (own) => ({ ...own, toolId, cutting: emptyTool.cutting })))}
+            {settled.tools.length > 1 && (
+              <button type="button" className="link" aria-label={`${t.removeTool} ${name}`} onClick={() => change((j) => ({ ...j, tools: j.tools.filter((_, i) => i !== at) }))}>
+                {t.removeTool}
+              </button>
+            )}
+            <details>
+              <summary>{t.cutting}</summary>
+              {cuttingValues.map((key) => {
+                const { unit, percent, max } = FIELDS[key];
+                return (
+                  <NumberField
+                    key={`${key} ${settled.material.id} ${tool.id}`}
+                    label={t.values[key] + (percent ? ' (%)' : '')}
+                    value={job.tools[at]!.cutting[key] === null ? null : cutting[key]}
+                    suggested={suggested.cutting[key]}
+                    unit={unit}
+                    scale={percent ? 100 : 1}
+                    {...(max !== undefined && { max })}
+                    onChange={(value) => changeTool(at, (own) => ({ ...own, cutting: { ...own.cutting, [key]: value } }))}
+                  />
+                );
+              })}
+            </details>
+          </div>
+        );
+      })}
+      <button type="button" onClick={() => change((j) => ({ ...j, tools: [...j.tools, { ...emptyTool, toolId: nextTool(catalog.tools, settled.tools.at(-1)!.tool).id }] }))}>
+        {t.addTool}
+      </button>
+      {settled.tools.length > 1 && <p className="soft">{t.toolsNote}</p>}
+      <label className="check">
+        <input type="checkbox" checked={job.finish} onChange={(e) => change((j) => ({ ...j, finish: e.target.checked }))} />
+        {t.finish}
+      </label>
 
       <h2>{t.lie}</h2>
       <div className="buttons">
@@ -90,29 +135,6 @@ export function PlanScreen({ state: { job, change }, settled, catalog, plan }: P
         </div>
         <small>{t.sidesNote}</small>
       </fieldset>
-
-      <details>
-        <summary>{t.cutting}</summary>
-        {cuttingValues.map((key) => {
-          const { unit, percent, max } = FIELDS[key];
-          return (
-            <NumberField
-              key={`${key} ${settled.material.id} ${settled.tool.id}`}
-              label={t.values[key] + (percent ? ' (%)' : '')}
-              value={job.cutting[key]}
-              suggested={settled.suggested.cutting[key]}
-              unit={unit}
-              scale={percent ? 100 : 1}
-              {...(max !== undefined && { max })}
-              onChange={(value) => change((j) => ({ ...j, cutting: { ...j.cutting, [key]: value } }))}
-            />
-          );
-        })}
-        <label className="check">
-          <input type="checkbox" checked={job.finish} onChange={(e) => change((j) => ({ ...j, finish: e.target.checked }))} />
-          {t.finish}
-        </label>
-      </details>
     </>
   );
 }

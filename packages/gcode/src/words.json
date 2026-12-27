@@ -8,7 +8,13 @@
   "tool": "T{number}: {tool}, {stickOut} mm out of the holder",
   "zero": "Work zero: centre of rotation. The work offsets must all be zero.",
   "side": "--- {side} ---",
+  "fit": "Fit T{number}: {tool}, {stickOut} mm out of the holder",
   "check": "Check: the {side} face of the part must point at the spindle",
+  "test": {
+    "title": "Tool change test for {mill}",
+    "empty": "Cuts nothing. Take the blank out first. The spindle stays off.",
+    "look": "The tip of T{number} must now be {height} mm above the table"
+  },
   "stages": {
     "rough": "Rough",
     "flats": "Finish flat faces",

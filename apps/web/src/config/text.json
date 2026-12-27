@@ -42,13 +42,14 @@
     "diameter": "Diameter",
     "flutes": "Flutes",
     "cuttingLength": "Cutting length",
+    "shankDiameter": "Shank diameter",
     "density": "Density",
     "depthPerPass": "Depth per pass",
     "chipPerTooth": "Chip per tooth"
   },
   "toolChange": {
     "tested": "In one gcode file",
-    "untested": "One tool per job, until a tool change is tested on the mill"
+    "untested": "Need a test on the mill first, under Make"
   },
   "basis": {
     "published": "Published",
@@ -150,7 +151,6 @@
     "blank": "Blank",
     "material": "Material",
     "tool": "Tool",
-    "oneTool": "One tool per job for now. Tool changes come once they are tested on the mill.",
     "lie": "How the part lies",
     "turn": {
       "x": "Tip forward",
@@ -196,9 +196,17 @@
       "out-of-reach": "{side}: the tool can’t reach the blank from here.",
       "nothing-left": "{side}: nothing is left to cut from here.",
       "limited-by-travel": "{side}: the cut stops {depth} mm down, where the mill’s Z travel ends.",
-      "limited-by-stick-out": "{side}: the cut stops {depth} mm down, before the holder touches the blank."
+      "limited-by-stick-out": "{side}: the cut stops {depth} mm down, before the holder touches the blank.",
+      "same-tool-number": "Another tool has this number too. Give each its own under Setup.",
+      "tool-not-needed": "This tool has nothing left to cut. You can remove it."
     },
-    "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool."
+    "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool.",
+    "tools": "Tools",
+    "toolN": "Tool {n}",
+    "addTool": "Add a tool",
+    "removeTool": "Remove",
+    "toolsNote": "They cut in this order. Start with the thickest: each next tool cuts only what is left.",
+    "about": "T{number}: {finding}"
   },
   "setup": {
     "count": "{n} of {all} measured. The rest are guesses.",
@@ -208,10 +216,8 @@
       "blank": "Blank",
       "vise": "Vise",
       "place": "Where the blank sits",
-      "tool": "Tool and mill"
+      "mill": "Mill"
     },
-    "holder": "Tool holder",
-    "toolNumber": "Tool number on the mill",
     "values": {
       "stockX": "Width, along X",
       "stockY": "Depth, along Y",
@@ -221,8 +227,6 @@
       "centreX": "Middle of the blank from the turn axis, X",
       "centreY": "Middle of the blank from the turn axis, Y",
       "tableOffset": "Table to the centre of rotation",
-      "stickOut": "Tool sticking out of the holder",
-      "toolOffset": "Tool length offset",
       "viseX": "Width of the vise, along X",
       "viseY": "Depth of the vise, along Y",
       "viseCentreX": "Middle of the vise from the turn axis, X",
@@ -234,18 +238,29 @@
       "centreX": "Right is plus.",
       "centreY": "Away from the front is plus.",
       "tableOffset": "On the back of the mill’s Quick Start Guide.",
-      "stickOut": "From the nut to the tip.",
-      "toolOffset": "The Z the mill shows with the tip at the centre of rotation.",
       "viseX": "The jaws closed on the blank, at their widest.",
       "viseCentreX": "Right is plus.",
       "viseCentreY": "Away from the front is plus."
     },
-    "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
-    "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out.",
     "camera": {
       "open": "Check with a camera",
       "differs": "The camera check disagrees on: {names}. Measure again before cutting.",
       "agrees": "The camera check agrees with your measurements."
+    },
+    "tool": {
+      "title": "Tool {number}: {tool}",
+      "holder": "Tool holder",
+      "number": "Tool number on the mill",
+      "values": {
+        "stickOut": "Tool sticking out of the holder",
+        "offset": "Tool length offset"
+      },
+      "notes": {
+        "stickOut": "From the nut to the tip.",
+        "offset": "The Z the mill shows with the tip at the centre of rotation."
+      },
+      "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
+      "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
     }
   },
   "gcode": {
@@ -271,7 +286,8 @@
     "moving": {
       "tool": "tool",
       "holder": "tool holder",
-      "spindle": "spindle"
+      "spindle": "spindle",
+      "shank": "shank of the tool"
     },
     "obstacle": {
       "stock": "blank",
@@ -287,7 +303,7 @@
       "no-end": "The program has no end.",
       "change-without-number": "A tool change has no tool number.",
       "change-while-turning": "The tool is changed while the spindle turns.",
-      "wrong-tool": "The program uses another tool than this job’s.",
+      "wrong-tool": "The program uses a tool, or the length of a tool, that isn’t the one it loaded.",
       "no-tool-length": "Z moves before the tool length is applied.",
       "spindle-speed": "The program asks for {value} rpm, which this spindle can’t do.",
       "no-feed": "The program cuts before it sets a feed.",
@@ -299,7 +315,9 @@
       "cuts-with-spindle-off": "The tool cuts with the spindle off.",
       "turns-inside-stock": "The table turns while the tool is in the blank.",
       "rapid-through-stock": "The tool moves at full speed through the blank.",
-      "cuts-into-part": "The program cuts {value} mm into the finished part."
+      "cuts-into-part": "The program cuts {value} mm into the finished part.",
+      "change-without-pause": "The program doesn’t stop for you to change the tool.",
+      "change-too-low": "The tool is changed too close to the blank, vise or table."
     }
   },
   "make": {
@@ -309,7 +327,25 @@
     "noPlan": "This job can’t be saved yet. See Plan.",
     "guesses": "{n} of {all} measurements are guesses. The file says so at the top. Don’t cut with it until yours are entered under Setup.",
     "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button.",
-    "pictures": "Take pictures"
+    "pictures": "Take pictures",
+    "change": {
+      "title": "Test a tool change first",
+      "intro": "This job changes tools, which hasn’t been tested on this mill. Until it is, you can save jobs with one tool only.",
+      "steps": [
+        "Take the blank out of the vise. Measure the length offset of each tool on the mill, as you do for a cut.",
+        "Save the test and run it. It cuts nothing and the spindle stays off. Keep a hand on the stop button.",
+        "The mill must wait at each change until you continue. Put in the tool its screen names.",
+        "Each tip must then stop {height} mm above the table. Check that with a ruler or calipers."
+      ],
+      "alike": "These tools have nearly the same length offset, so the test couldn’t tell if the mill used the wrong one. Let one stick out {n} mm further, and enter its new numbers under Setup.",
+      "save": "Save the tool change test",
+      "file": "tool-change-test",
+      "blocked": "The test itself would hit something with these measurements. Check them under Setup.",
+      "worked": "It waited, and every tip stopped at {height} mm",
+      "failed": "If the mill didn’t wait, or a tip was at another height, don’t cut with several tools.",
+      "tested": "Tool changes are tested on this mill.",
+      "forget": "Test again"
+    }
   },
   "camera": {
     "title": "Camera check",

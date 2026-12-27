@@ -27,5 +27,10 @@
     "value": 6,
     "unit": "mm",
     "from": "usual"
+  },
+  "shankDiameter": {
+    "value": 3.175,
+    "unit": "mm",
+    "from": "usual"
   }
 }

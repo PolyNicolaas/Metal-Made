@@ -54,14 +54,13 @@ function readLine(raw: string): Line | null {
  * Work offsets are taken as zero, as the program asks for.
  */
 export function simulate(gcode: string, input: SimulatorInput): Simulation {
-  const { mill, tool, stock } = input;
-  const radius = tool.diameter / 2;
+  const { mill, tools, stock } = input;
   const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]]);
   const limits = { x: mill.travel.x, y: mill.travel.y, z: mill.travel.z, a: mill.tilt, b: mill.turn };
   const maxFeed = mill.maxFeed.value;
   const steps: Step[] = [];
   const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; cut: boolean })[] = [];
-  const collider = new Collider(input, views, cell);
+  const colliders = tools.map((tool) => new Collider(input, tool, views, cell));
   const issues = new Map<string, Issue>();
 
   let time = 0;
@@ -86,7 +85,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
         box[k + 3] = Math.max(box[k + 3]!, v);
       });
     }
-    return views.push({ id, pose, box, at: collider.poseFor(pose, tilt), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), cut: false }) - 1;
+    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, tilt), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), cut: false }) - 1;
   };
 
   // what the controller remembers from line to line
@@ -94,18 +93,28 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   let view = viewAt(0, 0);
   let cutting = false; // G1 rather than G0
   let unit: number | null = null;
-  let hasLength = false;
+  let lengthOf: number | null = null; // tool whose length is applied
   let feed = 0;
   let speed = 0;
   let spinning = false;
   let loaded: number | null = null;
   let next: number | null = null;
   let ended = false;
+  let using = 0; // which of the job's tools is in the spindle
+  let waited = true; // for the person to change the tool
 
-  const tipOf = (p: Axes): Point => [p.x, p.y, p.z - tool.offset];
-  const record = (kind: Step['kind']) => steps.push({ time, kind, line: lineNumber, tip: tipOf(at), tilt: at.a, turn: at.b, view });
+  const offsetOf = (number: number | null) => tools.find((t) => t.number === number)?.offset ?? 0;
+  const tipOf = (p: Axes): Point => [p.x, p.y, p.z - tools[using]!.offset];
+  const record = (kind: Step['kind']) => steps.push({ time, kind, line: lineNumber, tip: tipOf(at), tilt: at.a, turn: at.b, tool: using, view });
 
+  const meets = (collider: Collider, pose: Pose, tip: Point) => {
+    let found = collider.tipInStock(pose, tip);
+    collider.contacts(pose, tip, () => (found = true));
+    return found;
+  };
+  /** What the tool in the spindle runs into. */
   const feel = (pose: Pose, tip: Point, kind: 'turn' | 'rapid' | 'feed', when: number) => {
+    const collider = colliders[using]!;
     collider.contacts(pose, tip, (moving, obstacle) => {
       const guessed = obstacle === 'vise' && input.vise.guessed;
       report(guessed ? 'warning' : 'problem', guessed ? 'hits-guessed-vise' : 'hits', { moving, obstacle }, when);
@@ -116,6 +125,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   };
 
   const go = (to: Axes) => {
+    const collider = colliders[using]!;
+    const radius = tools[using]!.diameter / 2;
     const from = at;
     const a = tipOf(from);
     const b = tipOf(to);
@@ -167,7 +178,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     if (g.includes(21)) unit = 1;
     if (g.includes(0)) cutting = false;
     if (g.includes(1)) cutting = true;
-    if (g.includes(49)) hasLength = false;
+    if (g.includes(49)) lengthOf = null;
     if (values.F !== undefined) feed = values.F * (unit ?? 1);
     if (values.S !== undefined) speed = values.S;
     if (values.T !== undefined) next = values.T;
@@ -175,16 +186,23 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       if (next === null) report('problem', 'change-without-number');
       else loaded = next;
       if (spinning) report('problem', 'change-while-turning');
+      using = Math.max(0, tools.findIndex((t) => t.number === loaded));
+      waited = false;
+      // the person needs room to put any of the tools in
+      const v = views[view]!;
+      if (tools.some((t, i) => at.z - t.offset < v.box[5] || meets(colliders[i]!, v.at, [at.x, at.y, at.z - t.offset]))) report('problem', 'change-too-low');
+      record('change');
     }
     if (m.includes(3)) {
       spinning = true;
       if (speed < mill.spindle.min || speed > mill.spindle.max) report('problem', 'spindle-speed', { value: speed });
-      if (loaded !== tool.number) report('problem', 'wrong-tool');
+      if (!tools.some((t) => t.number === loaded)) report('problem', 'wrong-tool');
+      if (!waited) report('problem', 'change-without-pause');
     }
     if (m.includes(5)) spinning = false;
     if (g.includes(43)) {
-      hasLength = true;
-      if ((values.H ?? loaded) !== loaded) report('problem', 'wrong-tool');
+      lengthOf = values.H ?? loaded;
+      if (lengthOf !== loaded) report('problem', 'wrong-tool');
     }
     if (g.includes(4)) {
       time += values.P ?? 0;
@@ -192,6 +210,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     }
     if (m.includes(0) || m.includes(1)) {
       record('pause');
+      waited = true;
       if (spinning) report('warning', 'pause-while-turning');
     }
     const moved = AXES.filter((k) => values[k.toUpperCase()] !== undefined);
@@ -205,9 +224,10 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       for (const k of moved) {
         const v = values[k.toUpperCase()]!;
         const linear = k !== 'a' && k !== 'b';
-        to[k] = linear ? v * unit + (k === 'z' && !machine && hasLength ? tool.offset : 0) : v;
+        to[k] = linear ? v * unit + (k === 'z' && !machine ? offsetOf(lengthOf) : 0) : v;
       }
-      if (!machine && !hasLength && values.Z !== undefined) report('problem', 'no-tool-length');
+      // the length of the tool before stays in force until the next G43
+      if (!machine && (lengthOf === null || lengthOf !== loaded) && values.Z !== undefined) report('problem', 'no-tool-length');
       for (const k of AXES) if (Math.max(limits[k].min - to[k], to[k] - limits[k].max) > TRAVEL_SLACK) report('problem', 'past-travel', { detail: k.toUpperCase() });
       if (cutting && !(feed > 0)) report('problem', 'no-feed');
       if (cutting && feed > maxFeed + 0.5) report('problem', 'feed-too-fast', { value: feed });

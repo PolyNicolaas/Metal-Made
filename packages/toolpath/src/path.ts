@@ -82,8 +82,6 @@ export function trim(loop: XY[], probe: Probe, radius: number): Track[] {
 
 interface Settings {
   clear: number;
-  /** Machine Y below which the tool or holder would touch the vise, table or part's foot. */
-  minY: number;
   sidewaysStep: number;
   rampAngle: number;
   /** Highest stock really left under the tool at a spot, looking up from a height. */
@@ -168,7 +166,7 @@ export class PathWriter {
   }
 
   /** Moves straight to the next track at the same depth, when that is short and free. */
-  private slideTo(to: XY, { z, wall }: Cut): boolean {
+  private slideTo(to: XY, { z, wall, probe }: Cut): boolean {
     const from = this.spot;
     if (!from || Math.abs(this.at!.z - z) >= SAME_HEIGHT) return false;
     const d = distance(to, from);
@@ -178,17 +176,17 @@ export class PathWriter {
       const t = n ? i / n : 1;
       const x = from[0] + (to[0] - from[0]) * t;
       const y = from[1] + (to[1] - from[1]) * t;
-      if (y < this.set.minY || covers(wall, x, y)) return false;
+      if (covers(wall, x, y) || probe(x, y) === 'blocked') return false;
     }
     if (d > SAME_SPOT) this.go('feed', to, z);
     return true;
   }
 
-  private leadIn(points: XY[], { z, from, wall, leadIn = 0 }: Cut): boolean {
+  private leadIn(points: XY[], { z, from, wall, probe, leadIn = 0 }: Cut): boolean {
     const [a, b] = points as [XY, XY];
     const length = distance(a, b) || 1;
     const beside: XY = [a[0] - ((b[1] - a[1]) / length) * leadIn, a[1] + ((b[0] - a[0]) / length) * leadIn];
-    if (beside[1] < this.set.minY || covers(wall, beside[0], beside[1])) return false;
+    if (covers(wall, beside[0], beside[1]) || probe(beside[0], beside[1]) === 'blocked') return false;
     this.approach(beside, this.dropTo(this.set.highest(beside, from)));
     this.go('plunge', beside, z);
     this.follow(points, z);

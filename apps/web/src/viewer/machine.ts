@@ -23,7 +23,7 @@ function geometryOf(s: Solid): BufferGeometry {
 
 /** The blank, vise and table, and the tool that moves over them. */
 export function buildMachine({ input }: SimulatedJob) {
-  const { tool, mill, vise, table } = input;
+  const { tools, mill, vise, table } = input;
   const { colours } = settings;
   const group = new Group();
   const moving = new Group();
@@ -33,14 +33,22 @@ export function buildMachine({ input }: SimulatedJob) {
   const add = (to: Group, solid: Solid, m: MeshStandardMaterial) => to.add(new Mesh(geometryOf(solid), m));
   const upright = (radius: number, from: number, to: number): Solid => ({ shape: 'cylinder', axis: 'z', radius, from, to });
 
-  const face = tool.stickOut + tool.holder.length;
   const body = material(colours.holder, true);
-  add(moving, upright(tool.diameter / 2, 0, tool.stickOut), material(colours.tool));
-  add(moving, upright(tool.holder.radius, tool.stickOut, face), body);
+  const steel = material(colours.tool);
   const spindle = new Group();
   for (const s of mill.shapes.spindle) add(spindle, s, body);
-  spindle.position.z = face;
   moving.add(spindle);
+  // every tool is there, but only the one in the spindle shows
+  const held = tools.map((tool) => {
+    const face = tool.stickOut + tool.holder.length;
+    const cutter = Math.min(tool.cuttingLength, tool.stickOut);
+    const each = new Group();
+    add(each, upright(tool.diameter / 2, 0, cutter), steel);
+    if (cutter < tool.stickOut) add(each, upright(tool.shankDiameter / 2, cutter, tool.stickOut), steel);
+    add(each, upright(tool.holder.radius, tool.stickOut, face), body);
+    moving.add(each);
+    return { each, face };
+  });
 
   const [x0, y0, z0, x1, y1, z1] = vise.box;
   add(group, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
@@ -50,7 +58,9 @@ export function buildMachine({ input }: SimulatedJob) {
 
   return {
     group,
-    moveTool(tip: Point, m: Matrix) {
+    moveTool(tip: Point, m: Matrix, tool: number) {
+      held.forEach(({ each }, i) => (each.visible = i === tool));
+      spindle.position.z = held[tool]!.face;
       moving.matrix.copy(new Matrix4().set(m[0], m[1], m[2], tip[0], m[3], m[4], m[5], tip[1], m[6], m[7], m[8], tip[2], 0, 0, 0, 1));
       moving.matrixWorldNeedsUpdate = true;
     },
