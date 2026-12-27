@@ -1,0 +1,11 @@
+{
+  "name": "@metal-made/camera",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@metal-made/toolpath": "*",
+    "js-aruco2": "^2.0.0"
+  }
+}

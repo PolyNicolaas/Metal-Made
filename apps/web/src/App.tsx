@@ -1,12 +1,15 @@
 import type { Catalog } from '@metal-made/catalog';
 import type { Connections } from '@metal-made/connections';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CameraView } from './camera/CameraView';
+import { useCamera } from './camera/use-camera';
 import app from './config/app.json';
 import text from './config/text.json';
 import { useJob } from './job/use-job';
 import { usePlan } from './job/use-plan';
 import { usePlayback } from './job/use-playback';
 import { usePart } from './part/use-part';
+import { CameraScreen } from './screens/CameraScreen';
 import { MakeScreen } from './screens/MakeScreen';
 import { PartScreen } from './screens/PartScreen';
 import { PlanScreen } from './screens/PlanScreen';
@@ -21,12 +24,13 @@ import { workflow } from './workflow';
 
 const MILL_KEY = 'mill';
 const WORKSHOP = 'workshop';
+const CAMERA = 'camera';
 const steps = workflow.map((w) => w.step);
-const places = [...steps, WORKSHOP] as const;
+const places = [...steps, CAMERA, WORKSHOP] as const;
 
-type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill'>;
+type Props = { catalog: Catalog } & Pick<Connections, 'storage' | 'mill' | 'camera'>;
 
-export function App({ catalog, storage, mill: millLink }: Props) {
+export function App({ catalog, storage, mill: millLink, camera: cameras }: Props) {
   const place = usePlace(places, 'part');
   const opened = useRef(() => {});
   const part = usePart(useCallback(() => opened.current(), []));
@@ -38,9 +42,13 @@ export function App({ catalog, storage, mill: millLink }: Props) {
   const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills[0]!;
 
   const job = useJob(storage, catalog, mill, part.part);
-  opened.current = job.newPart;
+  const camera = useCamera(cameras, storage, job.settled, place === CAMERA);
+  opened.current = () => {
+    job.newPart();
+    camera.forgetBlank();
+  };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
-  const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP);
+  const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP && place !== CAMERA);
   const playback = usePlayback(plan.simulated, place === 'simulate');
   const shown = useMemo<Shown | null>(() => {
     if (place !== 'part' && plan.answer) return { bodies: [plan.answer.plan.placed], plan: plan.answer.plan };
@@ -48,7 +56,7 @@ export function App({ catalog, storage, mill: millLink }: Props) {
   }, [place === 'part', plan.answer, part.part]);
 
   const link = (id: string, name: string) => (
-    <a href={`#${id}`} aria-current={place === id ? 'page' : undefined}>
+    <a href={`#${id}`} aria-current={place === id ? 'page' : place === CAMERA && id === 'setup' ? 'true' : undefined}>
       {name}
     </a>
   );
@@ -79,6 +87,13 @@ export function App({ catalog, storage, mill: millLink }: Props) {
             <a href={app.repository}>{text.source}</a> · <a href={app.licences}>{text.licences}</a>
           </p>
         </main>
+      ) : place === CAMERA ? (
+        <main className="job">
+          <CameraView state={camera} settled={job.settled} />
+          <section className="panel">
+            <CameraScreen state={camera} settled={job.settled} />
+          </section>
+        </main>
       ) : (
         <main className="job">
           <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFile={part.openFile} />
@@ -95,7 +110,7 @@ export function App({ catalog, storage, mill: millLink }: Props) {
             ) : place === 'plan' ? (
               <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} />
             ) : place === 'setup' ? (
-              <SetupScreen state={job} settled={job.settled} catalog={catalog} />
+              <SetupScreen state={job} settled={job.settled} catalog={catalog} camera={camera} />
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} playback={playback} />
             ) : (

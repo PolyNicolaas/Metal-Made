@@ -12,6 +12,7 @@
     "@fontsource/barlow": "^6.0.0",
     "@fontsource/barlow-semi-condensed": "^6.0.0",
     "@metal-made/advice": "*",
+    "@metal-made/camera": "*",
     "@metal-made/catalog": "*",
     "@metal-made/connections": "*",
     "@metal-made/gcode": "*",

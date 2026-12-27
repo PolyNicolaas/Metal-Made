@@ -241,7 +241,12 @@
       "viseCentreY": "Away from the front is plus."
     },
     "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
-    "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
+    "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out.",
+    "camera": {
+      "open": "Check with a camera",
+      "differs": "The camera check disagrees on: {names}. Measure again before cutting.",
+      "agrees": "The camera check agrees with your measurements."
+    }
   },
   "gcode": {
     "label": "Gcode",
@@ -304,5 +309,123 @@
     "noPlan": "This job can’t be saved yet. See Plan.",
     "guesses": "{n} of {all} measurements are guesses. The file says so at the top. Don’t cut with it until yours are entered under Setup.",
     "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button."
+  },
+  "camera": {
+    "title": "Camera check",
+    "back": "Back to the measurements",
+    "view": "Camera picture",
+    "empty": "The camera picture appears here.",
+    "needsPart": "Open a part first.",
+    "intro": "A camera can find a wrong number, or a blank that is twisted or in the wrong place. Expect about half a millimetre at best, so it never replaces calipers.",
+    "tested": "Tested on simulated pictures only, not yet with a real camera.",
+    "use": "Use a camera",
+    "again": "Connect the camera",
+    "practise": "Try it without a camera",
+    "sheets": "Save the sheets to print",
+    "choose": "Camera",
+    "unnamed": "Camera {n}",
+    "practising": "Practice, with a pretend camera and mill. Nothing here counts for your job.",
+    "placing": "Placing the camera",
+    "placingSteps": [
+      "Use a stiff mount, 20 to 35 cm from the blank and out of the way of the table, spindle and chips.",
+      "Look from above and to one side, so the top and two sides of the blank show.",
+      "Use steady light from more than one side, without glare."
+    ],
+    "focus": {
+      "held": "The focus is held still.",
+      "free": "This camera refocuses by itself and won’t let the app stop it. Turn autofocus off in the camera’s own software, or the check will be off.",
+      "unknown": "This camera doesn’t say how it focuses. If it has autofocus, turn it off in the camera’s own software.",
+      "again": "Focus again"
+    },
+    "lens": {
+      "title": "Lens",
+      "once": "Once per camera, and again after changing its focus.",
+      "steps": [
+        "Print the sheets at 100% and tape the first page to something flat and stiff.",
+        "Measure its two lines with calipers.",
+        "Hold it where the blank will be. Tilt it left, right, up and down, and turn it on its side."
+      ],
+      "across": "Line across",
+      "down": "Line down",
+      "start": "Start",
+      "stop": "Stop",
+      "practise": "Take the practice pictures",
+      "progress": "{n} of {all} pictures",
+      "views": {
+        "not-seen": "Show the whole sheet to the camera.",
+        "moving": "Hold it still.",
+        "same": "Got this one. Tilt or move the sheet.",
+        "good": "Picture taken."
+      },
+      "working": "Working out the lens…",
+      "done": "Calibrated. Points land within {miss} pixels of where they should be.",
+      "redo": "Calibrate again"
+    },
+    "blank": {
+      "title": "Blank",
+      "steps": [
+        "Stick a card flat on the front of the vise or the blank, and the keep-still marker on a part of the mill that never moves.",
+        "Stop the spindle. Send X, Y and Z to a spot where the table can tilt freely, and leave them there for every picture.",
+        "Turn B until the card faces the camera, and enter that angle as the start.",
+        "Turn the mill to each pair of angles below and take the picture."
+      ],
+      "practice": "The practice blank is narrower than your number, to show how the app reports a wrong one.",
+      "startAngle": "Start angle of B",
+      "picture": "Picture {n}",
+      "tilt": "A of picture {n}",
+      "turn": "B of picture {n}",
+      "take": "Take",
+      "retake": "Retake",
+      "show": "Show",
+      "practise": "Take them all",
+      "measure": "Compare with my measurements",
+      "live": "Show live",
+      "clear": "Start again",
+      "working": "Looking…",
+      "agrees": "The camera agrees with your measurements.",
+      "differs": "Measure again by hand before cutting: {names}.",
+      "unsure": "The camera can’t tell well enough: {names}. Try more light or a closer camera.",
+      "unclear": "The edges of the blank aren’t clear in these pictures. Drag the four circles to its top corners, or improve the light and take them again.",
+      "drag": "If the blue lines miss the blank, drag the circles to its top corners.",
+      "legend": {
+        "hand": "Your numbers",
+        "camera": "What the camera sees"
+      },
+      "corner": "Top corner {n}. Drag it, or use the arrow keys.",
+      "directions": "Check that the X+ and Y+ arrows point the way your numbers count.",
+      "keep": "Your own numbers stay in the job either way.",
+      "guesses": "Some of these numbers are still the app’s guesses. Enter yours under Setup first.",
+      "noStill": "No keep-still marker was seen, so the app can’t notice if the camera gets bumped.",
+      "columns": {
+        "value": "mm",
+        "hand": "Yours",
+        "camera": "Camera",
+        "difference": "Apart"
+      },
+      "within": "±{n}",
+      "values": {
+        "sizeX": "Width, along X",
+        "sizeY": "Depth, along Y",
+        "top": "Top of the blank above the table",
+        "centreX": "Middle, X",
+        "centreY": "Middle, Y",
+        "twist": "Twist"
+      }
+    },
+    "troubles": {
+      "not-found": "No camera was found. Plug it in and try again.",
+      "in-use": "Another program is using the camera. Close it and try again.",
+      "not-allowed": "The browser won’t give this page a camera. Allow it next to the page’s address, then try again.",
+      "unplugged": "The camera was unplugged or stopped.",
+      "lines-wrong": "Enter both lengths you measured on the printed sheet. They should be close to {n} mm.",
+      "too-few-sheet-pictures": "At least {n} pictures of the sheet are needed.",
+      "sheet-unclear": "The pictures of the sheet don’t agree well enough. Check that it is flat and the focus is held, tilt it more, and try again.",
+      "too-few-angles": "At least {n} pictures are needed, with both A and B turned by 20° or more between them.",
+      "card-unclear": "The card can’t be read in picture {n}. Turn it more towards the camera, or add light without glare.",
+      "angles-disagree": "The pictures don’t agree with the angles. Look at picture {n} first: are its A and B what the mill showed?",
+      "turns-other-way": "The table seems to turn the other way from what the app expects. Check the plus and minus signs of A and B.",
+      "moved": "The camera has moved since the other pictures. Start again and keep it still.",
+      "failed": "Something went wrong with the camera check. Try again."
+    }
   }
 }
