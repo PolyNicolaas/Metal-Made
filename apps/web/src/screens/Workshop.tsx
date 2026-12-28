@@ -1,4 +1,4 @@
-import { colletFor, notPlannedFor, toolsThatFit, type Catalog, type CatalogEntry, type Mill, type Tool } from '@metal-made/catalog';
+import { colletFor, isRound, notPlannedFor, toolsThatFit, type Catalog, type CatalogEntry, type Mill, type Tool } from '@metal-made/catalog';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
 import { familyNames, fill, showNumber } from '../ui/format';
@@ -55,7 +55,9 @@ function ToolNote({ tool }: { tool: Tool }) {
   const size = { radius: showNumber(tool.diameter.value / 2, 2), depth: showNumber((tool.reach ?? tool.cuttingLength).value, 1) };
   return (
     <>
-      <small className="note">{fill(text.tools.design, size)}</small>
+      <small className="note">
+        {fill(text.tools.design, size)} {isRound(tool) && text.tools.designRound}
+      </small>
       {why && <small className="note warn">{text.tools.notPlanned[why]}</small>}
     </>
   );

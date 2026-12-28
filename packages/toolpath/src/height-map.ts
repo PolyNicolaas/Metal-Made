@@ -1,4 +1,5 @@
 import type { Box, Triangles } from './geometry';
+import { riseOf } from './tip';
 
 const LEVEL = 1e-6;
 /** Told about every cell a cut makes lower. */
@@ -74,21 +75,21 @@ export class HeightMap {
     return (h[k]! * (1 - a) + h[k + right]! * a) * (1 - b) + (h[k + up]! * (1 - a) + h[Math.min(h.length - 1, k + up + right)]! * a) * b;
   }
 
-  /** Takes away what a flat end mill sweeps between two points. */
-  cut(ax: number, ay: number, az: number, bx: number, by: number, bz: number, radius: number, lowered?: Lowered): void {
-    if (Math.abs(az - bz) <= LEVEL) return this.sweep(ax, ay, bx, by, az, radius, lowered);
+  /** Takes away what an end mill sweeps between two points. Its end is flat, or half a ball when it is `round`. */
+  cut(ax: number, ay: number, az: number, bx: number, by: number, bz: number, radius: number, { round = false, lowered }: { round?: boolean | undefined; lowered?: Lowered } = {}): void {
+    if (Math.abs(az - bz) <= LEVEL) return this.sweep(ax, ay, bx, by, az, radius, round, lowered);
     // a slope becomes short level pieces, each at its higher end
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / this.cell));
     for (let i = 0; i < n; i++) {
       const t = i / n;
       const u = (i + 1) / n;
       const z = Math.max(az + (bz - az) * t, az + (bz - az) * u);
-      this.sweep(ax + (bx - ax) * t, ay + (by - ay) * t, ax + (bx - ax) * u, ay + (by - ay) * u, z, radius, lowered);
+      this.sweep(ax + (bx - ax) * t, ay + (by - ay) * t, ax + (bx - ax) * u, ay + (by - ay) * u, z, radius, round, lowered);
     }
-    this.sweep(bx, by, bx, by, bz, radius, lowered);
+    this.sweep(bx, by, bx, by, bz, radius, round, lowered);
   }
 
-  private sweep(ax: number, ay: number, bx: number, by: number, z: number, r: number, lowered?: Lowered): void {
+  private sweep(ax: number, ay: number, bx: number, by: number, z: number, r: number, round: boolean, lowered?: Lowered): void {
     const { cell, x0, y0, nx, ny, h } = this;
     const dx = bx - ax;
     const dy = by - ay;
@@ -106,9 +107,12 @@ export class HeightMap {
         const t = length2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / length2)) : 0;
         const ex = px - dx * t;
         const ey = py - dy * t;
-        if (ex * ex + ey * ey >= r * r) continue;
-        lowered?.(k, h[k]!, z);
-        h[k] = z;
+        const away2 = ex * ex + ey * ey;
+        if (away2 >= r * r) continue;
+        const to = round ? z + riseOf(r, Math.sqrt(away2), true) : z;
+        if (h[k]! <= to) continue;
+        lowered?.(k, h[k]!, to);
+        h[k] = to;
       }
     }
   }

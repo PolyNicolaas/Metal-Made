@@ -243,11 +243,12 @@
       "feed-too-fast": "This mill moves at {max} mm/min at most.",
       "cuts-into-part": "{side}: the path would cut {depth} mm into the part.",
       "past-travel": "The path goes {distance} mm past the end of the mill’s {axis} travel. Move the blank closer to the middle of the table or use a smaller one.",
-      "tool-not-for-material": "This tool isn’t known to be made for {material}, and the wrong one breaks. Choose {tools}.",
+      "tool-not-for-material": "This tool can’t be used in {material}. It isn’t known to be made for it, or the app can’t plan it there yet. Choose {tools}.",
       "material-not-ready": "The app can’t plan a safe cut in {material} yet. {why}",
       "nothing-to-cut": "There is nothing to cut with these choices.",
       "deeper-than-tool": "Each pass is deeper than the {length} mm the tool can cut.",
       "material-left": "About {volume} mm³ stays around the part. Another side, or a smaller tool, may reach it.",
+      "round-foot": "The tool’s round end leaves the lowest {height} mm of the walls too thick. Use a taller blank, or lower the vise’s jaws.",
       "kept-off-walls": "The tool only cuts along {length} mm. Deeper than that it stays up to {gap} mm off the walls, so that its smooth shank doesn’t rub. Cuts from other sides can still take that off.",
       "bottom-gripped": "The bottom {height} mm of the part is inside the vise, so it is not cut.",
       "out-of-reach": "{side}: the tool can’t reach the blank from here.",
@@ -268,6 +269,7 @@
     "toolN": "Tool {n}",
     "addTool": "Add a tool",
     "removeTool": "Remove",
+    "roundEnd": "The round end makes smooth curves. Where a wall meets a floor, it leaves a round corner of {radius} mm. Its passes are close together, so working out the path and cutting take longer.",
     "toolsNote": "They cut in this order. Start with the thickest: each next tool cuts only what is left.",
     "about": "T{number}: {finding}",
     "improve": {
@@ -289,6 +291,7 @@
         "noAround": "This mill can’t turn the table all the way around while it cuts.",
         "aroundNeedsSteps": "Turn on the small steps first.",
         "notInMaterial": "Not available in {material} yet.",
+        "notWithRound": "Not available with a ball end mill.",
         "noAngled": "This mill can’t tilt the part.",
         "noSteps": "This mill can’t turn the part around while it stays level."
       },
@@ -1173,12 +1176,12 @@
   "tools": {
     "intro": "These fit the holders of this mill. When you design a part, round its inside corners at least as much as the tool does, and keep its walls no deeper than the tool reaches.",
     "design": "Inside corners: {radius} mm radius or more. Walls: up to {depth} mm deep.",
+    "designRound": "Leaves the same round where a wall meets a floor.",
     "shapes": {
       "flat-end-mill": "Flat end",
       "ball-end-mill": "Ball end"
     },
     "notPlanned": {
-      "shape": "The app can’t plan with ball ends yet.",
       "neck": "The app can’t plan with this long, thin neck yet."
     },
     "cutsUnknown": "Not known. Ask the maker."

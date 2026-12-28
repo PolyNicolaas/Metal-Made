@@ -1,4 +1,4 @@
-import type { Solid } from '@metal-made/catalog';
+import { isRound, type Solid } from '@metal-made/catalog';
 import type { Job, SettledJob, SetupStep } from '@metal-made/job';
 import type { CSSProperties, ReactNode } from 'react';
 import text from '../config/text.json';
@@ -227,7 +227,8 @@ function ToolShape({ settled, at, tip }: { settled: SettledJob; at: number; tip:
     <>
       <Box of={[-wide, nut, wide, nut + holder.length.value]} kind="holder" />
       <Box of={[-shank, tip + cutting, shank, nut]} kind="tool" />
-      <Box of={[-r, tip, r, tip + cutting]} kind="tool" />
+      {isRound(tool) && <circle className="shape tool" cy={-(tip + r)} r={r} />}
+      <Box of={[-r, isRound(tool) ? tip + r : tip, r, tip + cutting]} kind="tool" />
     </>
   );
 }

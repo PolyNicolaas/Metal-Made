@@ -3,4 +3,5 @@ export { HeightMap, NOTHING, partTops, type Lowered } from './height-map';
 export { insideOf } from './leftover';
 export { gridFor, plan } from './plan';
 export { bendOf, mostBend, postHeight, postWidth, widestPost, type Section } from './post';
+export { riseOf } from './tip';
 export type * from './types';

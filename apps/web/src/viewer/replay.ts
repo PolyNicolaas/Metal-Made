@@ -88,6 +88,6 @@ export class Replay {
       }
       barrel.cut(from.tip, from.angles[axis]!, to.tip, to.angles[axis]!, tools[tool]!.diameter / 2);
     }
-    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to.tip, tools[tool]!.diameter / 2);
+    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to.tip, tools[tool]!.diameter / 2, { round: tools[tool]!.round });
   }
 }

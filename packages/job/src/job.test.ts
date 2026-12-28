@@ -120,15 +120,32 @@ it('suggests a careful depth where the material has one, and warns only past the
   expect([past(0.9), past(1.1)]).toEqual([[], ['depthPerPass']]);
 });
 
-it('never plans with or advises a tool the app can’t simulate, or one made for another material', () => {
+it('never plans with a tool that has a thin neck, and advises none that is made for another material or ends in another shape', () => {
   const ball = { ...tool(1), id: 'ball', shape: 'ball-end-mill' } as Tool;
+  const long = { ...tool(1.5), id: 'long', reach: v(20) } as Tool;
   const other = { ...tool(2), cuts: { families: ['x'], from: 'made-up' } } as Tool;
   const twin = { ...tool(6), id: 'twin', cuts: { families: ['f'], from: 'made-up' } } as Tool;
-  const more = { ...catalog, tools: [ball, other, tool(3), tool(6), twin] };
-  const s = settle({ ...emptyJob, tools: [{ ...emptyTool, toolId: 'ball' }] }, flat, mill, more, { tool: 't3' });
+  const more = { ...catalog, tools: [ball, long, other, tool(3), tool(6), twin] };
+  const s = settle({ ...emptyJob, tools: [{ ...emptyTool, toolId: 'long' }] }, flat, mill, more, { tool: 't3' });
   expect(s.tools[0]!.tool.id).toBe('t3');
   const reaches = { ...mill, travel: { x: { min: -50, max: 50 }, y: { min: -50, max: 50 }, z: { min: -80, max: 0 } } } as unknown as Mill;
   expect(adviceInput(emptyJob, { ...s, mill: reaches }, flat, more).allTools.map((t) => t.id)).toEqual(['t3', 'twin']);
+});
+
+it('brings the passes of a round end closer together, leaves room under the part, and never tilts or turns with it', () => {
+  const ball = { ...tool(3), id: 'ball', shape: 'ball-end-mill' } as Tool;
+  const [square, round] = [tool(3), ball].map((o) => suggestCutting(material, o, mill)) as [ReturnType<typeof suggestCutting>, ReturnType<typeof suggestCutting>];
+  // a ridge between two passes is as high as the round end rises halfway between them
+  const ridge = (share: number) => 1.5 - Math.sqrt(1.5 ** 2 - ((share * 3) / 2) ** 2);
+  expect(ridge(round.finishStep)).toBeLessThan(0.012);
+  expect(ridge(round.sidewaysStep)).toBeLessThan(0.12);
+  expect(round.finishDepth).toBeLessThan(square.finishDepth);
+  expect(round.feed).toBe(square.feed);
+  const both = { ...catalog, tools: [tool(3), ball] };
+  const on = { ...emptyJob.improve, angled: true, around: true, steps: true };
+  const using = (toolId: string) => settle({ ...emptyJob, improve: on, tools: [{ ...emptyTool, toolId }] }, flat, mill, both);
+  expect(using('ball').measured.stockZ).toBeGreaterThan(using('t3').measured.stockZ);
+  expect([using('ball').canTilt, using('ball').canTurnAround, using('ball').around]).toEqual([false, false, null]);
 });
 
 it('keeps enough of a tool in the holder, and notices when the person does not', () => {

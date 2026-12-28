@@ -17,16 +17,19 @@ export function toolsThatFit({ tools, holders }: Catalog, mill: Mill): Tool[] {
   return tools.filter((tool) => own.some((h) => colletFor(tool, h) !== null));
 }
 
-/** Why the app can't plan with a tool yet: its shape, or a thin neck that the planner and the simulator don't know. */
-export function notPlannedFor({ shape, reach }: Tool): 'shape' | 'neck' | null {
-  if (shape !== 'flat-end-mill') return 'shape';
-  return reach ? 'neck' : null;
-}
+/** Why the app can't plan with a tool yet: a thin neck that the planner and the simulator don't know. */
+export const notPlannedFor = ({ reach }: Tool): 'neck' | null => (reach ? 'neck' : null);
 
-/** The tools that a job on this mill can use. */
-export const toolsToPlanWith = (catalog: Catalog, mill: Mill) => toolsThatFit(catalog, mill).filter((tool) => notPlannedFor(tool) === null);
+/** Whether the end of a tool is half a ball. */
+export const isRound = ({ shape }: Pick<Tool, 'shape'>) => shape === 'ball-end-mill';
 
-/** Whether a job may use a tool in this material. A material that takes narrow cuts also needs a tool that is known to be made for it. */
-export const mayCut = ({ cuts }: Tool, material: Material) => !material.narrow || cuts?.families.includes(material.family) === true;
+/** The tools that a job on this mill can use. Flat ends come first, because they suit most parts. */
+export const toolsToPlanWith = (catalog: Catalog, mill: Mill) =>
+  toolsThatFit(catalog, mill)
+    .filter((tool) => notPlannedFor(tool) === null)
+    .sort((a, b) => Number(isRound(a)) - Number(isRound(b)));
+
+/** Whether a job may use a tool in this material. A material that takes narrow cuts also needs a tool that is known to be made for it, and those cuts are only planned for a flat end. */
+export const mayCut = ({ shape, cuts }: Tool, material: Material) => !material.narrow || (!isRound({ shape }) && cuts?.families.includes(material.family) === true);
 /** Whether a tool is made for something else than this material. */
 export const madeForOther = ({ cuts }: Tool, material: Material) => cuts !== undefined && !cuts.families.includes(material.family);

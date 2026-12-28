@@ -13,6 +13,8 @@
   "vise": [60, 40],
   "leastPostHeight": 2,
   "finish": { "leaveWalls": 0.2, "leaveWallsSmallTool": 0.1, "smallToolShare": 0.6, "leaveFlats": 0.15, "depth": 0.5 },
+  "ridge": { "rough": 0.1, "finish": 0.01 },
+  "roundShareTo": 0.01,
   "plungeShare": 0.3333333333333333,
   "linkShare": 1.25,
   "leastFeedShare": 0.5,

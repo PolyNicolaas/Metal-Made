@@ -1,11 +1,13 @@
-import { areaOf, climbLoops, coarser, covers, grow, rectangle, union, type Shape, type XY } from './flat';
+import { areaOf, climbLoops, coarser, covers, grow, rectangle, union, without, type Shape, type XY } from './flat';
 import { apply, boxOf, inverse, move, multiply, SAME, turnBox, type Box, type Matrix, type Triangles } from './geometry';
 import { HeightMap, partTops } from './height-map';
 import type { Layout } from './layout';
 import { closeTo, nearest, PathWriter, trim, type Meets, type Probe, type Track } from './path';
 import { narrowPath, type Layer } from './narrow';
+import { RoundReach } from './round';
 import rules from './rules.json';
-import { flatFaces, shadowsAt } from './slices';
+import { flatFaces, shadowsAt, type FlatFace } from './slices';
+import { riseOf } from './tip';
 import type { Finding, Move, PathItem, PlanInput, Side, SidePlan, ToolUse } from './types';
 
 const NOTHING_TO_DO = 0.01;
@@ -21,6 +23,10 @@ const SAME_AREA = 0.3;
 const SHANK_FEEL = 0.95; // share of its gap that a shank looks into, so walls cut at the full gap stay reachable
 const WALL_FEEL = 0.3; // of a cell: nearer, the coarse maps see the wall itself as stock
 const OPPOSITE = 0.9999;
+const SKIN = 0.02; // above a round end, where it feels for what is left
+const LEAST_STEP = 0.004;
+const ROUND_CELLS = 8; // in the radius of a round end
+const UNCUT = 0.02; // mm² between two passes that neither comes near
 
 /** The job as one of its tools sees it. */
 type SideInput = PlanInput & ToolUse;
@@ -46,14 +52,16 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
   const top = stock[5];
   const byTravel = mill.travel.z.min - tool.offset + rules.travelMargin;
   const byStickOut = top - tool.stickOut + rules.blankGap;
-  let floor = fromAbove ? Math.max(layout.part[2], layout.aboveJaws) : stock[2];
+  // a round end goes that much deeper, because it cuts a wall to size only above its middle
+  const deeper = tool.round ? tool.diameter / 2 : 0;
+  let floor = fromAbove ? Math.max(layout.part[2] - deeper, layout.aboveJaws) : stock[2];
   if (fromAbove && floor > layout.part[2] + NOTHING_TO_DO) findings.push({ level: 'note', code: 'bottom-gripped', side: side.id, values: { height: floor - layout.part[2] } });
   let limit: 'limited-by-travel' | 'limited-by-stick-out' | null = null;
   if (byTravel > floor) [floor, limit] = [byTravel, 'limited-by-travel'];
   if (byStickOut > floor) [floor, limit] = [byStickOut, 'limited-by-stick-out'];
   // the turn from the other side cuts the far half
-  if (side.between && sides.some((s) => facesAway(s, side))) floor = Math.max(floor, (part[2] + part[5]) / 2 - rules.pastMiddle);
-  if (!fromAbove && floor < part[2]) floor = part[2];
+  if (side.between && sides.some((s) => facesAway(s, side))) floor = Math.max(floor, (part[2] + part[5]) / 2 - rules.pastMiddle - deeper);
+  if (!fromAbove && floor < part[2] - deeper) floor = part[2] - deeper;
   if (floor >= top - NOTHING_TO_DO) return { floor, findings: [{ level: 'note', code: 'out-of-reach', side: side.id } satisfies Finding], reachable: false };
   // at an angle, the depth counts from the corner of the tilted blank and says little
   if (limit && !side.angled) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
@@ -156,11 +164,16 @@ function remember(shape: Shape, from: string): Shape {
   return shape;
 }
 
+/** A spot on the end of the tool, and how far that lies above the tip. */
+type EndSpot = [x: number, y: number, rise: number];
+const onEnd = (spots: XY[], radius: number, round?: boolean) => spots.map(([x, y]): EndSpot => [x, y, riseOf(radius, Math.hypot(x, y), round)]);
+
 /** Spots spread over the end of the tool, to feel for stock with. */
-function toolSpots(radius: number, cell: number): XY[] {
+function toolSpots(radius: number, cell: number, round?: boolean): EndSpot[] {
   const spots: XY[] = [[0, 0]];
-  for (const share of [0.5, Math.max(0.6, 1 - Math.max(0.1, cell / radius))]) spots.push(...ring(radius * share, 10));
-  return spots;
+  const widest = Math.max(0.6, 1 - Math.max(0.1, cell / radius));
+  for (const share of round ? [0.25, 0.5, 0.7, widest] : [0.5, widest]) spots.push(...ring(radius * share, 10));
+  return onEnd(spots, radius, round);
 }
 
 interface Feeler {
@@ -169,14 +182,15 @@ interface Feeler {
   /** The lowest Y where the tool stays clear of what is below, for a tip at this depth. */
   minY: (z: number) => number;
   back: Matrix;
-  spots: XY[];
+  spots: EndSpot[];
+  round?: boolean | undefined;
   stands: ((p: readonly [number, number, number]) => boolean) | null;
   /** Whether a shank wider than the cutter runs into what still stands. Null when it can't. */
   shankMeets: ((x: number, y: number, z: number) => boolean) | null;
 }
 /** Tells what the tool meets at a depth, looking up to `height` above it. */
-function feel({ stock, radius, minY, back, spots, stands, shankMeets }: Feeler, z: number, height: number): Probe {
-  const heights: number[] = [];
+function feel({ stock, radius, minY, back, spots, round, stands, shankMeets }: Feeler, z: number, height: number): Probe {
+  const heights: number[] = round ? [z + SKIN] : [];
   for (let h = Math.min(0.35, height * 0.9); h <= height; h += 0.5) heights.push(z + h);
   if (!heights.length) heights.push(z + 0.35);
   const lowest = minY(z);
@@ -186,7 +200,7 @@ function feel({ stock, radius, minY, back, spots, stands, shankMeets }: Feeler, 
     const dy = Math.max(stock[1] - y, 0, y - stock[4]);
     if (dx * dx + dy * dy > (radius - EDGE_SLACK) ** 2) return 'air';
     if (!stands) return 'stock';
-    return spots.some(([a, b]) => heights.some((h) => stands(apply(back, x + a, y + b, h)))) ? 'stock' : 'air';
+    return spots.some(([a, b, rise]) => heights.some((h) => stands(apply(back, x + a, y + b, h + rise)))) ? 'stock' : 'air';
   };
 }
 
@@ -202,23 +216,35 @@ function touches(loops: XY[][], stock: Box, radius: number): boolean {
   );
 }
 
-/** Loops that follow the walls, the one along the wall first. */
-function rings(shadow: Shape, stock: Box, radius: number, step: number, leave: number, probe: Probe): Track[][] {
+/** Where the middle of the tool may not come: this far around a shape. */
+interface Wall {
+  shape: Shape;
+  by: number;
+}
+
+/** Loops that follow the walls, the one along the wall first. A round end leaves a ridge in the middle unless it goes there too. */
+function rings(wall: Wall, stock: Box, radius: number, step: number, leave: number, probe: Probe, round?: boolean): Track[][] {
   const out: Track[][] = [];
-  if (!shadow.length) {
-    for (let k = 0; k < MAX_RINGS; k++) {
-      const e = radius - step * (k + 1);
-      const [x0, y0, x1, y1] = [stock[0] - e, stock[1] - e, stock[3] + e, stock[4] + e];
-      if (x1 - x0 < 0.02 || y1 - y0 < 0.02) break;
-      out.unshift(trim([[x0, y0], [x0, y1], [x1, y1], [x1, y0]], probe, radius));
-    }
+  if (!wall.shape.length) {
+    const around = (n: number) => {
+      const e = radius - step * n;
+      return [stock[0] - e, stock[1] - e, stock[3] + e, stock[4] + e] as const;
+    };
+    const fits = ([x0, y0, x1, y1]: ReturnType<typeof around>) => x1 - x0 >= 0.02 && y1 - y0 >= 0.02;
+    const add = ([x0, y0, x1, y1]: ReturnType<typeof around>) => out.unshift(trim([[x0, y0], [x0, y1], [x1, y1], [x1, y0]], probe, radius));
+    let n = 1;
+    for (; n <= MAX_RINGS && fits(around(n)); n++) add(around(n));
+    if (round && fits(around(n - 0.5))) add(around(n - 0.5));
     return out;
   }
   for (let k = 0; k < MAX_RINGS; k++) {
-    const loops = climbLoops(grow(shadow, radius + leave + k * step));
+    const at = (n: number) => climbLoops(grow(wall.shape, wall.by + leave + n * step));
+    let loops = at(k);
+    const last = !loops.length;
+    if (last && round && k) loops = at(k - 0.5);
     if (!loops.length) break;
     out.push(loops.flatMap((loop) => trim(loop, probe, radius)));
-    if (!touches(loops, stock, radius)) break;
+    if (last || !touches(loops, stock, radius)) break;
   }
   return out;
 }
@@ -272,6 +298,42 @@ export function levelReach(layout: Layout, tool: ToolUse['tool']): number {
   return Math.max(lowestCut + cutterAbove, lowestHolder + tool.holderRadius + rules.holderGap);
 }
 
+/** Where the middle of a tool with a round end may not come, for a tip at each height. Its shank stays clear of what the passes above it left. */
+function keepRoundOff(reach: RoundReach, passes: number[], { wider, cuttingLength, radius, top }: { wider: number; cuttingLength: number; radius: number; top: number }, offWall: Map<number, number>) {
+  const known = new Map<number, Shape>();
+  return function at(z: number): Shape {
+    const seen = known.get(z);
+    if (seen) return seen;
+    let shape = reach.keepOff(z);
+    // a pass takes a wall to its full width from the middle of the round end up
+    const beside = z + cuttingLength < top ? passes.find((cut) => cut <= z + cuttingLength - radius) : undefined;
+    if (wider && beside !== undefined && beside > z) {
+      const kept = union(shape, grow(at(beside), wider));
+      if (areaOf(kept) - areaOf(shape) > SAME_AREA) offWall.set(z, wider + (offWall.get(beside) ?? 0));
+      shape = kept;
+    }
+    known.set(z, shape);
+    return shape;
+  };
+}
+
+/** Adds heights where a slope is so shallow that two passes of a round end would be further apart than `across`. */
+function closeEnough(heights: number[], top: number, wallAt: (z: number) => Shape, flats: FlatFace[], across: number): number[] {
+  const out: number[] = [];
+  const add = (from: number, to: number) => {
+    // flat faces have passes of their own
+    const faces = flats.filter((f) => Math.abs(f.z - from) < SAME_LEVEL).flatMap((f) => f.shape);
+    const near = grow(union(wallAt(from), faces), across / 2);
+    if (from - to > LEAST_STEP && areaOf(without(grow(wallAt(to), -across / 2), near)) > UNCUT) {
+      const middle = Math.round(((from + to) / 2) * 1000) / 1000;
+      add(from, middle);
+      add(middle, to);
+    } else out.push(to);
+  };
+  heights.forEach((z, i) => add(heights[i - 1] ?? top, z));
+  return out;
+}
+
 /** Plans everything the tool cuts while the table stands still. */
 export function planSide(input: SideInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
   const { tool, cutting } = input;
@@ -306,7 +368,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
   // narrow cuts go straight to a flat face, because a wide pass would have to finish it otherwise
   const { rough, fine, allowance } = levels(stops, top, cutting.narrow && cutting.finish ? { ...cutting, finish: { ...cutting.finish, leaveFlats: 0 } } : cutting);
-  const depths = new Set([...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);
+  const depths = new Set(tool.round ? [] : [...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);
   const atShank = (z: number) => z + tool.cuttingLength;
   const shadows = shadowsAt(triangles, [...depths].sort((a, b) => b - a));
   // stock beside the shank stands as wide as the first pass below that height left it, which kept its own distance too
@@ -319,6 +381,8 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
       if (areaOf(kept) - areaOf(shadows.get(z)!) > SAME_AREA) offWall.set(z, wider + (offWall.get(beside.cut) ?? 0));
       shadows.set(z, kept);
     }
+  const roundWall = tool.round ? keepRoundOff(new RoundReach(triangles, boxOf(triangles), radius, radius / ROUND_CELLS), rough.map((l) => l.cut), { wider, cuttingLength: tool.cuttingLength, radius, top }, offWall) : null;
+  const wallAt = (z: number): Wall => (roundWall ? { shape: roundWall(z), by: 0 } : { shape: shadows.get(z)!, by: radius });
 
   const heights = new HeightMap(stock, cell);
   // seen at an angle, the box around the blank is mostly air
@@ -333,7 +397,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const sameMeets = (x: number, y: number, low: number) => heights.someAround(x, y, radius - cell, radius + rules.shankGap * SHANK_FEEL, (k) => above(k, low));
   const meets = tool.shankDiameter > tool.diameter ? wideMeets : sameMeets;
   const shankMeets = (x: number, y: number, z: number) => atShank(z) + STANDING < top && meets(x, y, atShank(z) + STANDING);
-  const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands, shankMeets: wider ? shankMeets : null };
+  const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell, tool.round), round: tool.round, stands, shankMeets: wider ? shankMeets : null };
   // every cell under the tool, because a sliver can be thinner than the gaps between a few spots
   const underTool: XY[] = [];
   // and a little around it, because a cell's height is only right in its middle
@@ -342,22 +406,26 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   // the skin that the rough passes leave on a wall may come off at any depth, so it doesn't count as standing
   const leave = cutting.finish?.leaveWalls ?? 0;
   // extra fine steps only where the wall is not upright. At an angle nearly all is, and the sides before did those
-  const wanted = new Set(rough.map((l) => l.z));
-  fine.forEach((z, i) => {
+  const wanted = new Set(roundWall ? fine : rough.map((l) => l.z));
+  if (!roundWall) fine.forEach((z, i) => {
     const next = fine[i + 1];
     if (!side.angled && next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > SAME_AREA) wanted.add(z);
   });
   const wellUnder = underTool.filter(([a, b]) => Math.hypot(a, b) <= Math.max(cell / 2, radius - leave - cell));
-  const highestOf = (spots: XY[]) => ([x, y]: XY, from: number) => {
-    let found = from;
-    for (const [a, b] of spots)
-      for (let z = Math.min(top, heights.at(x + a, y + b)) - LOOK_DOWN / 10; z > found; z -= LOOK_DOWN) {
-        if (outside(stock, x + a, y + b) || (feeler.stands && !feeler.stands(apply(back, x + a, y + b, z)))) continue;
-        found = z;
-      }
-    return found;
+  // found is where the tip would be when the tool just touches
+  const highestOf = (spots: XY[]) => {
+    const end = onEnd(spots, radius, tool.round);
+    return ([x, y]: XY, from: number) => {
+      let found = from;
+      for (const [a, b, rise] of end)
+        for (let z = Math.min(top, heights.at(x + a, y + b)) - LOOK_DOWN / 10; z - rise > found; z -= LOOK_DOWN) {
+          if (outside(stock, x + a, y + b) || (feeler.stands && !feeler.stands(apply(back, x + a, y + b, z)))) continue;
+          found = z - rise;
+        }
+      return found;
+    };
   };
-  const onMove = (a: Move, b: Move) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius);
+  const onMove = (a: Move, b: Move) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius, { round: tool.round });
   const writer = new PathWriter({
     clear: top + rules.clearance,
     sidewaysStep: step,
@@ -367,24 +435,25 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     depthPerPass: cutting.depthPerPass,
     onMove,
   });
-  const area = (z: number, from: number, probe: Probe, across = step) => {
-    const shadow = shadows.get(z)!;
-    clearArea(writer, rings(shadow, stock, radius, across, leave, probe), across, { z, from, probe, wall: grow(shadow, radius + leave - WALL_SLACK) });
-  };
+  const area = (z: number, from: number, probe: Probe, across = step, wall = wallAt(z)) =>
+    clearArea(writer, rings(wall, stock, radius, across, leave, probe, tool.round), across, { z, from, probe, wall: grow(wall.shape, wall.by + leave - WALL_SLACK) });
 
   const wide = (): PathItem[] => {
     writer.stage('rough');
     let from = top;
-    for (const { cut } of rough) {
-      area(cut, from, feel(feeler, cut, Math.max(0.3, from - cut)));
+    for (const { z, cut } of rough) {
+      // a round end also has to stay above slopes, by as much as above flat faces
+      const wall = roundWall ? wallAt(Math.min(z, cut - allowance)) : wallAt(cut);
+      area(cut, from, feel(feeler, cut, Math.max(0.3, from - cut)), step, wall);
       from = cut;
     }
     writer.lift();
 
     if (cutting.finish) {
       writer.stage('flats');
+      const across = stepOf(cutting.finish.sidewaysStep);
       for (const face of flats) {
-        const region = grow(union(face.shape), radius * 0.9);
+        const region = grow(union(face.shape), roundWall ? across : radius * 0.9);
         const probe = feel(feeler, face.z, cutting.depthPerPass);
         const onFace: Probe = (x, y) => {
           const meets = probe(x, y);
@@ -392,18 +461,18 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
           // the sides before left stairs on a slanted face that are too fine to feel, so all of it gets a pass
           return covers(region, x, y) && (side.angled || meets === 'stock') ? 'stock' : 'air';
         };
-        area(face.z, face.z + allowance, onFace, stepOf(cutting.finish.sidewaysStep));
+        area(face.z, face.z + allowance, onFace, across);
       }
       writer.lift();
 
       writer.stage('walls');
       let last = top;
-      for (const z of fine) {
-        if (!wanted.has(z)) continue;
-        const shadow = shadows.get(z)!;
-        const wall = grow(shadow, radius - WALL_SLACK);
+      for (const z of roundWall ? closeEnough(fine, top, roundWall, flats, across) : fine) {
+        if (!roundWall && !wanted.has(z)) continue;
+        const { shape, by } = wallAt(z);
+        const wall = grow(shape, by - WALL_SLACK);
         const probe = feel(feeler, z, Math.max(0.3, last - z));
-        const tracks = climbLoops(grow(shadow, radius)).flatMap((loop) => trim(loop, probe, radius));
+        const tracks = climbLoops(roundWall ? shape : grow(shape, by)).flatMap((loop) => trim(loop, probe, radius));
         while (tracks.length) {
           const [track] = tracks.splice(nearest(tracks, writer.spot, (t) => t.points), 1);
           writer.cut(track!, { z, from: last, wall, probe: feel(feeler, z, 0.5), leadIn: leave + rules.leadInExtra });
@@ -450,7 +519,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   let previous = null;
   for (const m of path) {
     if (m.kind === 'stage') continue;
-    if (previous) slack.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius - FACET_SLACK);
+    if (previous) slack.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius - FACET_SLACK, { round: tool.round });
     previous = m;
   }
   const gouge = partTops(triangles, slack).reduce((worst, z, i) => Math.max(worst, z - slack.h[i]!), 0);

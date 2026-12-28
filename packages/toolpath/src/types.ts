@@ -21,7 +21,7 @@ export interface Side {
 /** A tool and how it cuts. */
 export interface ToolUse {
   /** `number` is its place in the mill's tool list, and `offset` the length offset the mill uses. */
-  tool: { number: number; diameter: number; cuttingLength: number; shankDiameter: number; stickOut: number; offset: number; holderRadius: number; /** False when it isn't made for this material, and the material asks for that. */ suits?: boolean };
+  tool: { number: number; diameter: number; /** Whether its end is half a ball, rather than flat. */ round?: boolean; cuttingLength: number; shankDiameter: number; stickOut: number; offset: number; holderRadius: number; /** False when it isn't made for this material, and the material asks for that. */ suits?: boolean };
   cutting: {
     spindle: number;
     feed: number;
@@ -100,7 +100,7 @@ export type Problem =
   | 'material-not-ready'
   | 'tool-not-for-material'
   | 'same-tool-number';
-export type Warning = 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'material-left' | 'tool-not-needed';
+export type Warning = 'round-foot' | 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'material-left' | 'tool-not-needed';
 export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out' | 'kept-off-walls' | 'around-not-possible';
 
 /** Something to tell the person. The app that shows it chooses the words. */

@@ -1,4 +1,4 @@
-import { madeForOther, mayCut, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
+import { isRound, madeForOther, mayCut, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
 import { emptyTool, inMaterial, otherTool, finishingValues, laid, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
@@ -100,6 +100,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
                 {fill(t.madeForOther, { materials: familyNames(tool.cuts!.families), material: settled.material.name })}
               </p>
             )}
+            {isRound(tool) && <p className="soft">{fill(t.roundEnd, { radius: showNumber(tool.diameter.value / 2, 2) })}</p>}
             {settled.tools.length > 1 && (
               <button type="button" className="link" aria-label={`${t.removeTool} ${name}`} onClick={() => change((j) => ({ ...j, tools: j.tools.filter((_, i) => i !== at) }))}>
                 {t.removeTool}
