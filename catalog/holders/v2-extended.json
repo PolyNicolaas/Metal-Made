@@ -16,6 +16,11 @@
       "basis": "published",
       "title": "Penta’s ER11 collets. Its FAQ says shanks up to 1/4 inch, so the 5/16 inch collet is left out",
       "url": "https://www.pentamachine.com/all-products/p/er11-collet"
+    },
+    "grip": {
+      "basis": "published",
+      "title": "Two thirds of an 18 mm ER11 collet, as Modern Machine Shop advises",
+      "url": "https://www.mmsonline.com/articles/five-common-mistakes-shops-make-with-er-collets-(and-how-to-prevent-them)"
     }
   },
   "length": {
@@ -41,5 +46,10 @@
     "closes": 0.508,
     "unit": "mm",
     "from": "collets"
+  },
+  "grip": {
+    "value": 12,
+    "unit": "mm",
+    "from": "grip"
   }
 }

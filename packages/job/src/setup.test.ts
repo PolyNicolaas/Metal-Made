@@ -1,6 +1,6 @@
 import type { Mill } from '@metal-made/catalog';
 import { expect, it } from 'vitest';
-import { emptyJob, emptyTool, enterMeasured, enterReading, enterToolMeasured, enterToolReading, doubtsAbout, forNewPart, heldBy, laid, measurements, otherTool, setupSteps, unitSlip, type Job, type Measurement, type SettledJob } from './index';
+import { emptyJob, emptyTool, enterMeasured, enterReading, enterToolMeasured, enterToolReading, doubtsAbout, forNewPart, hasDoubts, heldBy, laid, measurements, otherTool, setupSteps, unitSlip, type Job, type Measurement, type SettledJob } from './index';
 
 const mill = { turning: [{}] } as unknown as Mill;
 const flat = { turning: [] } as unknown as Mill;
@@ -74,4 +74,16 @@ it('notices numbers that can’t go together', () => {
   expect(about('jawTop', { jawTop: 55 })).toEqual(['jaws-above']);
   expect(about('stockTop', { stockTop: 65 }, ['jawTop'])).toEqual([]);
   expect(heldBy({ measured, guesses: [] } as unknown as SettledJob)).toBe(10);
+});
+
+it('finds a number that can’t be right, wherever it is', () => {
+  const measured = Object.fromEntries(measurements.map((k) => [k, 0])) as Record<Measurement, number>;
+  const good = { ...measured, stockX: 30, stockY: 30, stockZ: 30, stockTop: 50, jawTop: 26 };
+  const tool = (stickOut: number, offset: number) => ({ measured: { stickOut, offset }, suggested: { measured: { stickOut: 26, offset: -77 } } });
+  const doubts = (change: Partial<typeof good>, own = tool(26, -77)) =>
+    hasDoubts({ measured: { ...good, ...change }, suggested: { measured: good }, guesses: [], partSize: [20, 20, 20], tools: [own] } as unknown as SettledJob);
+  expect(doubts({})).toBe(false);
+  expect(doubts({ stockX: 19 })).toBe(true); // smaller than the part
+  expect(doubts({ jawTop: 19 })).toBe(true); // the blank hangs above the jaws
+  expect([doubts({}, tool(26, -80)), doubts({}, tool(26, -87)), doubts({}, tool(1.02, -77))]).toEqual([false, true, true]);
 });

@@ -221,6 +221,8 @@ export const holderSchema = z.strictObject({
   nutRadius: positive('length'),
   /** The collets it takes. Each holds a shank of its size, or thinner by at most what it closes. */
   collets: z.strictObject({ sizes: z.array(z.number().positive()).min(1), closes: z.number().nonnegative(), unit: z.literal('mm'), from }).optional(),
+  /** How much of a tool the collet must hold at least. */
+  grip: positive('length'),
 });
 
 export const toolSchema = z.strictObject({
@@ -244,6 +246,8 @@ export const toolSchema = z.strictObject({
 export const materialSchema = z.strictObject({
   kind: z.literal('material'),
   ...entry,
+  /** Why the app can't plan a safe cut in it yet. Left out when it can. */
+  notReady: z.strictObject({ why: text, from }).optional(),
   density: positive('density'),
   /** How hard it is to bend (its elastic modulus). */
   stiffness: positive('stiffness'),

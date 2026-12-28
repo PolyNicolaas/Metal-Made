@@ -6,6 +6,7 @@
   "gripGap": 0.5,
   "holderGap": 1,
   "shankGap": 0.1,
+  "offWallsWarning": 0.15,
   "travelMargin": 0.05,
   "leadInExtra": 0.3,
   "minSidewaysStep": 0.05,

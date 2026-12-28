@@ -8,6 +8,8 @@ import {
   enterToolReading,
   heldBy,
   isWorkedOut,
+  offsetFar,
+  isLooselyHeld,
   otherHolder,
   readingsFor,
   toolReadings,
@@ -19,14 +21,13 @@ import {
   type WorkedOut,
 } from '@metal-made/job';
 import { createContext, useContext, useState } from 'react';
-import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { JobState } from '../job/use-job';
 import type { LengthUnit, ReadFrom, Units } from '../job/use-units';
 import { fill, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { Steps } from '../ui/Steps';
-import { nameOf, other, readFrom } from './setup-words';
+import { looselyHeld, nameOf, other, readFrom } from './setup-words';
 
 const t = text.setup;
 const UNITS: LengthUnit[] = ['mm', 'in'];
@@ -247,6 +248,7 @@ function StickOut({ at, step, state: { job, change }, settled, units }: Props & 
       <OwnUnit units={units} from={from} />
       <NumberField label={t.values.stickOut} value={own.measured.stickOut} suggested={suggested.measured.stickOut} {...units.field(from)} measure note={<HowLink step={step} />} onChange={(v) => change((j) => enterToolMeasured(j, at, 'stickOut', v))} />
       {slip && <p className="bad worked">{t.doubts[slip]}</p>}
+      {!slip && isLooselyHeld(settled.tools[at]!) && <p className="bad worked">{looselyHeld(settled.tools[at]!)}</p>}
       {own.measured.offset !== null && <p className="warn worked">{t.tool.clears}</p>}
     </>
   );
@@ -259,7 +261,7 @@ function Offset({ at, way, onWay, state: { job, change }, settled, units }: Prop
   const own = job.tools[at]!;
   const { probe } = mill;
   const value = own.measured.offset;
-  const away = value === null ? 0 : Math.abs(value - suggested.measured.offset);
+  const away = value === null ? null : offsetFar(settled.tools[at]!);
   const slip = value !== null && unitSlip(value, suggested.measured.offset);
   const complete = toolReadings.every((k) => own.readings[k] !== null);
   const shown = value === null ? '' : units.show(value, units.unit('screen'));
@@ -283,8 +285,8 @@ function Offset({ at, way, onWay, state: { job, change }, settled, units }: Prop
           {value !== null && <p className="good worked">{fill(t.worked.offset, { n: shown })}</p>}
         </>
       )}
-      {slip && way === 'probe' ? <p className="bad worked">{t.doubts[slip]}</p> : away > settings.offsetTolerance && <p className="bad worked">{fill(t.tool.offsetFar, { n: showNumber(away, 1) })}</p>}
-      {value !== null && !slip && away <= settings.offsetTolerance && <p className="worked">{fill(way === 'probe' ? t.tool.checkRow : t.tool.enterRow, { n: shown, number: String(number) })}</p>}
+      {slip && way === 'probe' ? <p className="bad worked">{t.doubts[slip]}</p> : away !== null && <p className="bad worked">{fill(t.tool.offsetFar, { n: showNumber(away, 1) })}</p>}
+      {value !== null && !slip && away === null && <p className="worked">{fill(way === 'probe' ? t.tool.checkRow : t.tool.enterRow, { n: shown, number: String(number) })}</p>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import type { SettledJob } from '@metal-made/job';
+import { hasDoubts, type SettledJob } from '@metal-made/job';
 import text from '../config/text.json';
 import type { ChangeTested } from '../job/use-change-tested';
 import type { PlanState } from '../job/use-plan';
@@ -31,15 +31,17 @@ function SecondOpinion({ simulator: { name, url }, tools }: { simulator: NonNull
   );
 }
 
-/** Hands over the gcode, but only when the simulator found no problem in exactly this text. */
+/** Hands over the gcode, but only when every number is measured and the simulator found no problem in exactly this text. */
 export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled, partName, change }: Props) {
   const gcode = busy ? null : (answer?.gcode ?? null);
   const noPlan = failed || (!busy && answer !== null && (gcode === null || isTooLarge(gcode, settled)));
   const blocked = simulated !== null && simulated.result.issues.some((i) => i.level === 'problem');
   const changes = !busy && answer !== null && new Set(answer.plan.sides.map((s) => s.tool)).size > 1;
   const locked = changes && !change.tested;
-  const ready = gcode !== null && simulated !== null && !noPlan && !blocked && !locked;
   const { guessed, all } = settled.asked;
+  const doubtful = hasDoubts(settled);
+  const checked = gcode !== null && simulated !== null && !noPlan && !blocked && !locked;
+  const ready = checked && !guessed && !doubtful;
   return (
     <>
       <h1>{text.steps.make}</h1>
@@ -48,8 +50,12 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         {t.save}
       </button>
       <div role="status">
-        {!ready && (!locked || noPlan || blocked) && <p className={noPlan || blocked ? 'bad' : undefined}>{noPlan ? t.noPlan : blocked ? t.blocked : t.waiting}</p>}
-        {ready && guessed > 0 && <p className="warn">{fill(t.guesses, { n: String(guessed), all: String(all) })}</p>}
+        {!checked && (!locked || noPlan || blocked) && <p className={noPlan || blocked ? 'bad' : undefined}>{noPlan ? t.noPlan : blocked ? t.blocked : t.waiting}</p>}
+        {(guessed > 0 || doubtful) && (
+          <p className="bad">
+            {doubtful ? t.doubts : fill(t.guesses, { n: String(guessed), all: String(all) })} <a href="#setup">{text.steps.setup}</a>
+          </p>
+        )}
         {ready && <p>{t.first}</p>}
         {ready && settled.post && <p>{t.post}</p>}
       </div>

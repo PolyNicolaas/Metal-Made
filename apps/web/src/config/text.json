@@ -240,6 +240,7 @@
       "feed-too-fast": "This mill moves at {max} mm/min at most.",
       "cuts-into-part": "{side}: the path would cut {depth} mm into the part.",
       "past-travel": "The path goes {distance} mm past the end of the mill’s {axis} travel. Move the blank closer to the middle of the table or use a smaller one.",
+      "material-not-ready": "The app can’t plan a safe cut in {material} yet. {why}",
       "nothing-to-cut": "There is nothing to cut with these choices.",
       "deeper-than-tool": "Each pass is deeper than the {length} mm the tool can cut.",
       "material-left": "About {volume} mm³ stays around the part. Another side, or a smaller tool, may reach it.",
@@ -524,6 +525,7 @@
       "enterRow": "Now enter {n}, with its minus or plus, as the length of tool {number} on the mill.",
       "checkRow": "Check that the mill has this length in the row of tool {number}.",
       "follows": "Tool lengths you measured by hand change with this number. Look at them again, and enter them on the mill again.",
+      "looselyHeld": "A tool of {length} mm can stick out {most} mm at most, or the collet holds too little of it. Push it further in, unless yours is longer.",
       "clears": "If you change this, the length of the tool has to be measured again.",
       "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
       "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
@@ -588,6 +590,7 @@
     },
     "issues": {
       "unreadable-line": "A line can’t be read.",
+      "not-to-size": "About {value}% of the surface stays more than {detail} mm too thick. Look under Plan for the reason, cut from more sides, or use a tool with longer cutting edges.",
       "stops-itself": "The mill would stop here by itself, because its position isn’t what the program expects.",
       "unknown-code": "{detail} is not a code the simulator knows.",
       "no-units": "The program moves before it sets its units.",
@@ -640,7 +643,8 @@
     "waiting": "The simulator is still checking this job.",
     "blocked": "This job can’t be saved yet. See Simulate.",
     "noPlan": "This job can’t be saved yet. See Plan.",
-    "guesses": "{n} of {all} measurements are guesses. The file says so at the top. Don’t cut with it until yours are entered under Setup.",
+    "guesses": "{n} of {all} measurements are still guesses. You can save the gcode once all of them are yours.",
+    "doubts": "Some of your measurements can’t be right. Look for the red notes, then you can save the gcode.",
     "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button.",
     "pictures": "Take pictures",
     "change": {

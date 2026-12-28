@@ -1,8 +1,11 @@
-import { boxOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, type Box, type HeightMap, type Point, type Triangles } from '@metal-made/toolpath';
+import { inBox } from './solids';
 import { stockMesh } from './stock-mesh';
 import type { Comparison, View } from './types';
 
 const CLOSE = 0.2;
+const TOO_THICK = 0.15;
+const HALVINGS = 6;
 const FURTHEST = 3; // anything further off counts as this far
 const BUCKET = 1;
 const NEARBY = 0.25;
@@ -36,11 +39,12 @@ class Surface {
     for (let z = c[0]; z <= c[1]; z++) for (let y = b[0]; y <= b[1]; y++) for (let x = a[0]; x <= a[1]; x++) found((z * this.n[1] + y) * this.n[0] + x);
   }
 
-  /** Above zero outside the part. */
-  distance(p: Point): number {
+  /** How far a point is from the part, above zero outside it, and which way is out there. */
+  nearest(p: Point): { distance: number; out: Point } {
     let best = FURTHEST ** 2;
     let facing = 1;
     let steepest = 0;
+    let closest = -1;
     // look nearby first, because most points lie close to the surface
     for (let reach = NEARBY; ; reach *= 2) {
       const [low, high] = [-reach, reach].map((d) => p.map((v, k) => this.bucket(k, v + d))) as [Point, Point];
@@ -49,12 +53,20 @@ class Surface {
           const { d2, along } = this.toTriangle(p, i);
           if (d2 > best + TIE) continue;
           // at an edge several faces are as near, and the one that looks at the point most directly knows the side
-          if (d2 < best - TIE || Math.abs(along) > steepest) [facing, steepest] = [along < 0 ? -1 : 1, Math.abs(along)];
+          if (d2 < best - TIE || Math.abs(along) > steepest) [facing, steepest, closest] = [along < 0 ? -1 : 1, Math.abs(along), i];
           best = Math.min(best, d2);
         }
       });
-      if (best <= reach ** 2 || reach >= FURTHEST) return facing * Math.sqrt(best);
+      if (best <= reach ** 2 || reach >= FURTHEST) return { distance: facing * Math.sqrt(best), out: closest < 0 ? [0, 0, 1] : this.normal(closest) };
     }
+  }
+
+  private normal(i: number): Point {
+    const { t } = this;
+    const [u, v] = [3, 6].map((q) => [0, 1, 2].map((k) => t[i + q + k]! - t[i + k]!)) as [Point, Point];
+    const n: Point = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const length = Math.hypot(...n) || 1;
+    return [n[0] / length, n[1] / length, n[2] / length];
   }
 
   private toTriangle([px, py, pz]: Point, i: number): { d2: number; along: number } {
@@ -80,16 +92,36 @@ class Surface {
 }
 
 /** Holds what is left of the blank against the design. What lies below the part is still in the vise and is left out. */
-export function compare(part: Triangles, stock: Box, views: View[], cell: number): Comparison {
+export function compare(part: Triangles, stock: Box, views: (View & { fine?: HeightMap })[], cell: number): Comparison {
   const mesh = stockMesh(stock, views, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / cell);
   const { positions: p, indices } = mesh;
   const surface = new Surface(part);
   const bottom = boxOf(part)[2] + HELD;
+  const stands = (x: number, y: number, z: number) =>
+    inBox(stock, x, y, z) &&
+    views.every(({ pose, heights, fine = heights }) => {
+      const q = apply(pose, x, y, z);
+      return fine.at(q[0], q[1]) > q[2];
+    });
+  /** The mesh is only as good as its cells, so the edge of the cut is looked up again, straight out from the part. */
+  const measure = (at: Point): number => {
+    const { distance, out } = surface.nearest(at);
+    const standsAt = (d: number) => stands(at[0] + out[0] * (d - distance), at[1] + out[1] * (d - distance), at[2] + out[2] * (d - distance));
+    let [low, high] = [distance - cell, distance + cell];
+    if (!standsAt(low) || standsAt(high)) return distance;
+    for (let i = 0; i < HALVINGS; i++) {
+      const middle = (low + high) / 2;
+      if (standsAt(middle)) low = middle;
+      else high = middle;
+    }
+    return (low + high) / 2;
+  };
   const off = new Float32Array(p.length / 3);
-  for (let i = 0; i < off.length; i++) off[i] = p[i * 3 + 2]! < bottom ? NaN : surface.distance([p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!]);
+  for (let i = 0; i < off.length; i++) off[i] = p[i * 3 + 2]! < bottom ? NaN : measure([p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!]);
 
   let all = 0;
   let near = 0;
+  let thick = 0;
   let most = 0;
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
@@ -99,7 +131,8 @@ export function compare(part: Triangles, stock: Box, views: View[], cell: number
     const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
     all += area;
     if (Math.abs(left) < CLOSE) near += area;
+    if (left > TOO_THICK) thick += area;
     most = Math.max(most, left);
   }
-  return { mesh, off, most, share: all ? near / all : 1, close: CLOSE };
+  return { mesh, off, most, share: all ? near / all : 1, close: CLOSE, thick: all ? thick / all : 0, tooThick: TOO_THICK };
 }

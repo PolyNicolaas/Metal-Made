@@ -19,6 +19,7 @@ const input: PlanInput = {
   stock: { size: [24, 20, 18], centre: [1, -2], top: 38, jawTop: 25 },
   part: { shift: [0, 0], below: 1 },
   mill: { travel: { x: { min: -50, max: 50 }, y: { min: -50, max: 50 }, z: { min: -80, max: 5 } }, tableOffset: 20, maxFeed: 1500, spindle: { min: 2000, max: 10000 } },
+  canCutMaterial: true,
   tools: [
     {
       tool: { number: 1, diameter: 3, cuttingLength: 12, shankDiameter: 3, stickOut: 30, offset: -70, holderRadius: 11 },
@@ -47,6 +48,12 @@ describe('plan', () => {
     expect(side!.heights.at(x - 2, y)).toBeCloseTo(top - 1, 2); // tower
     expect(side!.heights.at(x + 8, y)).toBeCloseTo(top - 5, 2); // plate
     expect(side!.heights.at(x + 11.5, y)).toBeCloseTo(made.part[2], 2); // beside the part
+  });
+
+  it('makes no path in a material it can’t cut safely', () => {
+    const refused = change((i) => (i.canCutMaterial = false));
+    expect(codes(refused)).toEqual(['material-not-ready']);
+    expect([refused.usable, refused.sides]).toEqual([false, []]);
   });
 
   it('never enters the part, checked against the shape and not the planner', () => {

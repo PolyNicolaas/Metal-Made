@@ -39,3 +39,20 @@ it('measures a cut into the part as below zero', () => {
   expect(Math.min(...off.filter((v) => !Number.isNaN(v)))).toBeCloseTo(-1, 1);
   expect(most).toBeLessThan(0.15);
 });
+
+it('places a wall more precisely than its own cells, with a finer map', () => {
+  const [coarse, fine] = [1, 0.05].map((cell) => {
+    const map = new HeightMap(stock, cell);
+    for (let i = 0; i < map.h.length; i++) {
+      const [x, y] = map.middleOf(i);
+      map.h[i] = x > 4 && x < 16.2 && y > 4 && y < 16 ? 10 : 2;
+    }
+    return map;
+  }) as [HeightMap, HeightMap];
+  const { most, thick, mesh, off } = compare(part, stock, [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights: coarse, fine }], 1);
+  const onWall = [...off].filter((_, i) => mesh.positions[i * 3]! > 15 && Math.abs(mesh.positions[i * 3 + 1]! - 10) < 3 && Math.abs(mesh.positions[i * 3 + 2]! - 6) < 2);
+  expect(onWall.length).toBeGreaterThan(5);
+  for (const v of onWall) expect(v).toBeCloseTo(0.2, 1);
+  expect(most).toBeLessThan(0.3);
+  expect(thick).toBeGreaterThan(0.1);
+});

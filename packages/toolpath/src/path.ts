@@ -18,6 +18,8 @@ const STEP_ALONG = 0.4;
 const STEP_ACROSS = 0.2;
 const RUN_ON = 0.6; // share of the radius a cut continues into air
 const TOO_SHORT_TO_RAMP = 0.05;
+const LOOK_ALONG = 1;
+const DEEPER = 1.25; // share of a pass that may stand, because what is left on a flat face comes on top of the next pass
 
 export const distance = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const lengthOf = (points: XY[]) => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]!), 0);
@@ -86,6 +88,9 @@ interface Settings {
   rampAngle: number;
   /** Highest stock really left under the tool at a spot, looking up from a height. */
   highest: (at: XY, from: number) => number;
+  /** The same, but without what only touches the edge of the tool. */
+  tallest: (at: XY, from: number) => number;
+  depthPerPass: number;
   /** Told about every move, so that what is left stays up to date. */
   onMove: (from: Move, to: Move) => void;
 }
@@ -120,12 +125,38 @@ export class PathWriter {
   }
 
   cut(track: Track, cut: Cut): void {
+    // where an earlier pass couldn't come, more than one pass can still stand
+    const { depthPerPass } = this.set;
+    const pass = cut.z + depthPerPass * DEEPER;
+    const top = this.tallestAlong(track, pass);
+    if (top > pass) {
+      const probe: Probe = (x, y) => (cut.probe(x, y) === 'blocked' ? 'blocked' : 'stock');
+      const layers = Math.ceil((top - cut.z) / (depthPerPass * DEEPER));
+      for (let i = layers - 1; i > 0; i--) {
+        const z = cut.z + ((top - cut.z) * i) / layers;
+        this.cutOnce(track, { z, from: z, wall: cut.wall, probe });
+      }
+    }
+    this.cutOnce(track, cut);
+  }
+
+  private tallestAlong({ points, closed }: Track, from: number): number {
+    let found = from;
+    points.forEach((a, i) => {
+      const b = points[i + 1] ?? (closed ? points[0]! : a);
+      const parts = Math.max(1, Math.ceil(distance(a, b) / LOOK_ALONG));
+      for (let j = 0; j < parts; j++) found = this.set.tallest([a[0] + ((b[0] - a[0]) * j) / parts, a[1] + ((b[1] - a[1]) * j) / parts], found);
+    });
+    return found;
+  }
+
+  private cutOnce(track: Track, cut: Cut): void {
     const points = this.startNearby(track);
     const start = points[0]!;
     if (this.slideTo(start, cut)) return this.follow(points.slice(1), cut.z);
 
     this.lift();
-    if (cut.leadIn && this.leadIn(points, cut)) return;
+    if (cut.leadIn && this.leadIn(points, track.closed, cut)) return;
 
     // an earlier pass can leave a sliver standing here, so the depth of that pass is not enough to go by
     const from = this.set.highest(start, cut.from);
@@ -182,14 +213,19 @@ export class PathWriter {
     return true;
   }
 
-  private leadIn(points: XY[], { z, from, wall, probe, leadIn = 0 }: Cut): boolean {
+  private leadIn(points: XY[], closed: boolean, { z, from, wall, probe, leadIn = 0 }: Cut): boolean {
     const [a, b] = points as [XY, XY];
     const length = distance(a, b) || 1;
     const beside: XY = [a[0] - ((b[1] - a[1]) / length) * leadIn, a[1] + ((b[0] - a[0]) / length) * leadIn];
     if (covers(wall, beside[0], beside[1]) || probe(beside[0], beside[1]) === 'blocked') return false;
+    // straight down is only for where nothing much is left
+    const pass = z + this.set.depthPerPass * DEEPER;
+    if (this.set.tallest(beside, pass) > pass) return false;
     this.approach(beside, this.dropTo(this.set.highest(beside, from)));
     this.go('plunge', beside, z);
     this.follow(points, z);
+    // away from the wall before lifting, so the tool doesn't mark it
+    if (closed) this.go('feed', beside, z);
     return true;
   }
 

@@ -52,6 +52,8 @@ export interface PlanInput {
   post?: { width: number } | null;
   /** Travel is measured from the centre of rotation. */
   mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
+  /** False for a material that needs another way of cutting than this planner knows. */
+  canCutMaterial: boolean;
   /** In the order they are used. Each one cuts what the tools before it left. */
   tools: ToolUse[];
   /** In the order they are cut. */
@@ -72,6 +74,7 @@ export type Problem =
   | 'cuts-into-part'
   | 'past-travel'
   | 'nothing-to-cut'
+  | 'material-not-ready'
   | 'same-tool-number';
 export type Warning = 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'material-left' | 'tool-not-needed';
 export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out' | 'kept-off-walls';

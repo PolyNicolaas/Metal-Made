@@ -44,6 +44,8 @@ export interface SettledTool {
   cutting: Record<CuttingValue, number>;
   /** Cutting values past what is advised. */
   past: CuttingValue[];
+  /** The furthest it can stick out with enough of it left in the holder. Null when its length isn't known. */
+  mostStickOut: number | null;
   suggested: { number: number; measured: Record<ToolMeasurement, number>; cutting: Record<CuttingValue, number> };
 }
 
@@ -76,6 +78,8 @@ const choose = <T extends { id: string }>(list: T[], id: string | null, fallback
 const prefer = <K extends string>(chosen: Record<K, number | null>, suggested: Record<K, number>) =>
   Object.fromEntries(Object.entries(suggested).map(([k, v]) => [k, chosen[k as K] ?? v])) as Record<K, number>;
 
+/** Whether the tool sticks out so far that the collet holds too little of it. */
+export const isLooselyHeld = ({ measured, mostStickOut }: SettledTool) => mostStickOut !== null && measured.stickOut > mostStickOut;
 /** Whether the tool comes from above on this side. */
 export const looksDown = (mill: Mill, side: Pick<Side, 'angles'>) => apply(poseAt(mill, side.angles), 0, 0, 1)[2] === 1;
 export const sideFor = (mill: Mill, { id, name, angles }: Mill['sides'][number]): Side => ({ id, name, angles, pose: poseAt(mill, angles) });
@@ -93,16 +97,18 @@ function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog,
     while (taken.has(free)) free++;
     const suggestedNumber = free;
     const number = own.number ?? free++;
-    const stickOut = own.measured.stickOut ?? start.stickOut;
+    const mostStickOut = tool.overallLength ? Math.max(1, Math.floor(tool.overallLength.value - holder.grip.value)) : null;
+    const suggestedStickOut = Math.min(start.stickOut, mostStickOut ?? Infinity);
+    const stickOut = own.measured.stickOut ?? suggestedStickOut;
     const suggested = {
       number: suggestedNumber,
       cutting: suggestCutting(material, tool, mill),
-      measured: { stickOut: start.stickOut, offset: Number((holder.length.value + stickOut - mill.spindleFace.value).toFixed(3)) },
+      measured: { stickOut: suggestedStickOut, offset: Number((holder.length.value + stickOut - mill.spindleFace.value).toFixed(3)) },
     };
     // the finishing passes are never deeper than the rough ones, unless the person says so
     suggested.cutting.finishDepth = Math.min(suggested.cutting.finishDepth, own.cutting.depthPerPass ?? suggested.cutting.depthPerPass);
     const cutting = prefer(own.cutting, suggested.cutting);
-    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) }, job.finish), suggested };
+    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) }, job.finish), mostStickOut, suggested };
   });
 }
 
@@ -198,6 +204,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
     part: { shift: [0, 0], below: start.abovePart },
     post: settled.post && { width: settled.post.width },
     mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
+    canCutMaterial: !settled.material.notReady,
     tools: settled.tools.map(({ tool, holder, number, measured, cutting: { leaveWalls, leaveFlats, finishDepth, finishStep, ...cutting } }) => {
       const finish = { leaveWalls, leaveFlats, depth: finishDepth, sidewaysStep: finishStep };
       return {
