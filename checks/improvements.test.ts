@@ -36,7 +36,10 @@ describe.each([['the real mill', real], ['a mill that turns another way', tippin
 
   it('small turns make a waist round', () => {
     expect(after.settled.sides.some((s) => s.between)).toBe(true);
-    expect(leftOnWaist(after)).toBeLessThan(leftOnWaist(before) * 0.85);
+    // very fine finishing passes leave little for the small turns to do, so these are coarser
+    const tools = [{ ...emptyTool, cutting: { ...emptyTool.cutting, finishDepth: 0.5 } }];
+    const [plain, turning] = [run(mill, {}, { tools }), run(mill, { post: true, steps: true }, { tools })];
+    expect(leftOnWaist(turning)).toBeLessThan(leftOnWaist(plain) * 0.85);
     expect(after.result.comparison.share).toBeGreaterThan(0.95);
   });
   it('a post keeps the holder off the vise, holds, and is not cut away', () => {

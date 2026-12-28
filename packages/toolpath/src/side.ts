@@ -290,7 +290,9 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands, shankMeets: wider ? shankMeets : null };
   // every cell under the tool, because a sliver can be thinner than the gaps between a few spots
   const underTool: XY[] = [];
-  for (let a = -radius; a <= radius; a += cell) for (let b = -radius; b <= radius; b += cell) if (Math.hypot(a, b) <= radius) underTool.push([a, b]);
+  // and a little around it, because a cell's height is only right in its middle
+  const reach = radius + cell / 2;
+  for (let a = -reach; a <= reach; a += cell / 2) for (let b = -reach; b <= reach; b += cell / 2) if (Math.hypot(a, b) <= reach) underTool.push([a, b]);
   const highest = ([x, y]: XY, from: number) => {
     let found = from;
     for (const [a, b] of underTool)

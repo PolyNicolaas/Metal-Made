@@ -107,3 +107,11 @@ it('names the cutting values that go past the advice', () => {
   expect(past({ depthPerPass: 2, spindle: 5000, finishStep: 0.8 })).toEqual(['spindle', 'depthPerPass', 'finishStep']);
   expect(past({ finishStep: 0.8 }, false)).toEqual([]);
 });
+it('suggests a careful depth where the material has one, and warns only past the deepest advised', () => {
+  const careful = { ...material, cutting: { ...material.cutting, carefulDepth: v(0.6), finishDepth: v(0.2) } } as unknown as Material;
+  expect(suggestCutting(careful, tool(3), mill)).toMatchObject({ depthPerPass: 0.6, finishDepth: 0.2 });
+  expect(suggestCutting(material, tool(3), mill)).toMatchObject({ depthPerPass: 1, finishDepth: 0.5 });
+  const catalog = { materials: [careful], tools: [tool(3)], holders: [{ id: 'h', length: v(20), nutRadius: v(5) }] } as unknown as Catalog;
+  const past = (depthPerPass: number) => settle({ ...emptyJob, tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, depthPerPass } }] }, new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 1]), mill, catalog).tools[0]!.past;
+  expect([past(0.9), past(1.1)]).toEqual([[], ['depthPerPass']]);
+});

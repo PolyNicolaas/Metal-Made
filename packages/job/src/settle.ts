@@ -20,15 +20,17 @@ export function suggestCutting({ cutting: c }: Material, tool: Tool, mill: Mill)
     spindle,
     feed,
     plunge: roundTo(feed * start.plungeShare, start.roundFeedTo),
-    depthPerPass: roundTo(c.depthPerPass.value * scale, start.roundDepthTo),
+    depthPerPass: roundTo((c.carefulDepth ?? c.depthPerPass).value * scale, start.roundDepthTo),
     sidewaysStep: c.sidewaysStep.value,
     rampAngle: c.rampAngle.value,
     leaveWalls: scale < start.finish.smallToolShare ? start.finish.leaveWallsSmallTool : start.finish.leaveWalls,
     leaveFlats: start.finish.leaveFlats,
-    finishDepth: start.finish.depth,
+    finishDepth: c.finishDepth?.value ?? start.finish.depth,
     finishStep: c.sidewaysStep.value,
   };
 }
+/** The deepest advised pass, which can be more than what the app suggests. */
+const deepestAdvised = ({ cutting: c }: Material, tool: Tool) => roundTo((c.depthPerPass.value * tool.diameter.value) / c.referenceDiameter.value, start.roundDepthTo);
 
 /** Changed values that ask more of the tool, or leave a rougher part, than what is advised. A slower spindle makes each tooth bite deeper. */
 const pastAdvice = (chosen: Record<CuttingValue, number>, advised: Record<CuttingValue, number>, finish: boolean) =>
@@ -97,7 +99,7 @@ function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog,
     // the finishing passes are never deeper than the rough ones, unless the person says so
     suggested.cutting.finishDepth = Math.min(suggested.cutting.finishDepth, own.cutting.depthPerPass ?? suggested.cutting.depthPerPass);
     const cutting = prefer(own.cutting, suggested.cutting);
-    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, suggested.cutting, job.finish), suggested };
+    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) }, job.finish), suggested };
   });
 }
 
@@ -231,7 +233,7 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
       shankDiameter: tool.shankDiameter.value,
       ...measured,
       holder: { radius: holder.nutRadius.value, length: holder.length.value },
-      advised: { depthPerPass: suggested.cutting.depthPerPass, feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / suggested.cutting.spindle },
+      advised: { depthPerPass: deepestAdvised(material, tool), feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / suggested.cutting.spindle },
     })),
     table,
     stock,
