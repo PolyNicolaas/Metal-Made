@@ -3,7 +3,7 @@ import type { Catalog, Holder, Material, Mill, Tool } from '@metal-made/catalog'
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
-import { measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
+import { cuttingValues, finishingValues, measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
 import { canGoAround, levelSides, lookOf, turnsBetween } from './turns';
 
@@ -23,8 +23,16 @@ export function suggestCutting({ cutting: c }: Material, tool: Tool, mill: Mill)
     depthPerPass: roundTo(c.depthPerPass.value * scale, start.roundDepthTo),
     sidewaysStep: c.sidewaysStep.value,
     rampAngle: c.rampAngle.value,
+    leaveWalls: scale < start.finish.smallToolShare ? start.finish.leaveWallsSmallTool : start.finish.leaveWalls,
+    leaveFlats: start.finish.leaveFlats,
+    finishDepth: start.finish.depth,
+    finishStep: c.sidewaysStep.value,
   };
 }
+
+/** Changed values that ask more of the tool, or leave a rougher part, than what is advised. A slower spindle makes each tooth bite deeper. */
+const pastAdvice = (chosen: Record<CuttingValue, number>, advised: Record<CuttingValue, number>, finish: boolean) =>
+  cuttingValues.filter((k) => (finish || !finishingValues.includes(k)) && (k === 'spindle' ? chosen[k] < advised[k] : chosen[k] > advised[k]));
 
 export interface SettledTool {
   tool: Tool;
@@ -32,6 +40,8 @@ export interface SettledTool {
   number: number;
   measured: Record<ToolMeasurement, number>;
   cutting: Record<CuttingValue, number>;
+  /** Cutting values past what is advised. */
+  past: CuttingValue[];
   suggested: { number: number; measured: Record<ToolMeasurement, number>; cutting: Record<CuttingValue, number> };
 }
 
@@ -51,7 +61,7 @@ export interface SettledJob {
   sides: Side[];
   finish: boolean;
   /** The post under the part, when it is on. */
-  post: { width: number; suggested: number; widest: number } | null;
+  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number } | null;
   /** The small turns, when they are on and the mill can make them. */
   steps: { angle: number; suggested: number; least: number } | null;
   canStep: boolean;
@@ -84,7 +94,10 @@ function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog,
       cutting: suggestCutting(material, tool, mill),
       measured: { stickOut: start.stickOut, offset: Number((holder.length.value + stickOut - mill.spindleFace.value).toFixed(3)) },
     };
-    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting: prefer(own.cutting, suggested.cutting), suggested };
+    // the finishing passes are never deeper than the rough ones, unless the person says so
+    suggested.cutting.finishDepth = Math.min(suggested.cutting.finishDepth, own.cutting.depthPerPass ?? suggested.cutting.depthPerPass);
+    const cutting = prefer(own.cutting, suggested.cutting);
+    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, suggested.cutting, job.finish), suggested };
   });
 }
 
@@ -109,7 +122,9 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   const tools = settleTools(job, material, mill, catalog, preferred.tool);
   const lying = move(triangles, job.turned);
   const b = boxOf(lying);
-  const clear = job.improve.post ? Math.max(start.belowPart, ...tools.map(({ tool, holder }) => postHeight({ diameter: tool.diameter.value, holderRadius: holder.nutRadius.value }))) : start.belowPart;
+  const suggestedHeight = roundUpTo(Math.max(start.leastPostHeight, ...tools.map(({ tool, holder }) => postHeight({ diameter: tool.diameter.value, holderRadius: holder.nutRadius.value }))), start.roundStockTo);
+  const height = Math.max(start.leastPostHeight, job.improve.postHeight ?? suggestedHeight);
+  const clear = job.improve.post ? height : start.belowPart;
   const stock = (size: number) => roundUpTo(size + 2 * start.besidePart, start.roundStockTo);
   const stockZ = roundUpTo(b[5] - b[2] + start.abovePart + clear + start.held, start.roundStockTo);
   const stockTop = start.underside + (m.stockZ ?? stockZ);
@@ -146,7 +161,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     const { width: widest } = remembered(triangles, `post ${job.turned}`, () => widestPost(lying));
     const thin = postWidth(clear, b[5] - b[2], { force: pushOf(material, tools), stiffness: material.stiffness.value });
     const suggestedWidth = Math.min(roundUpTo(thin, start.roundStockTo), Math.floor(widest * 10) / 10);
-    post = { width: Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest };
+    post = { width: Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight };
   }
   const guesses = asks.filter((k) => m[k] === null);
   return {
@@ -169,7 +184,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
 }
 
 export function planInput(job: Job, settled: SettledJob, triangles: Triangles): PlanInput {
-  const { mill, material, measured: m } = settled;
+  const { mill, measured: m } = settled;
   const from = ({ min, max }: { min: number; max: number }, centre: number) => ({ min: min - centre, max: max - centre });
   return {
     triangles: move(triangles, job.turned),
@@ -177,9 +192,8 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
     part: { shift: [0, 0], below: start.abovePart },
     post: settled.post && { width: settled.post.width },
     mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
-    tools: settled.tools.map(({ tool, holder, number, measured, cutting }) => {
-      const small = tool.diameter.value / material.cutting.referenceDiameter.value < start.finish.smallToolShare;
-      const finish = { leave: small ? start.finish.leaveSmallTool : start.finish.leave, depth: Math.min(start.finish.depth, cutting.depthPerPass) };
+    tools: settled.tools.map(({ tool, holder, number, measured, cutting: { leaveWalls, leaveFlats, finishDepth, finishStep, ...cutting } }) => {
+      const finish = { leaveWalls, leaveFlats, depth: finishDepth, sidewaysStep: finishStep };
       return {
         tool: { number, diameter: tool.diameter.value, cuttingLength: tool.cuttingLength.value, shankDiameter: tool.shankDiameter.value, ...measured, holderRadius: holder.nutRadius.value },
         cutting: { ...cutting, finish: settled.finish ? finish : null },
@@ -217,7 +231,7 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
       shankDiameter: tool.shankDiameter.value,
       ...measured,
       holder: { radius: holder.nutRadius.value, length: holder.length.value },
-      advised: { depthPerPass: suggested.cutting.depthPerPass, feed: suggested.cutting.feed },
+      advised: { depthPerPass: suggested.cutting.depthPerPass, feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / suggested.cutting.spindle },
     })),
     table,
     stock,

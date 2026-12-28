@@ -55,6 +55,8 @@ Under Plan, each of these can be turned on or off. None changes the design.
 
 A tool only cuts along part of its length. Deeper than that, the planner keeps the smooth shank `shankGap` off the walls (`packages/toolpath/src/rules.json`), and the simulator checks by itself whether it rubs.
 
+Under each tool, Plan has settings for how much each rough and finishing pass cuts, and for the speeds. The post has a width and a height, and the small steps an angle. Each starts at a suggestion for the tool and material. Plan warns about values past the advice, and the simulator checks the gcode that follows from them: how much the tool removes, how far it moves per turn, and how fast it goes down.
+
 Simulate can run the job again without the post and steps, and shows both results side by side.
 
 ## Camera check

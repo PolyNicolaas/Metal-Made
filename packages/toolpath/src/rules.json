@@ -7,7 +7,6 @@
   "holderGap": 1,
   "shankGap": 0.1,
   "travelMargin": 0.05,
-  "flatAllowance": 0.15,
   "leadInExtra": 0.3,
   "minSidewaysStep": 0.05,
   "maxGouge": 0.06,

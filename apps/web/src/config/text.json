@@ -156,6 +156,7 @@
   },
   "licences": "Licences of the software inside",
   "fields": {
+    "reset": "Use the suggestion",
     "choose": {
       "open": "Suggested: {value}.",
       "done": "Your value. Suggested: {value}."
@@ -181,7 +182,25 @@
     "lieNote": "Z is up. The vise holds the bottom of the blank.",
     "sides": "Cut from",
     "sidesNote": "From a side, the tool reaches walls and pockets it can’t reach from above.",
-    "cutting": "Cutting values",
+    "groups": {
+      "rough": "How much each rough pass cuts",
+      "finish": "How much each finishing pass cuts",
+      "speeds": "Speeds"
+    },
+    "resetAll": "Use all suggested values",
+    "pastAdvice": "Past what is advised for this tool and material: {values}. See below.",
+    "cautions": {
+      "spindle": "Slower than advised. Each tooth bites deeper, and the tool could break.",
+      "feed": "Faster than advised. The tool could break.",
+      "plunge": "Faster than advised. The tool could break.",
+      "depthPerPass": "Deeper than advised. The tool could break or push the part away.",
+      "sidewaysStep": "Wider than advised. The tool works harder, and could break.",
+      "rampAngle": "Steeper than advised. The tool could break.",
+      "leaveWalls": "More than advised. The finishing pass has more to cut, which makes the walls less exact.",
+      "leaveFlats": "More than advised. The finishing pass has more to cut, which makes flat faces less exact.",
+      "finishDepth": "Deeper than advised. It leaves larger steps on sloped and round walls.",
+      "finishStep": "Wider than advised. It leaves more marks on flat faces."
+    },
     "finish": "Finish pass on walls and flat faces",
     "values": {
       "spindle": "Spindle",
@@ -189,7 +208,11 @@
       "plunge": "Feed going down",
       "depthPerPass": "Depth per pass",
       "sidewaysStep": "Sideways step",
-      "rampAngle": "Ramp angle"
+      "rampAngle": "Ramp angle",
+      "leaveWalls": "Left on walls for finishing",
+      "leaveFlats": "Left on flat faces for finishing",
+      "finishDepth": "Depth per finishing pass",
+      "finishStep": "Sideways step on flat faces"
     },
     "result": "Toolpath",
     "busy": "Working out the toolpath…",
@@ -220,7 +243,7 @@
       "limited-by-stick-out": "{side}: the cut stops {depth} mm down, before the holder touches the blank.",
       "same-tool-number": "Another tool has this number too. Give each its own under Setup.",
       "tool-not-needed": "This tool has nothing left to cut. You can remove it.",
-      "post-too-short": "The post needs {height} mm more room under the part. Use a taller blank, or lower the vise’s jaws.",
+      "post-too-short": "The post needs {height} mm more room under the part. Use a taller post or blank, or lower the vise’s jaws.",
       "post-no-room": "There is no room for a post under this part.",
       "post-not-shaped": "The post is only cut out from the sides. Choose a side to cut from, or turn on small steps."
     },
@@ -248,7 +271,12 @@
       "suggested": "Suggested for this part.",
       "postWidth": "Width of the post",
       "postNote": "At most {widest} mm fits under this part.",
+      "postWarning": "Thinner than advised. The part could move while it is cut.",
+      "postHeight": "Height of the post",
+      "postHeightNote": "The blank gets as much taller.",
+      "postHeightWarning": "Lower than advised. The tool holder comes too close to the vise.",
       "stepAngle": "Turn per step",
+      "stepWarning": "Larger than advised. Round shapes get flat spots.",
       "busy": "Looking at the part…",
       "useAll": "Use all suggestions",
       "nothing": "The sides, tool and way it lies suit this part.",
@@ -386,6 +414,8 @@
       "rapid-through-stock": "The tool moves at full speed through the blank.",
       "cuts-into-part": "The program cuts {value} mm into the finished part.",
       "overloaded": "The tool removes material {value} times as fast as advised for this material. It could break.",
+      "bites-too-much": "The tool moves {value} times as far per turn as advised for this material. It could break.",
+      "plunges-too-fast": "The tool goes down into the blank {value} times as fast as advised. It could break.",
       "unfinished": "Up to {value} mm of material is left on the part.",
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
       "change-too-low": "The tool is changed too close to the blank, vise or table.",

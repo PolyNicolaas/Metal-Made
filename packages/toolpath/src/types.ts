@@ -29,7 +29,14 @@ export interface ToolUse {
     sidewaysStep: number;
     rampAngle: number;
     /** Null leaves the part as the rough passes made it. */
-    finish: { leave: number; depth: number } | null;
+    finish: {
+      /** What the rough passes leave for it, on walls and on flat faces. */
+      leaveWalls: number;
+      leaveFlats: number;
+      depth: number;
+      /** Share of the tool's diameter, on flat faces. */
+      sidewaysStep: number;
+    } | null;
   };
 }
 

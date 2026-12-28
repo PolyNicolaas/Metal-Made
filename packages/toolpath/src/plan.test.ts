@@ -22,7 +22,7 @@ const input: PlanInput = {
   tools: [
     {
       tool: { number: 1, diameter: 3, cuttingLength: 12, shankDiameter: 3, stickOut: 30, offset: -70, holderRadius: 11 },
-      cutting: { spindle: 9000, feed: 600, plunge: 200, depthPerPass: 1.5, sidewaysStep: 0.4, rampAngle: 8, finish: { leave: 0.2, depth: 0.5 } },
+      cutting: { spindle: 9000, feed: 600, plunge: 200, depthPerPass: 1.5, sidewaysStep: 0.4, rampAngle: 8, finish: { leaveWalls: 0.2, leaveFlats: 0.15, depth: 0.5, sidewaysStep: 0.4 } },
     },
   ],
   sides: [above],
@@ -128,6 +128,20 @@ describe('a second tool', () => {
     const wide = slot((i) => Object.assign(i.tools[1]!.tool, { cuttingLength: 3, shankDiameter: 3 }));
     expect(middle(wide)).toBeGreaterThan(wide.part[5] - 3.01);
     expect(middle(wide)).toBeLessThan(wide.part[5] - 1);
+  });
+
+  it('follows the settings of the finishing passes', () => {
+    const count = (p: ReturnType<typeof plan>, wanted: string) => {
+      let stage = '';
+      return p.sides[0]!.path.filter((m) => (m.kind === 'stage' ? ((stage = m.stage), false) : m.kind === 'feed' && stage === wanted)).length;
+    };
+    const normal = change(() => {});
+    const with_ = (edit: Partial<NonNullable<(typeof input)['tools'][number]['cutting']['finish']>>) => change((i) => Object.assign(i.tools[0]!.cutting.finish!, edit));
+    expect(count(with_({ sidewaysStep: 0.15 }), 'flats')).toBeGreaterThan(count(normal, 'flats'));
+    // on a slope, shallower passes leave smaller steps
+    const slope = new Float32Array(block([0, 0, 0], [20, 16, 10])).map((v, i, all) => (i % 3 === 0 && all[i + 2]! > 5 ? 5 + v / 2 : v));
+    const lengthAt = (depth: number) => count(change((i) => ((i.triangles = slope), (i.tools[0]!.cutting.finish!.depth = depth))), 'walls');
+    expect(lengthAt(0.25)).toBeGreaterThan(lengthAt(1) * 1.5);
   });
 
   it('keeps a shank as wide as the cutter from rubbing on a tall wall', () => {

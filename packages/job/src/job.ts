@@ -33,6 +33,12 @@ const cutting = z.strictObject({
   depthPerPass: above.nullable(),
   sidewaysStep: above.max(1).nullable(),
   rampAngle: above.max(45).nullable(),
+  // added later, so jobs kept before then still open
+  /** What the rough passes leave for the finishing pass. */
+  leaveWalls: above.nullable().default(null),
+  leaveFlats: above.nullable().default(null),
+  finishDepth: above.nullable().default(null),
+  finishStep: above.max(1).nullable().default(null),
 });
 
 /** One tool of the job. Null follows the app's suggestion. */
@@ -58,10 +64,11 @@ const improve = z.strictObject({
   /** Warn about details that the tools can't make. */
   details: z.boolean(),
   postWidth: above.nullable(),
+  postHeight: above.nullable().default(null),
   stepAngle: above.max(90).nullable(),
 });
 export type Improvement = 'post' | 'steps' | 'advice' | 'details';
-const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, stepAngle: null };
+const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null };
 
 /** The person's choices for one job. It holds only what they chose, never what the app worked out. */
 export const jobSchema = z.strictObject({
@@ -87,6 +94,8 @@ const nothing = <K extends string>(keys: readonly K[]) => Object.fromEntries(key
 export const measurements = Object.keys(measured.shape) as Measurement[];
 export const toolMeasurements = Object.keys(jobTool.shape.measured.shape) as ToolMeasurement[];
 export const cuttingValues = Object.keys(cutting.shape) as CuttingValue[];
+/** Those that only matter with a finishing pass. */
+export const finishingValues: CuttingValue[] = ['leaveWalls', 'leaveFlats', 'finishDepth', 'finishStep'];
 
 export const emptyTool: JobTool = { toolId: null, holderId: null, number: null, measured: nothing(toolMeasurements), cutting: nothing(cuttingValues) };
 
