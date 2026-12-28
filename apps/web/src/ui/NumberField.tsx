@@ -1,8 +1,9 @@
-import type { Unit } from '@metal-made/catalog';
+import type { Source, Unit } from '@metal-made/catalog';
 import { useId, useState, type ReactNode } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber, unitLabel } from './format';
 import { readNumber } from './read-number';
+import { TroubleButton, TroublePanel, type Setting } from './Trouble';
 
 const DECIMALS = 3;
 
@@ -24,12 +25,15 @@ interface Props {
   warning?: string | false | undefined;
   /** Measured on the machine rather than chosen, so a suggestion is only a guess. */
   measure?: boolean;
+  /** Adds a button with what can go wrong and how this setting can help. */
+  trouble?: { setting: Setting; source?: Source | null };
   onChange: (value: number | null) => void;
 }
 
-export function NumberField({ label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, onChange }: Props) {
+export function NumberField({ label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, trouble, onChange }: Props) {
   const id = useId();
   const shown = value === null ? '' : String(Number((value * scale).toFixed(decimals)));
+  const [helping, setHelping] = useState(false);
   const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
   const guess = suggested === null ? '' : showNumber(suggested * scale, decimals);
   const read = (raw: string) => {
@@ -41,7 +45,10 @@ export function NumberField({ label, value, suggested, unit, decimals = DECIMALS
   const state = wrong ? text.fields.wrong : suggested === null ? '' : value === null ? words.open : words.done;
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <span className="name">
+        <label htmlFor={id}>{label}</label>
+        {trouble && <TroubleButton label={label} open={helping} controls={`${id}-trouble`} onToggle={() => setHelping(!helping)} />}
+      </span>
       <span className="entry">
         <input
           id={id}
@@ -82,6 +89,7 @@ export function NumberField({ label, value, suggested, unit, decimals = DECIMALS
         )}
         {warning && <strong className="warn">{warning}</strong>}
       </small>
+      {trouble && <TroublePanel id={`${id}-trouble`} open={helping} {...trouble} />}
     </div>
   );
 }

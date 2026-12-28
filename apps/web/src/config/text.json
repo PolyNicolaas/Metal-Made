@@ -198,7 +198,7 @@
     "resetAll": "Use all suggested values",
     "pastAdvice": "Past what is advised for this tool and material: {values}. See below.",
     "cautions": {
-      "spindle": "Slower than advised. Each tooth bites deeper, and the tool could break.",
+      "spindle": "Faster than advised. The tool and the material get hotter, and plastic or wax can melt.",
       "feed": "Faster than advised. The tool could break.",
       "plunge": "Faster than advised. The tool could break.",
       "depthPerPass": "Deeper than advised. The tool could break or push the part away.",
@@ -304,7 +304,285 @@
         "other": "{n} spots are"
       }
     },
-    "madeForOther": "This tool is made for: {materials}. In other materials, such as {material}, it may cut badly or break. Pick another tool, or check with its maker."
+    "madeForOther": "This tool is made for: {materials}. In other materials, such as {material}, it may cut badly or break. Pick another tool, or check with its maker.",
+    "rubs": "Much slower than advised for this spindle speed. The teeth rub instead of cut, which makes heat.",
+    "speedsNow": "{spindle} rpm, {feed} mm/min in {material}",
+    "notes": {
+      "feed": "Follows the spindle speed, so that each tooth cuts the same chip.",
+      "plunge": "Follows the feed."
+    },
+    "suggestedFrom": {
+      "published": "From a published value.",
+      "measured": "From a measured value.",
+      "guess": "An estimate."
+    },
+    "trouble": {
+      "title": "What do you notice?",
+      "open": "Troubleshoot: {setting}",
+      "change": {
+        "up": "Raise it.",
+        "down": "Lower it.",
+        "on": "Turn it on.",
+        "off": "Turn it off."
+      },
+      "after": "Stop the mill before you change anything. Change one setting at a time, then simulate and save the gcode again.",
+      "source": "The suggestion:",
+      "ownChoice": "Guess: chosen for this app, not tried on a mill",
+      "settings": {
+        "spindle": [
+          {
+            "see": "The material melts, smears or sticks to the tool",
+            "change": "down",
+            "how": "Go down about 10% at a time. The feed follows, so each tooth still cuts a full chip."
+          },
+          {
+            "see": "The tool squeals or hums, and leaves ripples",
+            "change": "down",
+            "how": "Go down about 10% at a time. A tool that sticks out less, or a shallower pass, often helps more."
+          },
+          {
+            "see": "The walls look rough, and you had set a slower spindle",
+            "change": "up",
+            "how": "Go back to the suggestion."
+          }
+        ],
+        "feed": [
+          {
+            "see": "The tool breaks or its edge chips",
+            "change": "down",
+            "how": "Go down about 20%, and take shallower passes too."
+          },
+          {
+            "see": "The spindle slows down or sounds strained",
+            "change": "down",
+            "how": "Stop first. Go down about 20%, or take shallower passes."
+          },
+          {
+            "see": "The walls show evenly spaced ridges",
+            "change": "down",
+            "how": "Go down about 20% at a time."
+          },
+          {
+            "see": "You get dust or melted crumbs instead of chips",
+            "change": "up",
+            "how": "Go back up to the suggestion, but not past it. A feed that is too slow rubs and makes heat."
+          }
+        ],
+        "plunge": [
+          {
+            "see": "The tool breaks, or the spindle strains, on the way down",
+            "change": "down",
+            "how": "Go down by half."
+          },
+          {
+            "see": "The part is pushed down in the vise",
+            "change": "down",
+            "how": "Go down by half, and check how the vise holds the blank."
+          },
+          {
+            "see": "The material melts where the tool goes in",
+            "change": "up",
+            "how": "Go back up to the suggestion, but not past it."
+          }
+        ],
+        "depthPerPass": [
+          {
+            "see": "The tool breaks, or the spindle slows down",
+            "change": "down",
+            "how": "Halve it. This setting takes the most load off the tool."
+          },
+          {
+            "see": "The tool squeals or the part shakes",
+            "change": "down",
+            "how": "Go down about 30% at a time."
+          },
+          {
+            "see": "The part moves in the vise",
+            "change": "down",
+            "how": "Stop, clamp and measure again. Then halve it."
+          },
+          {
+            "see": "Chips pack around the tool in deep slots",
+            "change": "down",
+            "how": "Go down about 30%, and clear the chips more often."
+          }
+        ],
+        "sidewaysStep": [
+          {
+            "see": "The spindle strains while it clears a wide area",
+            "change": "down",
+            "how": "Go down about 10 points at a time."
+          },
+          {
+            "see": "The tool squeals in pockets but not along walls",
+            "change": "down",
+            "how": "Go down about 10 points at a time."
+          }
+        ],
+        "rampAngle": [
+          {
+            "see": "The tool squeals or strains as it enters the material",
+            "change": "down",
+            "how": "Halve it."
+          },
+          {
+            "see": "The tip of the tool chips early on",
+            "change": "down",
+            "how": "Halve it, and check that the tool is made for this material."
+          },
+          {
+            "see": "The material melts while the tool works its way in",
+            "change": "up",
+            "how": "Go back up to the suggestion, but not past it."
+          }
+        ],
+        "leaveWalls": [
+          {
+            "see": "Marks of the rough passes still show on finished walls",
+            "change": "up",
+            "how": "Go up 0.05 mm at a time."
+          },
+          {
+            "see": "The finishing pass rubs and smears the walls",
+            "change": "up",
+            "how": "Go up 0.05 mm at a time, so the teeth have something to cut."
+          },
+          {
+            "see": "The finishing pass squeals, or walls come out too thick",
+            "change": "down",
+            "how": "Go down 0.05 mm at a time. The tool then bends away less."
+          }
+        ],
+        "leaveFlats": [
+          {
+            "see": "Marks of the rough passes still show on flat faces",
+            "change": "up",
+            "how": "Go up 0.05 mm at a time."
+          },
+          {
+            "see": "The finishing pass strains on flat faces",
+            "change": "down",
+            "how": "Go down 0.05 mm at a time."
+          }
+        ],
+        "finishDepth": [
+          {
+            "see": "Sloped or round walls show small steps",
+            "change": "down",
+            "how": "Halve it. The steps get half as high."
+          },
+          {
+            "see": "Walls lean, or are thicker at the bottom",
+            "change": "down",
+            "how": "Halve it, and let the tool stick out less."
+          },
+          {
+            "see": "The gcode file is too large for the mill",
+            "change": "up",
+            "how": "Go up a little at a time, and check the match with the design under Simulate."
+          }
+        ],
+        "finishStep": [
+          {
+            "see": "Flat faces show lines or ridges",
+            "change": "down",
+            "how": "Go down about 10 points at a time."
+          },
+          {
+            "see": "The finishing pass strains on flat faces",
+            "change": "down",
+            "how": "Go down about 10 points at a time."
+          }
+        ],
+        "finish": [
+          {
+            "see": "Walls are rough or a little too thick",
+            "change": "on",
+            "how": "The finishing pass takes off what the rough passes leave."
+          },
+          {
+            "see": "Walls still show rough marks with it on",
+            "change": "on",
+            "how": "Keep it on, and see “Left on walls for finishing” under the tool."
+          }
+        ],
+        "post": [
+          {
+            "see": "The tool holder comes close to the vise",
+            "change": "on",
+            "how": "The part then stands higher above the jaws."
+          },
+          {
+            "see": "The bottom of the part can’t be cut because the vise holds it",
+            "change": "on",
+            "how": "The vise then holds the post instead of the part."
+          },
+          {
+            "see": "The part shakes on its post",
+            "change": "off",
+            "how": "Do this only if the part can be held without a post. Otherwise make the post wider or lower."
+          }
+        ],
+        "postWidth": [
+          {
+            "see": "The part shakes, or its top shows ripples",
+            "change": "up",
+            "how": "Go up 1 or 2 mm at a time."
+          },
+          {
+            "see": "The post bends or breaks",
+            "change": "up",
+            "how": "Go back to the suggestion or wider, and take shallower passes."
+          },
+          {
+            "see": "The post leaves too large a mark, or is hard to saw",
+            "change": "down",
+            "how": "Go down to the suggestion, but not below it."
+          }
+        ],
+        "postHeight": [
+          {
+            "see": "The tool holder comes close to the vise",
+            "change": "up",
+            "how": "Go up 2 mm at a time. The blank must be as much taller."
+          },
+          {
+            "see": "The tool can’t reach the bottom edge of the part",
+            "change": "up",
+            "how": "Go up 2 mm at a time. The blank must be as much taller."
+          },
+          {
+            "see": "The part shakes on its post",
+            "change": "down",
+            "how": "Go down to the suggestion, but not below it. A wider post helps more."
+          }
+        ],
+        "steps": [
+          {
+            "see": "Round shapes have material left between the sides",
+            "change": "on",
+            "how": "The mill then also cuts from the angles in between."
+          },
+          {
+            "see": "The gcode file is too large for the mill",
+            "change": "off",
+            "how": "Do this only if the part has no round sides. Otherwise turn further per step."
+          }
+        ],
+        "stepAngle": [
+          {
+            "see": "Round shapes show flat spots or lengthwise ridges",
+            "change": "down",
+            "how": "Go down about 5° at a time."
+          },
+          {
+            "see": "The gcode file is too large for the mill",
+            "change": "up",
+            "how": "Go up about 5° at a time, and check the match with the design under Simulate."
+          }
+        ]
+      }
+    }
   },
   "setup": {
     "intro": "One small thing at a time, with a picture of what to measure. You need calipers, a ruler, the blank, the vise and the tools of this job.",

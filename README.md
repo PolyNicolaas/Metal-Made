@@ -57,6 +57,10 @@ Under Plan, each of these can be turned on or off. None changes the design.
 
 A tool only cuts along part of its length. Deeper than that, the planner keeps the smooth shank `shankGap` off the walls (`packages/toolpath/src/rules.json`), and the simulator checks by itself whether it rubs. Plan warns when that leaves the walls too thick, and the simulator measures the walls on a finer grid than the rest and warns when too much of the surface isn't to size.
 
+The spindle speed and the chip each tooth cuts come from the material's file, scaled to the tool and kept within the mill's limits. The suggested feed follows the spindle speed that is chosen, so a slower spindle doesn't make the teeth bite deeper. Plan says of each suggestion whether it comes from a published value or is an estimate, and warns when the spindle turns faster than suits the material or the feed is so slow that the teeth rub.
+
+The wrench beside a setting lists what a person might notice during a cut and which way to change that setting. The words are in `plan.trouble` in `apps/web/src/config/text.json`.
+
 Under each tool, Plan has settings for how much each rough and finishing pass cuts, and for the speeds. The post has a width and a height, and the small steps an angle. Each starts at a suggestion for the tool and material. A material's file can hold a careful depth and a finishing depth, which are then suggested instead of the deepest advised pass. Plan warns about values past the advice, and the simulator checks the gcode that follows from them: how much the tool removes, how far it moves per turn, and how fast it goes down.
 
 Simulate can run the job again without the post and steps, and shows both results side by side.

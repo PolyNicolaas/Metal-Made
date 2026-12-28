@@ -3,6 +3,11 @@
   "id": "delrin",
   "name": "Delrin or similar plastic",
   "sources": {
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s V2-10 speeds and feeds: hard plastic, with a 1/8 inch single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    },
     "cautious": {
       "basis": "guess",
       "title": "Cautious starting value, not published"
@@ -43,14 +48,14 @@
       "from": "cautious"
     },
     "spindle": {
-      "value": 10000,
+      "value": 8500,
       "unit": "rpm",
-      "from": "cautious"
+      "from": "penta"
     },
     "chipPerTooth": {
-      "value": 0.05,
+      "value": 0.0254,
       "unit": "mm/tooth",
-      "from": "cautious"
+      "from": "penta"
     },
     "depthPerPass": {
       "value": 0.8,

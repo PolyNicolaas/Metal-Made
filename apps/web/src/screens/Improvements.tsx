@@ -7,8 +7,12 @@ import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import { fill, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
+import type { Setting } from '../ui/Trouble';
+import { TroubleToggle } from '../ui/TroubleToggle';
 
 const t = text.plan.improve;
+/** Those that change the cut, and so can help when something goes wrong. */
+const TROUBLE: Partial<Record<Improvement, Setting>> = { post: 'post', steps: 'steps' };
 const plural = new Intl.PluralRules('en');
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 const mm3 = (volume: number) => showNumber(volume, 0);
@@ -28,10 +32,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
   const set = (edit: Partial<Job['improve']>) => change((j) => ({ ...j, improve: { ...j.improve, ...edit } }));
   const toggle = (id: Improvement, children?: ReactNode, able = true) => (
     <div className="improve">
-      <label className="check">
-        <input type="checkbox" checked={on[id] && able} disabled={!able} onChange={(e) => set({ [id]: e.target.checked })} />
-        {t.names[id]}
-      </label>
+      <TroubleToggle setting={TROUBLE[id]} label={t.names[id]} checked={on[id] && able} disabled={!able} onChange={(checked) => set({ [id]: checked })} />
       {children}
     </div>
   );
@@ -64,8 +65,8 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
             {t.notes.post}
             {suggested(!on.post && advice?.post === true)}
           </small>
-          {post && <NumberField label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} onChange={(postWidth) => set({ postWidth })} />}
-          {post && <NumberField label={t.postHeight} value={on.postHeight} suggested={post.suggestedHeight} unit="mm" min={post.leastHeight} note={t.postHeightNote} warning={post.height < post.suggestedHeight && t.postHeightWarning} onChange={(postHeight) => set({ postHeight })} />}
+          {post && <NumberField label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} trouble={{ setting: 'postWidth' }} onChange={(postWidth) => set({ postWidth })} />}
+          {post && <NumberField label={t.postHeight} value={on.postHeight} suggested={post.suggestedHeight} unit="mm" min={post.leastHeight} note={t.postHeightNote} warning={post.height < post.suggestedHeight && t.postHeightWarning} trouble={{ setting: 'postHeight' }} onChange={(postHeight) => set({ postHeight })} />}
         </>,
       )}
       {toggle(
@@ -75,7 +76,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
             {canStep ? t.notes.steps : t.notes.noSteps}
             {suggested(!on.steps && canStep && advice?.step != null)}
           </small>
-          {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} warning={steps.angle > steps.suggested && t.stepWarning} onChange={(stepAngle) => set({ stepAngle })} />}
+          {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} warning={steps.angle > steps.suggested && t.stepWarning} trouble={{ setting: 'stepAngle' }} onChange={(stepAngle) => set({ stepAngle })} />}
         </>,
         canStep,
       )}
