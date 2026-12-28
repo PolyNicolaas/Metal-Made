@@ -11,6 +11,7 @@ import app from './config/app.json';
 import preferred from './config/job.json';
 import text from './config/text.json';
 import { useAdvice } from './job/use-advice';
+import { useCuts } from './job/use-cuts';
 import { useComparison } from './job/use-comparison';
 import { useJob } from './job/use-job';
 import { useGuided } from './job/use-guided';
@@ -20,6 +21,7 @@ import { usePlan } from './job/use-plan';
 import { usePlayback } from './job/use-playback';
 import { usePart } from './part/use-part';
 import { CameraScreen } from './screens/CameraScreen';
+import { Materials } from './screens/Materials';
 import { MakeScreen } from './screens/MakeScreen';
 import { PartScreen } from './screens/PartScreen';
 import { PicturesScreen } from './screens/PicturesScreen';
@@ -42,10 +44,11 @@ const MILL_KEY = 'mill';
 const WORKSHOP = 'workshop';
 const CAMERA = 'camera';
 const PICTURES = 'pictures';
+const MATERIALS = 'materials';
 /** Screens that belong to a step. */
 const PARENT: Partial<Record<string, string>> = { [CAMERA]: 'setup', [PICTURES]: 'make' };
 const steps = workflow.map((w) => w.step);
-const places = [...steps, CAMERA, PICTURES, WORKSHOP] as const;
+const places = [...steps, CAMERA, PICTURES, WORKSHOP, MATERIALS] as const;
 
 type Props = { catalog: Catalog } & Connections;
 
@@ -63,6 +66,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
 
   const job = useJob(storage, catalog, mill, part.part);
   const change = useChangeTested(storage, mill);
+  const cuts = useCuts(storage);
   const units = useUnits(storage, mill);
   const guided = useGuided(storage);
   const camera = useCamera(cameras, storage, mill, job.settled, place === CAMERA || place === PICTURES);
@@ -71,7 +75,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
     camera.forgetBlank();
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
-  const planned = place !== 'part' && place !== WORKSHOP && place !== CAMERA;
+  const planned = place !== 'part' && place !== WORKSHOP && place !== MATERIALS && place !== CAMERA;
   const setup = place === 'setup' && job.settled ? setupSteps(job.job, measurementsFor(mill)) : null;
   const setupStep = setup?.find((s) => s.id === spot);
   // a toolpath for every number on the way would only keep a phone busy
@@ -93,7 +97,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const next = steps[steps.findIndex((id) => id === place) + 1];
   return (
     <div className="app">
-      <Header step={place === WORKSHOP ? null : (PARENT[place] ?? place)} exact={!(place in PARENT)} workshop={{ id: WORKSHOP, open: place === WORKSHOP }} />
+      <Header step={place === WORKSHOP || place === MATERIALS ? null : (PARENT[place] ?? place)} exact={!(place in PARENT)} workshop={{ id: WORKSHOP, open: place === WORKSHOP || place === MATERIALS }} />
       {place === WORKSHOP ? (
         <main className="page">
           <Workshop
@@ -108,6 +112,10 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
           <p>
             <a href={app.repository}>{text.source}</a> · <a href={app.licences}>{text.licences}</a>
           </p>
+        </main>
+      ) : place === MATERIALS ? (
+        <main className="page">
+          <Materials catalog={catalog} mill={mill} state={job} cuts={cuts} />
         </main>
       ) : place === CAMERA ? (
         <main className="job">
@@ -145,7 +153,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} playback={playback} settled={job.settled} comparison={comparison} />
             ) : (
-              <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} />
+              <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} cuts={cuts} />
             )}
             {next && part.part && (
               <p className="next">

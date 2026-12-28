@@ -119,7 +119,7 @@ describe('loadCatalog', () => {
     const count = { value: 1, unit: 'count', from: 'made-up' };
     const tool = { kind: 'tool', id: 'test-tool', name: 'Test tool', sources, shape: 'flat-end-mill', diameter: mm(3), flutes: count, cuttingLength: mm(9), shankDiameter: mm(3) };
     expect(problems({ 'a.json': tool })).toBe('');
-    expect(problems({ 'a.json': { ...tool, cuts: { materials: ['cheese'], from: 'made-up' } } })).toContain('material "cheese" does not exist');
+    expect(problems({ 'a.json': { ...tool, cuts: { families: ['cheese'], from: 'made-up' } } })).toContain('no material belongs to family "cheese"');
   });
 
   it('reports every problem at once', () => {

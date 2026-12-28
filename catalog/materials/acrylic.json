@@ -1,0 +1,144 @@
+{
+  "kind": "material",
+  "id": "acrylic",
+  "name": "Acrylic, PMMA",
+  "family": "plastic",
+  "sources": {
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s V2-10 speeds and feeds: hard plastic, with a 1/8 inch single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    },
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    },
+    "stiffness": {
+      "basis": "published",
+      "title": "Curbell’s plastics guide (flexural modulus)",
+      "url": "https://www.curbellplastics.com/wp-content/uploads/2023/02/Plastic-Material-Selection-Guide.pdf"
+    },
+    "force": {
+      "basis": "guess",
+      "title": "Rough value, only used to estimate bending"
+    },
+    "dylan": {
+      "basis": "published",
+      "title": "Carbide 3D forum: trouble with acrylic",
+      "url": "https://community.carbide3d.com/t/trouble-with-acrylic/6338"
+    },
+    "enl": {
+      "basis": "published",
+      "title": "Carbide 3D forum: trouble with acrylic",
+      "url": "https://community.carbide3d.com/t/trouble-with-acrylic/6338"
+    },
+    "bu": {
+      "basis": "published",
+      "title": "Boston University’s workshop page",
+      "url": "https://www.bu.edu/epic/lab-resources/"
+    },
+    "workshop": {
+      "basis": "guess",
+      "title": "General workshop advice. Read the safety sheet of your own material."
+    }
+  },
+  "care": {
+    "text": "Brittle, and melts easily. Cast acrylic cuts cleaner than extruded. Its chips melt back onto the tool when they stay in the cut. Clear them while you cut.",
+    "from": "workshop"
+  },
+  "density": {
+    "value": 1.18,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "stiffness": {
+    "value": 3310,
+    "unit": "MPa",
+    "from": "stiffness"
+  },
+  "cuttingForce": {
+    "value": 150,
+    "unit": "N/mm2",
+    "from": "force"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "penta"
+    },
+    "spindle": {
+      "value": 8500,
+      "unit": "rpm",
+      "from": "penta"
+    },
+    "chipPerTooth": {
+      "value": 0.0254,
+      "unit": "mm/tooth",
+      "from": "penta"
+    },
+    "depthPerPass": {
+      "value": 0.8,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "sidewaysStep": {
+      "value": 0.4,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 5,
+      "unit": "deg",
+      "from": "cautious"
+    }
+  },
+  "reports": [
+    {
+      "by": "DylanRose",
+      "mill": "Nomad",
+      "diameter": 3.175,
+      "flutes": null,
+      "spindle": 9000,
+      "feed": 1118,
+      "depth": 0.48,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": "mixed",
+      "note": "Cast acrylic, ball end mill. Good chips, but the spindle slowed on the way down.",
+      "from": "dylan"
+    },
+    {
+      "by": "enl_public",
+      "mill": "Not said",
+      "diameter": 3.175,
+      "flutes": null,
+      "spindle": 9000,
+      "feed": 1100,
+      "depth": 1.5,
+      "width": 1.25,
+      "units": "mm, rpm, mm/min",
+      "went": "well",
+      "note": "About a dozen runs, with the chips vacuumed away.",
+      "from": "enl"
+    },
+    {
+      "by": "Boston University EPIC",
+      "mill": "Workshop mill",
+      "diameter": 3.175,
+      "flutes": null,
+      "spindle": 4465,
+      "feed": 432,
+      "depth": 1.59,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": null,
+      "note": "Starting values for its own machines, not a reported cut.",
+      "from": "bu"
+    }
+  ]
+}

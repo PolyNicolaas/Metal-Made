@@ -2,6 +2,7 @@
   "kind": "material",
   "id": "aluminium-6061",
   "name": "Aluminium 6061",
+  "family": "aluminium",
   "sources": {
     "penta": {
       "basis": "published",
@@ -28,6 +29,31 @@
     "force": {
       "basis": "guess",
       "title": "Rough value, only used to estimate bending"
+    },
+    "adam": {
+      "basis": "published",
+      "title": "Pocket NC group: aluminium feeds, speeds and depth",
+      "url": "https://groups.google.com/g/pocket-nc/c/ksMfh2CP8hk"
+    },
+    "micael": {
+      "basis": "published",
+      "title": "Pocket NC group: aluminium feeds, speeds and depth",
+      "url": "https://groups.google.com/g/pocket-nc/c/ksMfh2CP8hk"
+    },
+    "mbellon": {
+      "basis": "published",
+      "title": "Carbide 3D forum: aluminium feeds and speeds",
+      "url": "https://community.carbide3d.com/t/aluminum-feeds-and-speeds-in-carbide-create/1853"
+    },
+    "chris": {
+      "basis": "published",
+      "title": "Carbide 3D forum: aluminium feeds and speeds",
+      "url": "https://community.carbide3d.com/t/aluminum-feeds-and-speeds-in-carbide-create/1853"
+    },
+    "cjm": {
+      "basis": "published",
+      "title": "Carbide 3D forum: aluminium feeds and speeds",
+      "url": "https://community.carbide3d.com/t/aluminum-feeds-and-speeds-in-carbide-create/1853"
     }
   },
   "notReady": {
@@ -80,5 +106,77 @@
       "unit": "deg",
       "from": "ramp"
     }
-  }
+  },
+  "reports": [
+    {
+      "by": "Adam",
+      "mill": "Pocket NC, the first model",
+      "diameter": 7.94,
+      "flutes": 2,
+      "spindle": 8500,
+      "feed": 345,
+      "depth": 1.0,
+      "width": 0.79,
+      "units": "mm, rpm, mm/min",
+      "went": "mixed",
+      "note": "It ran, but sounded near its limit. Passes of 1.8 mm and deeper stalled the spindle.",
+      "from": "adam"
+    },
+    {
+      "by": "Micael",
+      "mill": "Not said, in the Pocket NC group",
+      "diameter": 6,
+      "flutes": 4,
+      "spindle": 10000,
+      "feed": 400,
+      "depth": 0.25,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": "well",
+      "note": "A finishing pass of 0.05 mm at 100 mm/min left a smooth surface.",
+      "from": "micael"
+    },
+    {
+      "by": "mbellon",
+      "mill": "Nomad",
+      "diameter": null,
+      "flutes": 2,
+      "spindle": 10000,
+      "feed": 508,
+      "depth": 1.0,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": "well",
+      "note": "Coated tools. Suggests 0.5 mm first for uncoated ones.",
+      "from": "mbellon"
+    },
+    {
+      "by": "chris",
+      "mill": "Nomad 883 Pro",
+      "diameter": 3.175,
+      "flutes": 2,
+      "spindle": 10000,
+      "feed": 406,
+      "depth": null,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": "well",
+      "note": "305 mm/min was noisy, 610 a bit loud.",
+      "from": "chris"
+    },
+    {
+      "by": "cjm27",
+      "mill": "Nomad 883 Pro",
+      "diameter": 3.175,
+      "flutes": 2,
+      "spindle": 8000,
+      "feed": 305,
+      "depth": 0.25,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": "mixed",
+      "note": "Sometimes very loud, depending on the direction.",
+      "from": "cjm"
+    }
+  ]
 }

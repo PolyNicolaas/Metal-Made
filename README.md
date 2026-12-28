@@ -78,6 +78,15 @@ Setup asks for one small thing per screen, in the order it is done on the mill: 
 
 The steps and the sums are in `packages/job/src/setup.ts`.
 
+## Materials
+
+The materials table (linked from Plan and the workshop) shows what the app suggests for each material with a chosen tool, where each value comes from, what others report, and the person's own cuts.
+
+- A material's file has a `family`, such as wood. It can also hold `care`, what to look out for, and `reports`, settings that others say they used. Nothing is planned from the reports, because another mill, tool or spindle changes what works.
+- Most speeds follow a row of Penta's V2-10 chart. Which row a material belongs to is our choice: the gentler one when in doubt.
+- Wood bends far more easily across its grain than along it. The files hold a twentieth of the published stiffness along the grain, so that a post isn't made too thin.
+- Under Make, "How did the cut go?" keeps the answer with the job's settings in the browser. The table can use those settings again, or copy them all. The code is in `packages/job/src/cuts.ts`.
+
 ## Camera check
 
 Under Setup, "Check with a camera" has a practice mode with a pretend camera and mill. The camera only says when to measure again. It never changes a number in the job. Under Make, the same camera keeps pictures during the cut and compares the finished part with its design, which is a rough check that can miss a millimetre. Pictures stay in the browser. It has been tested on simulated pictures, not yet with a real camera.
@@ -101,7 +110,7 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a side that faces down, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 
-**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends. A material with `notReady` can be chosen, but no path is made for it. Aluminium has it, because it needs cuts that never use the tool's full width.
+**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the families of materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends. A material with `notReady` can be chosen, but no path is made for it. Aluminium has it, because it needs cuts that never use the tool's full width.
 
 **A holder's file holds** its length, its nut and its `collets`: their sizes, and how much thinner a shank each can still hold. `grip` is how much of a tool the collet must hold at least. With the tool's overall length, it tells how far the tool may stick out.
 

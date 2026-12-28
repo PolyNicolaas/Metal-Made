@@ -46,8 +46,8 @@
     "from": "maker"
   },
   "cuts": {
-    "materials": [
-      "aluminium-6061"
+    "families": [
+      "aluminium"
     ],
     "from": "maker"
   }

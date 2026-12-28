@@ -1,7 +1,7 @@
 import { colletFor, notPlannedFor, toolsThatFit, type Catalog, type CatalogEntry, type Mill, type Tool } from '@metal-made/catalog';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
-import { fill, namesOf, showNumber } from '../ui/format';
+import { familyNames, fill, showNumber } from '../ui/format';
 import { ValueList, type Row } from '../ui/ValueList';
 
 const t = text.values;
@@ -65,7 +65,7 @@ function ToolNote({ tool }: { tool: Tool }) {
 const inOrder = (tools: Tool[]) =>
   [...tools].sort((a, b) => Number(notPlannedFor(a) !== null) - Number(notPlannedFor(b) !== null) || a.diameter.value - b.diameter.value);
 
-function toolRows(tool: Tool, { materials, holders }: Catalog, mill: Mill): Row[] {
+function toolRows(tool: Tool, { holders }: Catalog, mill: Mill): Row[] {
   const holder = holders.find((h) => mill.holders.includes(h.id) && colletFor(tool, h));
   return [
     { label: t.shape, value: text.tools.shapes[tool.shape] },
@@ -77,7 +77,7 @@ function toolRows(tool: Tool, { materials, holders }: Catalog, mill: Mill): Row[
     { label: t.shankDiameter, value: tool.shankDiameter },
     ...(holder ? [{ label: t.collet, value: { value: colletFor(tool, holder)!, unit: holder.collets!.unit, from: holder.collets!.from }, entry: holder }] : []),
     ...(tool.overallLength ? [{ label: t.overallLength, value: tool.overallLength }] : []),
-    tool.cuts ? { label: t.cuts, value: namesOf(materials, tool.cuts.materials), from: tool.cuts } : { label: t.cuts, value: text.tools.cutsUnknown },
+    tool.cuts ? { label: t.cuts, value: familyNames(tool.cuts.families), from: tool.cuts } : { label: t.cuts, value: text.tools.cutsUnknown },
   ];
 }
 
@@ -159,18 +159,13 @@ export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
             { label: t.nutRadius, value: e.nutRadius },
           ]}
         />
-        <Entries
-          title={text.workshop.materials}
-          entries={catalog.materials}
-          rows={(e) => [
-            { label: t.spindle, value: e.cutting.spindle },
-            { label: t.chipPerTooth, value: e.cutting.chipPerTooth },
-            { label: t.depthPerPass, value: e.cutting.depthPerPass },
-            ...(e.cutting.carefulDepth ? [{ label: t.carefulDepth, value: e.cutting.carefulDepth }] : []),
-            ...(e.cutting.finishDepth ? [{ label: t.finishDepth, value: e.cutting.finishDepth }] : []),
-            { label: t.density, value: e.density },
-          ]}
-        />
+        <section>
+          <h2>{text.workshop.materials}</h2>
+          <p>{fill(text.workshop.materialsNote, { n: String(catalog.materials.length) })}</p>
+          <a className="button" href="#materials">
+            {text.workshop.openMaterials}
+          </a>
+        </section>
       </div>
     </section>
   );

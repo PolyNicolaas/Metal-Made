@@ -1,11 +1,11 @@
 import { madeForOther, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
-import { emptyTool, otherTool, finishingValues, laid, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
+import { emptyTool, inMaterial, otherTool, finishingValues, laid, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
-import { fill, namesOf, showNumber } from '../ui/format';
+import { fill, familyNames, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { TroubleToggle } from '../ui/TroubleToggle';
 import { Improvements } from './Improvements';
@@ -70,8 +70,16 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       <h1>{text.steps.plan}</h1>
       <PlanResult plan={plan} settled={settled} />
       {pick(t.material, catalog.materials, settled.material.id, (materialId) =>
-        change((j) => ({ ...j, materialId, tools: j.tools.map((own) => ({ ...own, cutting: emptyTool.cutting })) })),
+        change((j) => inMaterial(j, materialId)),
       )}
+      {settled.material.care && (
+        <p>
+          <strong>{t.care}</strong> {settled.material.care.text}
+        </p>
+      )}
+      <p>
+        <a href="#materials">{t.allMaterials}</a>
+      </p>
 
       <h2>{t.tools}</h2>
       {settled.tools.map(({ tool, cutting, past, rubs, suggested }, at) => {
@@ -81,7 +89,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
             {pick(name, usable, tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
             {madeForOther(tool, settled.material) && (
               <p className="warn">
-                {fill(t.madeForOther, { materials: namesOf(catalog.materials, tool.cuts!.materials), material: settled.material.name })}
+                {fill(t.madeForOther, { materials: familyNames(tool.cuts!.families), material: settled.material.name })}
               </p>
             )}
             {settled.tools.length > 1 && (

@@ -40,10 +40,10 @@
     "from": "maker"
   },
   "cuts": {
-    "materials": [
-      "aluminium-6061",
-      "machinable-wax",
-      "delrin"
+    "families": [
+      "wax",
+      "plastic",
+      "aluminium"
     ],
     "from": "cuts"
   }

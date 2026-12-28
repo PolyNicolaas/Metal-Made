@@ -2,6 +2,7 @@
   "kind": "material",
   "id": "machinable-wax",
   "name": "Machinable wax",
+  "family": "wax",
   "sources": {
     "tutorial": {
       "basis": "published",
@@ -27,6 +28,11 @@
     "force": {
       "basis": "guess",
       "title": "Rough value, only used to estimate bending"
+    },
+    "bantam": {
+      "basis": "published",
+      "title": "Bantam Tools’ page on machining wax",
+      "url": "https://support.bantamtools.com/hc/en-us/articles/115001668653"
     }
   },
   "density": {
@@ -85,5 +91,21 @@
       "unit": "deg",
       "from": "tutorial"
     }
-  }
+  },
+  "reports": [
+    {
+      "by": "Bantam Tools",
+      "mill": "Othermill V2",
+      "diameter": 3.175,
+      "flutes": null,
+      "spindle": 12000,
+      "feed": 950,
+      "depth": 0.32,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": null,
+      "note": "The maker’s starting values.",
+      "from": "bantam"
+    }
+  ]
 }
