@@ -1,11 +1,14 @@
 import type { Mill } from '@metal-made/catalog';
-import type { Move, Plan, Side } from '@metal-made/toolpath';
+import { turnBox, type Move, type Plan, type Side } from '@metal-made/toolpath';
+import rules from './rules.json';
 import words from './words.json';
 
 export interface GcodeTool {
   number: number;
   name: string;
   stickOut: number;
+  /** The length offset that the mill must have for it. */
+  offset: number;
   cutting: { spindle: number; feed: number; plunge: number };
 }
 
@@ -59,6 +62,19 @@ function startProgram({ mill }: GcodeJob) {
     pause: () => add(program.stop),
     spindleOn: (spindle: number) => add(program.spindleOn, { spindle: Math.round(spindle) }),
     useOffsets: (tool: GcodeTool) => add(program.useOffsets, { tool: tool.number }),
+    /** Call it pulled back, with the table turned and the offsets of the tool in use. */
+    checkPosition(tool: GcodeTool, { angles }: Side) {
+      if (!program.checkPosition.length) return;
+      message(words.checkPosition, { number: tool.number });
+      const turned = Object.fromEntries(mill.turning.map(({ letter }, i) => [letter, number(angles[i]!)]));
+      add(program.checkPosition, {
+        slack: rules.positionSlack,
+        X: number(x.value - mill.centre.x.value),
+        Y: number(y.value - mill.centre.y.value),
+        Z: number(z.value - tool.offset),
+        ...turned,
+      });
+    },
     begin() {
       add(program.modes);
       pullBack();
@@ -115,6 +131,7 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
 
   let looked = false; // whether the person has seen the table turned to a level side
   let loaded: number | null = null;
+  const seen = new Set<number>(); // tools that the person has seen come down
   for (const { side, path, tool: toolNumber } of plan.sides) {
     const tool = tools.find((t) => t.number === toolNumber)!;
     if (loaded !== toolNumber) {
@@ -126,14 +143,17 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
     p.pullBack();
     p.turnTable(side);
     // a small step from a side that was right is right too, and a stop at each would take all day
-    if (!side.between || !looked) {
-      if (side.between) p.message(words.checkTurn, { side: side.name });
-      else p.message(words.check, { side: side.name.toLowerCase() });
+    const first = !seen.has(toolNumber);
+    seen.add(toolNumber);
+    if (!side.between || !looked || first) {
+      const check = side.between ? fill(words.checkTurn, { side: side.name }) : fill(words.check, { side: side.name.toLowerCase() });
+      p.message(first ? words.slowly : '{check}', { check, number: tool.number });
       p.pause();
     }
     looked ||= side.pose[8] === 0;
-    p.spindleOn(tool.cutting.spindle);
+    if (!first) p.spindleOn(tool.cutting.spindle);
     p.useOffsets(tool);
+    if (first) p.checkPosition(tool, side);
     let last: { x: string; y: string; z: string } | null = null;
     let code = '';
     let feed = 0;
@@ -145,8 +165,17 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       const at = { x: number(item.x), y: number(item.y), z: number(item.z) };
       if (!last) {
         // over the start first, then down
-        out.push(`G0 X${at.x} Y${at.y}`, `Z${at.z}`);
-        code = 'G0';
+        out.push(`G0 X${at.x} Y${at.y}`);
+        code = first ? 'G1' : 'G0';
+        if (first) {
+          // a wrong length shows here, before anything moves fast near the blank
+          feed = rules.firstApproachFeed;
+          out.push(`G1 Z${at.z} F${feed}`);
+          const height = short(item.z - turnBox(side.pose, plan.stock)[5]);
+          p.message(side.between ? words.aboveTurned : words.above, { number: tool.number, height, side: side.name.toLowerCase() });
+          p.pause();
+          p.spindleOn(tool.cutting.spindle);
+        } else out.push(`Z${at.z}`);
       } else {
         const line = moveLine(item.kind, at, last, code, feed, tool.cutting);
         if (!line) continue;
@@ -187,6 +216,7 @@ export function writeChangeTest(job: GcodeJob, { side, height, approach, feed }:
     p.load(tool);
     p.turnTable(side);
     p.useOffsets(tool);
+    p.checkPosition(tool, side);
     out.push(`G0 X${number(0)} Y${number(0)}`, `Z${number(z + approach)}`, `G1 Z${number(z)} F${feed.toFixed(0)}`);
     p.message(words.test.look, { number: tool.number, height: short(height) });
     p.pause();

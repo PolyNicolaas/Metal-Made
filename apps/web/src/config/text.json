@@ -581,6 +581,7 @@
     },
     "issues": {
       "unreadable-line": "A line can’t be read.",
+      "stops-itself": "The mill would stop here by itself, because its position isn’t what the program expects.",
       "unknown-code": "{detail} is not a code the simulator knows.",
       "no-units": "The program moves before it sets its units.",
       "no-end": "The program has no end.",

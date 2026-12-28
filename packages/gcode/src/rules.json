@@ -1,0 +1,5 @@
+{
+  "//": "How the program lets the mill and the person check the setup before the first cut. Millimetres or degrees, and mm per minute.",
+  "positionSlack": 0.05,
+  "firstApproachFeed": 200
+}

@@ -198,6 +198,13 @@
       "spindleOn": ["S{spindle} M3", "G4 P3"],
       "spindleOff": ["M5"],
       "useOffsets": ["G54", "G43 H{tool}"],
+      "checkPosition": [
+        "G4 P[{slack} - ABS[#5420 - [{X}]]]",
+        "G4 P[{slack} - ABS[#5421 - [{Y}]]]",
+        "G4 P[{slack} - ABS[#5422 - [{Z}]]]",
+        "G4 P[{slack} - ABS[#5423 - [{A}]]]",
+        "G4 P[{slack} - ABS[#5424 - [{B}]]]"
+      ],
       "end": ["G49", "G0 A0. B0.", "M30", "%"]
     }
   }

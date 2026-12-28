@@ -42,6 +42,7 @@ npm run check   # types, tests and a full build
 - A plan with a problem never becomes gcode.
 - The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem.
 - The gcode stops for the person at every tool change and after every turn to a chosen side, and applies the length of the new tool before it moves down.
+- Before each tool cuts, the gcode has the mill compare its own position with Setup, so a leftover work offset or a wrong tool length stops the program. The tool then comes down slowly with the spindle off, and the program waits for the person to look. `packages/gcode/src/rules.json` holds the numbers.
 - A later tool only cuts what the earlier ones left. A shank thicker than its cutter stays clear of the part.
 
 ## Improvements
@@ -91,7 +92,7 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 - `carriedBy` and `shapes`: what each straight axis moves, and simple shapes for collisions and the picture.
 - `guide`: how a person sets it up, in words, and the units its papers and screen use.
 - `cameraAngles` and `probe`: `null` if the mill has no use for them.
-- `controller`: the codes it knows, the file extension, and every line of gcode the app writes.
+- `controller`: the codes it knows, the file extension, and every line of gcode the app writes. `checkPosition` holds the lines that make the controller stop by itself when its position isn't what the program expects. Leave it empty if the controller can't work out sums.
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a side that faces down, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 

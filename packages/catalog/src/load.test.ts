@@ -51,6 +51,7 @@ const mill = {
       spindleOn: ['S{spindle} M3'],
       spindleOff: ['M5'],
       useOffsets: ['G43 H{tool}'],
+      checkPosition: [],
       end: ['M30'],
     },
   },
@@ -81,6 +82,7 @@ describe('loadCatalog', () => {
   it.each([
     ['a side without an angle for every turning axis', { sides: [{ ...mill.sides[0]!, angles: [0, 0] }] }, 'one angle for each turning axis (C)'],
     ['gcode that turns an axis it doesn’t have', { controller: { ...mill.controller, program: { ...mill.controller.program, turnTable: ['G0 B{B}'] } } }, 'turnTable'],
+    ['a position check that forgets an axis', { controller: { ...mill.controller, program: { ...mill.controller.program, checkPosition: ['G4 P[{slack} - ABS[#5420 - [{X}]]]'] } } }, 'checkPosition'],
     ['camera angles on a table that turns one way', { cameraAngles: { blank: [[0], [1], [2], [3]], part: [[0]] } }, 'cameraAngles'],
     ['a probe without words for it', { probe: null }, 'guide.probe'],
     ['words for a centre of rotation it doesn’t have', { turning: [] }, 'guide.tableOffset'],

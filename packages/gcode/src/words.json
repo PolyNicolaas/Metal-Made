@@ -19,6 +19,10 @@
   "fit": "Fit T{number}: {tool}, {stickOut} mm out of the holder",
   "check": "Check: the {side} face of the part must point at the spindle",
   "checkTurn": "Check: the table must stand at {side}, with the part clear of the spindle",
+  "checkPosition": "If the mill stops here with an error, its work offsets or the length of T{number} differ from Setup",
+  "slowly": "{check}. Then T{number} comes down slowly. Stop it if it gets close to the blank",
+  "above": "The tip of T{number} must now be {height} mm further out than the {side} face of the blank",
+  "aboveTurned": "The tip of T{number} must now be {height} mm clear of the blank",
   "test": {
     "title": "Tool change test for {mill}",
     "empty": "Cuts nothing. Take the blank out first. The spindle stays off.",

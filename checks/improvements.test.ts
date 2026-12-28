@@ -49,9 +49,9 @@ describe.each([['the real mill', real], ['a mill that turns another way', tippin
     expect(after.result.bend).toBeLessThan(after.input.mostBend);
     expect(after.settled.measured.stockZ).toBeGreaterThan(before.settled.measured.stockZ);
   });
-  it('stops once at every chosen side, and not at the small turns', () => {
+  it('stops once at every chosen side, and not at the small turns, and once above the blank', () => {
     const stops = (g: string) => g.match(new RegExp(`^${mill.controller.toolChange.stopCode}$`, 'gm'))!.length;
-    expect(stops(after.gcode)).toBe(1 + after.made.sides.filter((s) => !s.side.between).length);
+    expect(stops(after.gcode)).toBe(2 + after.made.sides.filter((s) => !s.side.between).length);
     expect(after.made.sides.filter((s) => s.side.between).length).toBeGreaterThan(4);
   });
   it('turned off, the job is what it was', () => {
