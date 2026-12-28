@@ -17,6 +17,13 @@
     "carriage": "#5f7299",
     "frame": "#4a5062"
   },
+  "difference": [
+    { "at": -0.5, "colour": "#3d49d6" },
+    { "at": -0.25, "colour": "#d3d7e0" },
+    { "at": 0.1, "colour": "#d3d7e0" },
+    { "at": 0.3, "colour": "#f0b429" },
+    { "at": 0.6, "colour": "#d1401f" }
+  ],
   "axes": {
     "straight": ["#e5484d", "#2f9e58", "#2f7de1"],
     "turning": ["#d97a00", "#a04fd0", "#0f8f9c"]

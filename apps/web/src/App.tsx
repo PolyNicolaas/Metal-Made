@@ -109,7 +109,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
         </main>
       ) : (
         <main className="job">
-          <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFile={part.openFile} />
+          <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} />
           <section className="panel">
             {place === 'part' ? (
               <PartScreen state={part} mill={mill} />

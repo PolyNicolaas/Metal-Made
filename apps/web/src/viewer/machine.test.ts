@@ -18,8 +18,9 @@ const pen = { arc() {}, fill() {}, fillText() {} };
 beforeAll(() => void vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) }));
 afterAll(() => void vi.unstubAllGlobals());
 
+const comparison = { mesh: { positions: new Float32Array(), indices: new Uint32Array() }, off: new Float32Array() };
 const jobOn = (mill: Mill, steps: object[] = []) =>
-  ({ input: { mill, tools: [TOOL], table: -21, vise: { box: [-20, -20, -21, 20, 20, 0], guessed: false } }, result: { steps } }) as unknown as SimulatedJob;
+  ({ input: { mill, tools: [TOOL], table: -21, vise: { box: [-20, -20, -21, 20, 20, 0], guessed: false } }, result: { steps, comparison } }) as unknown as SimulatedJob;
 const at = (o: Object3D) => new Vector3().setFromMatrixPosition(o.matrixWorld);
 
 for (const mill of mills)

@@ -105,7 +105,15 @@
     "from": "What to look at",
     "views": {
       "mill": "Whole mill",
-      "part": "Close up"
+      "part": "Close up",
+      "finished": "Finished part"
+    },
+    "difference": {
+      "deep": "Cut too deep",
+      "close": "As designed",
+      "some": "{mm} mm left",
+      "left": "{mm} mm or more left",
+      "held": "Still in the vise"
     },
     "position": "Position of the mill"
   },
