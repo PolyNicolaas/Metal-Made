@@ -21,11 +21,22 @@ export function union(a: Shape, b: Shape = []): Shape {
   return out;
 }
 
+const lowestOf = (path: Path) => path.reduce((low, { Y }) => Math.max(low, Y), -Infinity);
+
+/**
+ * Clipper takes the path with the lowest point for an outline, and reads every path the other way around when that is a hole.
+ * Rounding can leave a hairline hole at the very edge of a shape, which would turn the whole shape inside out.
+ */
+function withoutEdgeHoles(shape: Shape): Shape {
+  const lowest = Math.max(...shape.map((p) => (Clipper.Area(p) > 0 ? lowestOf(p) : -Infinity)));
+  return shape.filter((p) => Clipper.Area(p) > 0 || lowestOf(p) < lowest);
+}
+
 export function grow(shape: Shape, distance: number): Shape {
   if (!shape.length) return [];
   const offset = new ClipperOffset(2, ARC_TOLERANCE * STEPS_PER_MM);
   const out: Shape = [];
-  offset.AddPaths(shape, JoinType.jtRound, EndType.etClosedPolygon);
+  offset.AddPaths(withoutEdgeHoles(shape), JoinType.jtRound, EndType.etClosedPolygon);
   offset.Execute(out, distance * STEPS_PER_MM);
   return Clipper.CleanPolygons(out, CLEAN * STEPS_PER_MM).filter((p) => p.length > 2);
 }
