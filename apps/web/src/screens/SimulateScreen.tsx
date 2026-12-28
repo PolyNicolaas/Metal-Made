@@ -8,6 +8,7 @@ import { fill, showNumber } from '../ui/format';
 import { stepAt } from '../viewer/replay';
 
 const t = text.simulate;
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
 function clock(seconds: number): string {
   const s = Math.round(seconds);
@@ -16,13 +17,13 @@ function clock(seconds: number): string {
   return `${hours ? `${hours}:` : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
 /** Which axes the tool and the part move along on this mill. */
-function axesOf({ carriedBy }: Mill): string {
-  const names = text.viewer.axes;
-  const by = (what: 'spindle' | 'table') => (['x', 'y', 'z'] as const).filter((axis) => carriedBy[axis] === what).map((axis) => names[axis]);
-  return fill(t.axes, { spindle: by('spindle').join(t.and), table: by('table').join(t.and), tilt: names.a, turn: names.b });
+function axesOf({ carriedBy, turning }: Mill): string {
+  const by = (what: 'spindle' | 'table') => (['x', 'y', 'z'] as const).filter((axis) => carriedBy[axis] === what).map((axis) => axis.toUpperCase());
+  const say = (sentence: string, letters: string[]) => (letters.length ? [fill(sentence, { axes: list.format(letters) })] : []);
+  return [...say(t.axes.tool, by('spindle')), ...say(t.axes.part, by('table')), ...say(t.axes.turns, turning.map((a) => a.letter)), t.axes.arrows].join(' ');
 }
 const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
-  fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: obstacle ? t.obstacle[obstacle] : '', detail, value: showNumber(value, 2) });
+  fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : t.obstacle[obstacle], detail, value: showNumber(value, 2) });
 
 export function SimulateScreen({ plan: { answer, busy, failed, simulated }, playback }: { plan: PlanState; playback: Playback }) {
   const head = (

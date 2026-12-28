@@ -9,9 +9,12 @@ const mill = {
   tableOffset: v(20),
   spindleFace: v(150),
   holders: ['h'],
+  centre: { x: v(0), y: v(0) },
+  lies: { x: [1, 0, 0], z: [0, 1, 0] },
+  turning: [{ about: [1, 0, 0] }, { about: [0, 1, 0] }],
   sides: [
-    { id: 'over', name: 'Over', tilt: 90, turn: 0 },
-    { id: 'near', name: 'Near', tilt: 0, turn: 0 },
+    { id: 'over', name: 'Over', angles: [90, 0] },
+    { id: 'near', name: 'Near', angles: [0, 0] },
   ],
 } as unknown as Mill;
 const material = { id: 'm', cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;

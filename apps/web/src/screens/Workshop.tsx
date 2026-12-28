@@ -1,5 +1,6 @@
 import type { Catalog, CatalogEntry, Mill } from '@metal-made/catalog';
 import text from '../config/text.json';
+import { fill } from '../ui/format';
 import { ValueList, type Row } from '../ui/ValueList';
 
 const t = text.values;
@@ -12,8 +13,7 @@ function millGroups(mill: Mill, changeTested: boolean): { title: string; rows: R
         { label: t.travelX, value: mill.travel.x },
         { label: t.travelY, value: mill.travel.y },
         { label: t.travelZ, value: mill.travel.z },
-        { label: t.tilt, value: mill.tilt },
-        { label: t.turn, value: mill.turn },
+        ...mill.turning.map((a) => ({ label: fill(t.turning, { axis: a.letter }), value: a })),
       ],
     },
     {
@@ -21,16 +21,20 @@ function millGroups(mill: Mill, changeTested: boolean): { title: string; rows: R
       rows: [
         { label: t.spindle, value: mill.spindle },
         { label: t.maxFeed, value: mill.maxFeed },
-        { label: t.maxTurnRate, value: mill.maxTurnRate },
+        ...mill.turning.map((a) => ({ label: fill(t.maxTurnRate, { axis: a.letter }), value: a.maxRate })),
       ],
     },
     {
       title: text.groups.table,
       rows: [
-        { label: t.tableOffset, value: mill.tableOffset },
+        ...(mill.turning.length ? [{ label: t.tableOffset, value: mill.tableOffset }] : []),
         { label: t.maxTableLoad, value: mill.maxTableLoad },
-        { label: t.probeDiameter, value: mill.probe.maxDiameter },
-        { label: t.probeStickOut, value: mill.probe.maxStickOut },
+        ...(mill.probe
+          ? [
+              { label: t.probeDiameter, value: mill.probe.maxDiameter },
+              { label: t.probeStickOut, value: mill.probe.maxStickOut },
+            ]
+          : []),
       ],
     },
     {

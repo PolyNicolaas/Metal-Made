@@ -6,6 +6,12 @@ export type Point = [number, number, number];
 export type Triangles = Float32Array;
 
 export const SAME: Matrix = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+/** How a mill holds the part: where the part's X and Z point with every angle at 0, and what turns it, from the frame to the part. */
+export interface Holding {
+  lies: { x: Point; z: Point };
+  turning: { about: Point }[];
+}
+
 const ROUNDING = 1e-12;
 
 /** First b, then a. */
@@ -49,17 +55,24 @@ export function turnBox(m: Matrix, b: Box): Box {
   return boxOf(new Float32Array(corners));
 }
 
-/**
- * Where the machine carries a point on its table when it stands at these angles. On the table Z points
- * up and the front faces the viewer. In the machine the tool points along -Z.
- * The tilt axis is the machine's X. The turn axis stands on the table and tilts along with it.
- */
-export function poseAt(tilt: number, turn: number): Matrix {
-  const a = (tilt * Math.PI) / 180;
-  const b = (turn * Math.PI) / 180;
-  const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
-  const tilted: Matrix = [1, 0, 0, 0, ca, -sa, 0, sa, ca];
-  const turned: Matrix = [cb, 0, sb, 0, 1, 0, -sb, 0, cb];
-  const standing: Matrix = [1, 0, 0, 0, 0, 1, 0, -1, 0];
-  return multiply(multiply(tilted, turned), standing).map((v) => (Math.abs(v - Math.round(v)) < ROUNDING ? Math.round(v) || 0 : v)) as unknown as Matrix;
+const unit = (p: Point): Point => {
+  const size = Math.hypot(...p);
+  return [p[0] / size, p[1] / size, p[2] / size];
+};
+
+function turnAbout(about: Point, degrees: number): Matrix {
+  const [x, y, z] = unit(about);
+  const angle = (degrees * Math.PI) / 180;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const k = 1 - c;
+  return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k];
+}
+
+/** Turns table positions into machine positions, with the mill's turning axes at these angles. */
+export function poseAt({ lies, turning }: Holding, angles: readonly number[]): Matrix {
+  const [x, z] = [unit(lies.x), unit(lies.z)];
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  const lying = [0, 1, 2].flatMap((r) => [x[r]!, y[r]!, z[r]!]) as unknown as Matrix;
+  const pose = turning.reduceRight((m, { about }, i) => multiply(turnAbout(about, angles[i]!), m), lying);
+  return pose.map((v) => (Math.abs(v - Math.round(v)) < ROUNDING ? Math.round(v) || 0 : v)) as unknown as Matrix;
 }

@@ -18,48 +18,89 @@
     "y": { "min": -60.96, "max": 64.77, "unit": "mm", "from": "travel-y" },
     "z": { "min": -87.63, "max": 2.54, "unit": "mm", "from": "travel" }
   },
-  "tilt": { "min": -25, "max": 135, "unit": "deg", "from": "travel" },
-  "turn": { "min": -9999, "max": 9999, "unit": "deg", "from": "travel" },
+  "turning": [
+    {
+      "letter": "A",
+      "name": "platform under the table",
+      "about": [1, 0, 0],
+      "min": -25,
+      "max": 135,
+      "unit": "deg",
+      "from": "travel",
+      "maxRate": { "value": 40, "unit": "deg/s", "from": "spec" },
+      "shapes": [
+        { "shape": "cylinder", "axis": "y", "radius": 68, "from": -72.6, "to": -21.5 },
+        { "shape": "cylinder", "axis": "x", "radius": 45, "from": 75, "to": 77 },
+        { "shape": "box", "min": [-62, -72.6, -68], "max": [60, -21.5, 0] },
+        { "shape": "box", "min": [0, -72.6, -46], "max": [77, -21.5, 46] },
+        { "shape": "box", "min": [-62, -64, -103], "max": [-20, -22, -68] }
+      ]
+    },
+    {
+      "letter": "B",
+      "name": "table",
+      "about": [0, 1, 0],
+      "min": -9999,
+      "max": 9999,
+      "unit": "deg",
+      "from": "travel",
+      "maxRate": { "value": 40, "unit": "deg/s", "from": "spec" },
+      "shapes": []
+    }
+  ],
+  "lies": { "x": [1, 0, 0], "z": [0, 1, 0], "from": "model" },
+  "centre": {
+    "x": { "value": 0, "unit": "mm", "from": "docs" },
+    "y": { "value": 0, "unit": "mm", "from": "docs" }
+  },
   "maxFeed": { "value": 1524, "unit": "mm/min", "from": "spec" },
-  "maxTurnRate": { "value": 40, "unit": "deg/s", "from": "spec" },
   "spindle": { "min": 2000, "max": 10000, "unit": "rpm", "from": "spec" },
   "maxTableLoad": { "value": 680, "unit": "g", "from": "manual" },
   "sides": [
-    { "id": "top", "name": "Top", "tilt": 90, "turn": 0, "unit": "deg", "from": "model" },
-    { "id": "front", "name": "Front", "tilt": 0, "turn": 0, "unit": "deg", "from": "model" },
-    { "id": "right", "name": "Right", "tilt": 0, "turn": 270, "unit": "deg", "from": "model" },
-    { "id": "back", "name": "Back", "tilt": 0, "turn": 180, "unit": "deg", "from": "model" },
-    { "id": "left", "name": "Left", "tilt": 0, "turn": 90, "unit": "deg", "from": "model" }
+    { "id": "top", "name": "Top", "angles": [90, 0], "unit": "deg", "from": "model" },
+    { "id": "front", "name": "Front", "angles": [0, 0], "unit": "deg", "from": "model" },
+    { "id": "right", "name": "Right", "angles": [0, 270], "unit": "deg", "from": "model" },
+    { "id": "back", "name": "Back", "angles": [0, 180], "unit": "deg", "from": "model" },
+    { "id": "left", "name": "Left", "angles": [0, 90], "unit": "deg", "from": "model" }
   ],
   "spindleFace": { "value": 159, "unit": "mm", "from": "model" },
   "carriedBy": { "x": "spindle", "y": "table", "z": "spindle", "from": "model" },
   "shapes": {
     "unit": "mm",
     "from": "model",
-    "table": { "radius": 45, "thickness": 26 },
+    "table": { "shape": "cylinder", "axis": "z", "radius": 45, "from": -26, "to": 0 },
     "spindle": [
       { "shape": "cylinder", "axis": "z", "radius": 15.2, "from": 0, "to": 30 },
       { "shape": "box", "min": [-30.2, -55, 30], "max": [30.2, 30, 152] }
     ],
-    "platform": [
-      { "shape": "cylinder", "axis": "y", "radius": 68, "from": -72.6, "to": -21.5 },
-      { "shape": "cylinder", "axis": "x", "radius": 45, "from": 75, "to": 77 },
-      { "shape": "box", "min": [-62, -72.6, -68], "max": [60, -21.5, 0] },
-      { "shape": "box", "min": [0, -72.6, -46], "max": [77, -21.5, 46] },
-      { "shape": "box", "min": [-62, -64, -103], "max": [-20, -22, -68] }
-    ],
-    "drive": [
-      { "shape": "box", "min": [76.5, -82, -74], "max": [101, 68, 77] },
-      { "shape": "box", "min": [70, 20, -109], "max": [110, 63, -67] }
-    ],
-    "carriage": [
-      { "shape": "box", "min": [-36, -74, 89], "max": [71, -56, 240] },
-      { "shape": "box", "min": [36, -56, 89], "max": [71, 5, 240] }
-    ],
-    "frame": [
-      { "shape": "box", "min": [104, -168, -32], "max": [143, 68, 88] },
-      { "shape": "box", "min": [-84, -166, 88], "max": [143, -76, 240] }
+    "tableSide": {
+      "name": "A drive",
+      "solids": [
+        { "shape": "box", "min": [76.5, -82, -74], "max": [101, 68, 77] },
+        { "shape": "box", "min": [70, 20, -109], "max": [110, 63, -67] }
+      ]
+    },
+    "drawn": [
+      {
+        "moves": ["x"],
+        "solids": [
+          { "shape": "box", "min": [-36, -74, 89], "max": [71, -56, 240] },
+          { "shape": "box", "min": [36, -56, 89], "max": [71, 5, 240] }
+        ]
+      },
+      {
+        "moves": [],
+        "solids": [
+          { "shape": "box", "min": [104, -168, -32], "max": [143, 68, 88] },
+          { "shape": "box", "min": [-84, -166, 88], "max": [143, -76, 240] }
+        ]
+      }
     ]
+  },
+  "view": { "up": [0, 1, 0], "from": [-1.2, 0.9, 0.85] },
+  "cameraAngles": {
+    "blank": [[0, 0], [0, 30], [0, 60], [25, 30], [45, 20], [45, 50]],
+    "part": [[20, 0], [20, 60], [20, 120], [20, 180], [20, 240], [20, 300]]
   },
   "tableOffset": { "value": 21.3, "unit": "mm", "from": "typical" },
   "safePosition": {
@@ -76,6 +117,8 @@
   "controller": {
     "fileExtension": ".ngc",
     "maxFileSize": { "value": 2500000, "unit": "byte", "from": "docs" },
+    "codes": ["G0", "G1", "G4", "G17", "G20", "G21", "G40", "G43", "G49", "G53", "G54", "G55", "G56", "G57", "G58", "G59", "G61", "G64", "G90", "G94", "M0", "M1", "M2", "M3", "M5", "M6", "M30"],
+    "waitsIn": "seconds",
     "pages": [
       { "system": "Windows", "url": "http://192.168.7.2", "from": "docs" },
       { "system": "Mac", "url": "http://192.168.6.2", "from": "docs" }
@@ -87,7 +130,7 @@
       "modes": ["G21", "G90 G94 G40 G17", "G64 P0.0127", "G54", "M5"],
       "retract": ["G53 G0 Z{safeZ}", "G53 G0 X{safeX} Y{safeY}"],
       "loadTool": ["T{tool} M6"],
-      "turnTable": ["G0 A{tilt} B{turn}"],
+      "turnTable": ["G0 A{A} B{B}"],
       "message": "(MSG,{message})",
       "comment": "({comment})",
       "stop": ["M0"],

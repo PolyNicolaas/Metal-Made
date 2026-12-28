@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { loadCatalog } from '@metal-made/catalog';
 import { writeChangeTest, writeGcode } from '@metal-made/gcode';
 import { importPart } from '@metal-made/import';
-import { emptyJob, emptyTool, gcodeJob, planInput, settle, simulatorInput, type Job, type SettledJob } from '@metal-made/job';
+import { emptyJob, emptyTool, gcodeJob, planInput, settle, sideFor, simulatorInput, type Job, type SettledJob } from '@metal-made/job';
 import { poseOf, simulate, stockMesh, type SimulatorInput } from '@metal-made/simulator';
 import { HeightMap, plan, poseAt } from '@metal-made/toolpath';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { madeUpMills } from './made-up-mills';
 import { catalogFiles, root } from './project';
 
 /** The sample part, from file to gcode, with the real catalog. */
@@ -158,7 +159,7 @@ describe('a job with two tools', () => {
     const settled = settle(job, triangles, mill, catalog, { material: 'machinable-wax' });
     const made = plan(planInput(job, settled, triangles));
     gcode = writeGcode(made, gcodeJob(settled, 'x'));
-    test = writeChangeTest(gcodeJob(settled, 'x'), { side: mill.sides[0]!, height: settled.measured.stockTop + 20, approach: 10, feed: 200 });
+    test = writeChangeTest(gcodeJob(settled, 'x'), { side: sideFor(mill, mill.sides[0]!), height: settled.measured.stockTop + 20, approach: 10, feed: 200 });
     input = simulatorInput(settled, made);
   }, 60_000);
 
@@ -197,8 +198,11 @@ describe('a job with two tools', () => {
 });
 
 it('planner and simulator agree on where every side points', () => {
-  for (const mill of loadCatalog(catalogFiles()).mills) for (const { tilt, turn } of mill.sides) expect(poseOf(tilt, turn)).toEqual(poseAt(tilt, turn));
-  poseOf(33, 71).forEach((v, i) => expect(v).toBeCloseTo(poseAt(33, 71)[i]!, 9));
+  for (const mill of [...loadCatalog(catalogFiles()).mills, ...madeUpMills]) {
+    for (const { angles } of mill.sides) expect(poseOf(mill, angles)).toEqual(poseAt(mill, angles));
+    const askew = mill.turning.map((_, i) => 33 + 38 * i);
+    poseOf(mill, askew).forEach((v, i) => expect(v).toBeCloseTo(poseAt(mill, askew)[i]!, 9));
+  }
 });
 
 it('draws what is left of a blank as a closed surface', () => {

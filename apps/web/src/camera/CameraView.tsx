@@ -1,6 +1,7 @@
 import { blockByHand, directionsSeen, lowestSeen, outlineSeen, topCornersSeen, type Markers, type Pixel } from '@metal-made/camera';
 import type { Frame } from '@metal-made/connections';
 import type { SettledJob } from '@metal-made/job';
+import { poseAt } from '@metal-made/toolpath';
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import settings from '../config/camera.json';
 import text from '../config/text.json';
@@ -41,13 +42,13 @@ export function CameraView({ state, settled, legend, children }: { state: Camera
   if (!real) return <div className="viewer camera"><p>{t.empty}</p></div>;
 
   const shot = selected === null || children !== undefined ? null : shots[selected]!;
-  const seen = shot && result && lens && settled ? { l: lens.lens, camera: result.camera, tilt: shot.tilt, turn: shot.turn } : null;
+  const seen = shot && result && lens && settled ? { l: lens.lens, camera: result.camera, table: poseAt(settled.mill, shot.angles) } : null;
   const hand = settled && blockByHand(settled.measured);
   const low = settled ? lowestSeen(settled.measured) : 0;
   const measured = result?.measured?.block;
   const block = measured ?? hand;
-  const corners = seen && block ? topCornersSeen(seen.l, seen.camera, seen.tilt, seen.turn, block).map((c, i) => shot!.placed[i] ?? c) : [];
-  const directions = seen && measured && directionsSeen(seen.l, seen.camera, seen.tilt, seen.turn, measured, settings.arrowBeyond);
+  const corners = seen && block ? topCornersSeen(seen.l, seen.camera, seen.table, block).map((c, i) => shot!.placed[i] ?? c) : [];
+  const directions = seen && measured && directionsSeen(seen.l, seen.camera, seen.table, measured, settings.arrowBeyond);
 
   const at = (e: PointerEvent): Pixel => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
@@ -61,8 +62,8 @@ export function CameraView({ state, settled, legend, children }: { state: Camera
         {children}
         {sheetView && <Lines lines={outlines(sheetView.markers)} kind="marker" />}
         {shot && !seen && <Lines lines={outlines(shot.taken?.markers ?? {})} kind="marker" />}
-        {seen && hand && <Lines lines={outlineSeen(seen.l, seen.camera, seen.tilt, seen.turn, hand, low)} kind="hand" />}
-        {seen && measured && <Lines lines={outlineSeen(seen.l, seen.camera, seen.tilt, seen.turn, measured, low)} kind="seen" />}
+        {seen && hand && <Lines lines={outlineSeen(seen.l, seen.camera, seen.table, hand, low)} kind="hand" />}
+        {seen && measured && <Lines lines={outlineSeen(seen.l, seen.camera, seen.table, measured, low)} kind="seen" />}
         {directions &&
           (['x', 'y'] as const).map((axis) => (
             <g key={axis}>

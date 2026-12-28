@@ -4,11 +4,12 @@ import type { HeightMap } from './height-map';
 type Span = { min: number; max: number };
 type Axis = 'x' | 'y' | 'z';
 
-/** A way to hold the part up to the tool. The angles come from the mill. */
+/** A way to hold the part up to the tool: from above, or level. The angles come from the mill, one per turning axis. */
 export interface Side {
   id: string;
-  tilt: number;
-  turn: number;
+  angles: number[];
+  /** Turns table positions into machine positions at those angles. */
+  pose: Matrix;
 }
 
 /** A tool and how it cuts. */
@@ -36,6 +37,7 @@ export interface PlanInput {
   stock: { size: [number, number, number]; centre: [number, number]; top: number; jawTop: number };
   /** The part's place in the stock: sideways from its middle, and how far below its top. */
   part: { shift: [number, number]; below: number };
+  /** Travel is measured from the centre of rotation. */
   mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
   /** In the order they are used. Each one cuts what the tools before it left. */
   tools: ToolUse[];
@@ -76,11 +78,11 @@ export interface SidePlan {
   /** Number of the tool that cuts it. */
   tool: number;
   side: Side;
-  /** Turns table positions into the machine's own X, Y and Z for this side. */
-  pose: Matrix;
+  /** Turns table positions into the view this side was planned in: along the tool, with the table below. */
+  view: Matrix;
   /** Machine positions, measured from the centre of rotation. */
   path: PathItem[];
-  /** What this side leaves standing. */
+  /** What this side leaves standing, in that view. */
   heights: HeightMap;
 }
 

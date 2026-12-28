@@ -1,4 +1,4 @@
-import { type Point } from '@metal-made/toolpath';
+import type { Matrix, Point } from '@metal-made/toolpath';
 import { eyeOf, project } from './lens';
 import { between, dot, fit, middle, squares, subtract, uncertainty } from './linear';
 import { brightness } from './markers';
@@ -137,7 +137,7 @@ type Hit = { picture: number; edge: Edge; points: EdgePoint[] };
  */
 export function measureBlock(l: Lens, standing: Standing, pictures: BlankPicture[], hand: Block, low: number): MeasuredBlock | null {
   const r = rules.blank;
-  const views = (camera: Pose) => pictures.map((p) => tableSeen(camera, p.tilt, p.turn));
+  const views = (camera: Pose) => pictures.map((p) => tableSeen(camera, p.table));
   const seen = views(standing.camera);
   const isPlaced = pictures.some((p) => Object.keys(p.placed ?? {}).length);
   let block = hand;
@@ -254,8 +254,8 @@ export interface Comparison {
   verdict: 'agrees' | 'differs' | 'unsure';
 }
 /** Where the block's top corners should be in a picture. */
-export function topCornersSeen(l: Lens, camera: Pose, tilt: number, turn: number, b: Block): (Pixel | null)[] {
-  const seen = tableSeen(camera, tilt, turn);
+export function topCornersSeen(l: Lens, camera: Pose, table: Matrix, b: Block): (Pixel | null)[] {
+  const seen = tableSeen(camera, table);
   return cornersOfBlock(b, 0).slice(0, 4).map((p) => {
     const at = project(l, seen, p);
     return at && [at[0], at[1]];
@@ -263,16 +263,16 @@ export function topCornersSeen(l: Lens, camera: Pose, tilt: number, turn: number
 }
 const OUTLINE_STEPS = 8; // the lens bends straight edges
 /** The block's visible edges as lines over a picture. */
-export function outlineSeen(l: Lens, camera: Pose, tilt: number, turn: number, b: Block, low: number): Pixel[][] {
-  const seen = tableSeen(camera, tilt, turn);
+export function outlineSeen(l: Lens, camera: Pose, table: Matrix, b: Block, low: number): Pixel[][] {
+  const seen = tableSeen(camera, table);
   const { corners, edges } = edgesSeen(b, low, eyeOf(seen));
   return edges.map(({ from, to }) =>
     Array.from({ length: OUTLINE_STEPS + 1 }, (_, i) => project(l, seen, between(corners[from]!, corners[to]!, i / OUTLINE_STEPS))).flatMap((p): Pixel[] => (p ? [[p[0], p[1]]] : [])),
   );
 }
 /** Lines from the middle of the block's top towards X+ and Y+, to check the directions by eye. */
-export function directionsSeen(l: Lens, camera: Pose, tilt: number, turn: number, b: Block, beyond: number): Record<'x' | 'y', Pixel[]> {
-  const seen = tableSeen(camera, tilt, turn);
+export function directionsSeen(l: Lens, camera: Pose, table: Matrix, b: Block, beyond: number): Record<'x' | 'y', Pixel[]> {
+  const seen = tableSeen(camera, table);
   const line = (x: number, y: number) =>
     [0, 1].flatMap((t): Pixel[] => {
       const p = project(l, seen, [b.centreX + x * t, b.centreY + y * t, b.top]);

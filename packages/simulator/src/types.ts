@@ -28,7 +28,8 @@ export interface SimulatorInput {
 }
 
 export type Moving = 'tool' | 'shank' | 'holder' | 'spindle';
-export type Obstacle = 'stock' | 'vise' | 'table' | 'platform' | 'drive';
+/** `mill` is any other piece of it, named in the issue's detail. */
+export type Obstacle = 'stock' | 'vise' | 'table' | 'mill';
 export type IssueCode =
   | 'unreadable-line'
   | 'unknown-code'
@@ -75,10 +76,10 @@ export interface Step {
   time: number;
   kind: 'start' | 'pause' | 'change' | 'turn' | 'rapid' | 'feed';
   line: number;
-  /** Tip of the tool in machine axes. */
+  /** Tip of the tool in machine axes, measured from the centre of rotation. */
   tip: Point;
-  tilt: number;
-  turn: number;
+  /** One per turning axis of the mill. */
+  angles: number[];
   /** Which of the job's tools is in the spindle. */
   tool: number;
   /** Which of `views` this step cuts in. */

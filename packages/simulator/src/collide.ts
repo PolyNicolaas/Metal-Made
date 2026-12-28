@@ -1,6 +1,7 @@
 import type { Solid } from '@metal-made/catalog';
-import { apply, inverse, type Matrix, type Point } from '@metal-made/toolpath';
+import { apply, inverse, type Box, type Matrix, type Point } from '@metal-made/toolpath';
 import { cornersOf, footprint, inBox, inSolid, outline, ring } from './solids';
+import { carriedTo } from './pose';
 import type { Moving, Obstacle, SimulatorInput, SimulatorTool, View } from './types';
 
 const TOUCH = 0.01;
@@ -10,23 +11,31 @@ const STOCK_HEIGHTS = [0.35, 1.5, 4, 9]; // above the tip, where the tool feels 
 export interface Pose {
   matrix: Matrix;
   back: Matrix;
-  tilt: number;
   /** Highest point of everything that moves with the table. */
   top: number;
-  /** Outline of the platform and vise in this pose, in machine axes. */
-  platform: Point[];
+  /** The pieces that turn along, with their outline in machine axes. */
+  pieces: (Piece & { back: Matrix; edge: Point[] })[];
+  /** Outline of the vise, in machine axes. */
   vise: Point[];
+}
+
+interface Piece {
+  name: string;
+  solids: Solid[];
+  /** Number of the turning axis that carries it. */
+  axis: number;
+  outline: Point[];
 }
 
 /** Finds what one tool, and all that holds it, touches at one position. Shapes are felt at points, so contacts under a few mm can be missed. */
 export class Collider {
   private readonly carried: { what: Moving; solid: Solid; from: number; to: number; spots: [number, number][]; spacing: number }[];
   private readonly tableTop: Point[];
-  private readonly platform: Point[];
+  private readonly pieces: Piece[];
   private readonly viseEdge: Point[];
   private readonly tipSpots: [number, number][];
-  private readonly driveTop: number;
-  private readonly driveStart: number;
+  /** A box around what never turns, wide enough for the tool, holder and spindle beside it. */
+  private readonly still: Box | null;
 
   constructor(
     private readonly input: SimulatorInput,
@@ -59,11 +68,15 @@ export class Collider {
       },
       ...shapes.spindle.map(lifted).map((solid) => ({ what: 'spindle' as const, solid, ...footprint(solid), spacing: 8 })),
     ];
-    this.tableTop = [...cornersOf(stock), ...cornersOf(vise.box), ...ring(shapes.table.radius, 24).map(([x, y]): Point => [x, y, table])];
-    this.platform = shapes.platform.flatMap(outline);
-    const reach = Math.max(...this.carried.flatMap((c) => c.spots.map(([x]) => x)));
-    this.driveTop = Math.max(-Infinity, ...shapes.drive.flatMap(outline).map((p) => p[2]));
-    this.driveStart = Math.min(Infinity, ...shapes.drive.flatMap(outline).map((p) => p[0])) - reach;
+    const board = outline(shapes.table).map(([x, y, z]): Point => [x, y, z + table]);
+    this.tableTop = [...cornersOf(stock), ...cornersOf(vise.box), ...board];
+    this.pieces = mill.turning.map((t, axis) => ({ name: t.name, solids: t.shapes, axis, outline: t.shapes.flatMap(outline) }));
+    const reach = Math.max(...this.carried.flatMap((c) => c.spots.map(([x, y]) => Math.hypot(x, y))));
+    const edge = shapes.tableSide?.solids.flatMap(outline) ?? [];
+    const end = (pick: (...v: number[]) => number, k: number) => pick(...edge.map((p) => p[k]!));
+    this.still = edge.length
+      ? [end(Math.min, 0) - reach, end(Math.min, 1) - reach, end(Math.min, 2), end(Math.max, 0) + reach, end(Math.max, 1) + reach, end(Math.max, 2)]
+      : null;
 
     // points along the vise's edges, so a corner that meets the flat of the spindle is not missed
     const [x0, y0, z0, x1, y1, z1] = vise.box;
@@ -74,12 +87,16 @@ export class Collider {
     this.tipSpots = [[0, 0], ...ring(radius * 0.5, 6), ...ring(Math.max(radius * 0.6, radius - Math.max(0.1 * radius, cell)), 12)];
   }
 
-  poseFor(matrix: Matrix, tilt: number): Pose {
+  poseFor(matrix: Matrix, angles: readonly number[]): Pose {
     let top = -Infinity;
     for (const p of this.tableTop) top = Math.max(top, apply(matrix, ...p)[2]);
-    const platform = this.platform.map((p) => tilted(p, tilt));
-    for (const p of platform) top = Math.max(top, p[2]);
-    return { matrix, back: inverse(matrix), tilt, top, platform, vise: this.viseEdge.map((p) => apply(matrix, ...p)) };
+    const pieces = this.pieces.map((piece) => {
+      const turned = carriedTo(this.input.mill, angles, piece.axis);
+      const edge = piece.outline.map((p) => apply(turned, ...p));
+      for (const p of edge) top = Math.max(top, p[2]);
+      return { ...piece, back: inverse(turned), edge };
+    });
+    return { matrix, back: inverse(matrix), top, pieces, vise: this.viseEdge.map((p) => apply(matrix, ...p)) };
   }
 
   /** Whether the tip at this position is too high to meet anything. */
@@ -87,17 +104,16 @@ export class Collider {
     return tip[2] > this.reachTop(top, tip) + TOUCH;
   }
   private reachTop(top: number, tip: Point): number {
-    return tip[0] > this.driveStart ? Math.max(top, this.driveTop) : top;
+    const b = this.still;
+    return b && tip[0] > b[0] && tip[0] < b[3] && tip[1] > b[1] && tip[1] < b[4] ? Math.max(top, b[5]) : top;
   }
 
   /** Everything solid that the tool, holder or spindle is inside of. */
-  contacts(pose: Pose, tip: Point, found: (moving: Moving, obstacle: Obstacle) => void): void {
+  contacts(pose: Pose, tip: Point, found: (moving: Moving, obstacle: Obstacle, name?: string) => void): void {
     if (this.isClear(pose, tip)) return;
     const { vise, mill, table } = this.input;
     const top = this.reachTop(pose.top, tip);
-    const { radius, thickness } = mill.shapes.table;
-    const cos = Math.cos((pose.tilt * Math.PI) / 180);
-    const sin = Math.sin((pose.tilt * Math.PI) / 180);
+    const { table: board, tableSide } = mill.shapes;
     for (const { what, from, to, spots, spacing } of this.carried) {
       const start = tip[2] + from + (from ? STANDING : 0);
       for (let z = start; z <= Math.min(tip[2] + to, top); z += spacing)
@@ -105,21 +121,24 @@ export class Collider {
           const x = tip[0] + dx;
           const y = tip[1] + dy;
           const p = apply(pose.back, x, y, z);
-          if (p[2] < table - TOUCH && p[2] > table - thickness && p[0] ** 2 + p[1] ** 2 < radius ** 2) found(what, 'table');
+          if (inSolid(board, p[0], p[1], p[2] - table + TOUCH)) found(what, 'table');
           else if (inBox(vise.box, p[0], p[1], p[2] + TOUCH)) found(what, 'vise');
           else if (from && this.inStock(p)) found(what, 'stock');
-          const y0 = cos * y + sin * z;
-          const z0 = cos * z - sin * y;
-          if (mill.shapes.platform.some((s) => inSolid(s, x, y0, z0))) found(what, 'platform');
-          else if (mill.shapes.drive.some((s) => inSolid(s, x, y, z))) found(what, 'drive');
+          const piece = pose.pieces.find(({ solids, back }) => {
+            if (!solids.length) return false;
+            const q = apply(back, x, y, z);
+            return solids.some((s) => inSolid(s, ...q));
+          });
+          if (piece) found(what, 'mill', piece.name);
+          else if (tableSide?.solids.some((s) => inSolid(s, x, y, z))) found(what, 'mill', tableSide.name);
         }
     }
-    const against = (p: Point, obstacle: Obstacle) => {
+    const against = (p: Point, obstacle: Obstacle, name?: string) => {
       if (p[2] < tip[2]) return;
       const hit = this.carried.find(({ solid }) => inSolid(solid, p[0] - tip[0], p[1] - tip[1], p[2] - tip[2]));
-      if (hit) found(hit.what, obstacle);
+      if (hit) found(hit.what, obstacle, name);
     };
-    for (const p of pose.platform) against(p, 'platform');
+    for (const { edge, name } of pose.pieces) for (const p of edge) against(p, 'mill', name);
     for (const p of pose.vise) against(p, 'vise');
   }
 
@@ -135,9 +154,4 @@ export class Collider {
       return heights.at(q[0], q[1]) >= q[2] + STANDING;
     });
   }
-}
-
-function tilted([x, y, z]: Point, degrees: number): Point {
-  const a = (degrees * Math.PI) / 180;
-  return [x, Math.cos(a) * y - Math.sin(a) * z, Math.sin(a) * y + Math.cos(a) * z];
 }

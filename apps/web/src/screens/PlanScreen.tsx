@@ -119,7 +119,7 @@ export function PlanScreen({ state: { job, change }, settled, catalog, plan }: P
         <legend>{t.sides}</legend>
         <div className="checks">
           {settled.mill.sides.map((side) => {
-            const always = looksDown(side);
+            const always = looksDown(settled.mill, side);
             return (
               <label key={side.id}>
                 <input
