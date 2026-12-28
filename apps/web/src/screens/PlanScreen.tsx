@@ -1,4 +1,4 @@
-import { madeForOther, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
+import { madeForOther, mayCut, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
 import { emptyTool, inMaterial, otherTool, finishingValues, laid, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
@@ -36,9 +36,11 @@ const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[]; open?: boolea
   { id: 'finish', values: ['finishDepth', 'finishStep'], open: true },
   { id: 'speeds', values: ['spindle', 'feed', 'plunge', 'rampAngle'] },
 ];
+/** Narrow cuts go straight to a flat face, so nothing is left there for a finishing pass. */
+const NOT_NARROW: CuttingValue[] = ['leaveFlats', 'finishStep'];
 /** The next one down, because a thinner tool reaches what the last one left. */
-const nextTool = (tools: Tool[], last: Tool, material: Material) =>
-  tools.filter((o) => !madeForOther(o, material) && o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
+const nextTool = (list: Tool[], last: Tool, material: Material) =>
+  list.filter((o) => !madeForOther(o, material) && mayCut(o, material) && o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
 
 interface Props {
   state: JobState;
@@ -52,13 +54,14 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
   const { job, change } = state;
   const usable = toolsToPlanWith(catalog, settled.mill);
   const changeTool = (at: number, edit: (tool: JobTool) => JobTool) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? edit(own) : own)) }));
+  const suits = new Set(settled.suitable.map((o) => o.id));
   // changed cutting values belong to the material and tool they were set for
-  const pick = (label: string, list: { id: string; name: string }[], value: string, onPick: (id: string) => void) => (
+  const pick = (label: string, list: { id: string; name: string; disabled?: boolean }[], value: string, onPick: (id: string) => void) => (
     <label className="pick">
       {label}
       <select value={value} onChange={(e) => onPick(e.target.value)}>
-        {list.map(({ id, name }) => (
-          <option key={id} value={id}>
+        {list.map(({ id, name, disabled }) => (
+          <option key={id} value={id} disabled={disabled}>
             {name}
           </option>
         ))}
@@ -86,7 +89,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
         const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
         return (
           <div key={at} className="tool">
-            {pick(name, usable, tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
+            {pick(name, usable.map((o) => ({ id: o.id, name: o.name, disabled: !suits.has(o.id) })), tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
             {madeForOther(tool, settled.material) && (
               <p className="warn">
                 {fill(t.madeForOther, { materials: familyNames(tool.cuts!.families), material: settled.material.name })}
@@ -98,7 +101,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
               </button>
             )}
             {GROUPS.map(({ id, values, open }) => {
-              const used = values.filter((key) => job.finish || !finishingValues.includes(key));
+              const used = values.filter((key) => (job.finish || !finishingValues.includes(key)) && !(settled.material.narrow && NOT_NARROW.includes(key)));
               return (
                 used.length > 0 && (
                   <details key={id} open={open}>

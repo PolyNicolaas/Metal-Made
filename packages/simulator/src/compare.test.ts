@@ -19,7 +19,7 @@ function cutTo(top: number, shiftX = 0) {
     const over = x > 4 && x < 16 + shiftX && y > 4 && y < 16;
     heights.h[i] = over ? top : 2;
   }
-  return compare(part, stock, [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights }], CELL);
+  return compare(part, stock, { views: [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights }], barrels: [] }, CELL);
 }
 
 it('finds nothing left on a part that is cut to size', () => {
@@ -49,7 +49,7 @@ it('places a wall more precisely than its own cells, with a finer map', () => {
     }
     return map;
   }) as [HeightMap, HeightMap];
-  const { most, thick, mesh, off } = compare(part, stock, [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights: coarse, fine }], 1);
+  const { most, thick, mesh, off } = compare(part, stock, { views: [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights: coarse, fine }], barrels: [] }, 1);
   const onWall = [...off].filter((_, i) => mesh.positions[i * 3]! > 15 && Math.abs(mesh.positions[i * 3 + 1]! - 10) < 3 && Math.abs(mesh.positions[i * 3 + 2]! - 6) < 2);
   expect(onWall.length).toBeGreaterThan(5);
   for (const v of onWall) expect(v).toBeCloseTo(0.2, 1);

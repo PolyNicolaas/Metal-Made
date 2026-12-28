@@ -28,7 +28,8 @@ interface Props {
 
 /** Ways to a better cut. Each one can be turned on or off, and none changes the design. */
 export function Improvements({ state: { job, change }, settled, catalog, advice: { advice, busy } }: Props) {
-  const { post, steps, angled, canStep, canTilt, mill } = settled;
+  const { post, steps, angled, canStep, canTilt, canTurnAround, around, mill, material } = settled;
+  const squareOnly = fill(t.notes.notInMaterial, { material: material.name });
   const on = job.improve;
   const set = (edit: Partial<Job['improve']>) => change((j) => ({ ...j, improve: { ...j.improve, ...edit } }));
   const toggle = (id: Improvement, children?: ReactNode, able = true) => (
@@ -84,7 +85,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
       {toggle(
         'angled',
         <>
-          <small>{canTilt ? t.notes.angled : t.notes.noAngled}</small>
+          <small>{canTilt ? t.notes.angled : material.narrow ? squareOnly : t.notes.noAngled}</small>
           {angled && <p className="warn">{t.angledCaution}</p>}
           {angled?.sides.map(({ side, for: why, on: used }) => (
             <label key={side.id} className="check">
@@ -100,6 +101,15 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           {angled !== null && angled.unreachable > 0 && <small>{fill(t.angledUnreachable, { n: String(angled.unreachable) })}</small>}
         </>,
         canTilt,
+      )}
+      {toggle(
+        'around',
+        <>
+          <small>{canTurnAround ? t.notes.around : material.narrow ? squareOnly : t.notes.noAround}</small>
+          {canTurnAround && !steps && <small>{t.notes.aroundNeedsSteps}</small>}
+          {around && <p className="warn">{t.aroundCaution}</p>}
+        </>,
+        canTurnAround && steps !== null,
       )}
       {toggle(
         'advice',

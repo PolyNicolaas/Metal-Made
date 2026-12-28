@@ -54,7 +54,15 @@ Under Plan, each of these can be turned on or off. None changes the design.
 - **Standoff post**: leaves a square post between the part and the vise, so the holder stays clear of the jaws. The app sizes it from the tool's push and the material's `stiffness` and `cuttingForce`. The simulator measures what is really left of the post, and warns when the part could move too much. These are rough estimates.
 - **Small steps**: turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
 - **Angled sides** (off until someone asks, for each part again): the mill tilts the part square to a slanted flat face or a straight hole, stands still, and then cuts. They come after the square sides, and each found angle can be left out. The planner keeps the whole end of the holder `angledHolderGap` above the jaws. The gcode says to use caution, checks its position, stops, and comes down slowly with the spindle off for every tool on every angled side. The simulator warns when the tilted holder or spindle passes within 2 mm of the vise or mill. Curves are left out, because they need a ball end mill. `packages/advice/src/angles.ts` finds the faces and holes. Not tried on a real mill.
+- **Turning while cutting** (off until someone asks, for each part again; needs the small steps): after all sides, the tool of the last side goes around the part in rows, from the top down, while the table turns once around and back again. It moves in and out with the part, never into the design, and takes `aroundLayer` of the pass depth at a time (`packages/toolpath/src/rules.json`). The table turns at `aroundRate` of its top speed at most, and the spindle slows down with it. The gcode says to use caution, stops, turns once around with the spindle off, stops again, and only then cuts. Its timing uses inverse time feed (G93), as `turnWhileCutting` in the mill's file says. Only an axis that turns the table about its own upright can do this. `packages/simulator/src/barrel.ts` keeps what such a pass cuts, and any turning cut that it can't follow counts as a problem. Not tried on a real mill.
 - **Advice** and **warnings about details** (on at first): work on a coarse grid, so they miss leftovers under about half a millimetre.
+
+**Aluminium is a beta.** Nothing has been cut in it on a real mill. Its tool never cuts wider than a thin strip, not even in corners or where it enters:
+
+- `packages/toolpath/src/peel.ts` clears a layer in strips that follow each other, and makes them thinner where they bend. A closed pocket opens with a shallow spiral. `packages/toolpath/src/narrow.ts` turns the strips into moves.
+- `packages/simulator/src/width.ts` works out from the gcode alone how wide every cut is. More than twice the advised width for longer than a moment, or three times at any moment, is a problem, so the gcode can't be saved.
+- Angled sides and turning while cutting are off in aluminium.
+- These programs are long. One that is over the mill's largest file size is saved as several files, split where the tool is clear of the blank. Each one checks the position again and stops for the person before it cuts.
 
 A tool only cuts along part of its length. Deeper than that, the planner keeps the smooth shank `shankGap` off the walls (`packages/toolpath/src/rules.json`), and the simulator checks by itself whether it rubs. Plan warns when that leaves the walls too thick, and the simulator measures the walls on a finer grid than the rest and warns when too much of the surface isn't to size.
 
@@ -111,7 +119,13 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a cut from below, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 
-**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the families of materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends. A material with `notReady` can be chosen, but no path is made for it. Aluminium has it, because it needs cuts that never use the tool's full width.
+**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the families of materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends.
+
+**A material's file can also hold**
+
+- `narrow`: the material may only be cut in thin strips. `width` is the widest strip as a share of the tool, and cuts up to `shallow` deep may be wider. Such a material only takes tools whose `cuts` names its family.
+- `beta`: why to be careful, for a material that nobody has cut with this app yet. Plan, Make and the top of the gcode show it.
+- `notReady`: the material can be chosen, but no path is made for it.
 
 **A holder's file holds** its length, its nut and its `collets`: their sizes, and how much thinner a shank each can still hold. `grip` is how much of a tool the collet must hold at least. With the tool's overall length, it tells how far the tool may stick out.
 

@@ -67,6 +67,17 @@ export class WidthGauge {
     return null;
   }
 
+  /** Whether a tool that goes straight down meets stock under it, which it then cuts with its whole end. */
+  private landsOn([x, y, z]: Point, radius: number, shallow: number, stands: (x: number, y: number, z: number) => boolean): boolean {
+    for (const share of [0, 0.5, 1])
+      for (let angle = 0; angle < 360; angle += share ? EVERY : 360) {
+        const r = share * (radius - INSIDE);
+        const [px, py] = [x + r * Math.cos((angle * Math.PI) / 180), y + r * Math.sin((angle * Math.PI) / 180)];
+        if (!this.cutBy(px, py, z + shallow + LAYER, null) && stands(px, py, z + shallow + LAYER)) return true;
+      }
+    return false;
+  }
+
   /**
    * The widest strip the tool meets on a move, in mm, across the way it goes. Cuts up to `shallow` deep don't count.
    * `heights` are how far above the tip to look, besides just over that.
@@ -74,7 +85,7 @@ export class WidthGauge {
   widest(a: Point, b: Point, radius: number, shallow: number, heights: number[], stands: (x: number, y: number, z: number) => boolean): number {
     const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
     const length = Math.hypot(dx, dy);
-    if (length < 1e-6) return 0;
+    if (length < 1e-6) return b[2] < a[2] && this.landsOn(b, radius, shallow, stands) ? 2 * radius : 0;
     const heading = Math.atan2(dy, dx);
     const n = Math.max(1, Math.ceil(length / ALONG));
     let most = 0;

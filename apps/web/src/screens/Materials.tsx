@@ -1,4 +1,4 @@
-import { madeForOther, sourceOf, toolsToPlanWith, type Catalog, type Material, type Mill, type Report, type Tool } from '@metal-made/catalog';
+import { madeForOther, mayCut, sourceOf, toolsToPlanWith, type Catalog, type Material, type Mill, type Report, type Tool } from '@metal-made/catalog';
 import { inMaterial, likeCut, suggestCutting, type CutRecord } from '@metal-made/job';
 import { Fragment, useState } from 'react';
 import preferred from '../config/job.json';
@@ -107,7 +107,8 @@ export function Materials({ catalog, mill, state: { job, change }, cuts }: Props
             </button>
             {material.id === chosen && <small> {t.chosen}</small>}
             {material.notReady && <small className="warn"> {t.notReady}</small>}
-            {madeForOther(tool, material) && <small className="warn"> {t.otherTool}</small>}
+            {material.beta && <small className="warn"> {t.beta}</small>}
+            {(madeForOther(tool, material) || !mayCut(tool, material)) && <small className="warn"> {t.otherTool}</small>}
           </th>
           <td>{showNumber(spindle, 0)}</td>
           <td>{showNumber(feed, 0)}</td>
@@ -119,6 +120,11 @@ export function Materials({ catalog, mill, state: { job, change }, cuts }: Props
           <tr>
             <td colSpan={COLUMNS}>
               {material.notReady && <p className="warn">{fill(text.plan.findings['material-not-ready'], { material: material.name, why: material.notReady.why })}</p>}
+              {material.beta && (
+                <p className="warn">
+                  <strong>{text.plan.beta}</strong> {material.beta.why}
+                </p>
+              )}
               {material.care && (
                 <p>
                   <strong>{t.care}</strong> {material.care.text}

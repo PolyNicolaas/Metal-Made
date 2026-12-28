@@ -1,4 +1,4 @@
-import { loadCatalog, sourceOf, toolsThatFit } from '@metal-made/catalog';
+import { loadCatalog, mayCut, sourceOf, toolsThatFit, toolsToPlanWith } from '@metal-made/catalog';
 import { expect, it } from 'vitest';
 import { catalogFiles } from './project';
 
@@ -27,7 +27,14 @@ it('every report about a material names its source, and links to it', () => {
 
 it('every material says where each of its values comes from', () => {
   for (const material of loadCatalog(catalogFiles()).materials) {
-    const { density, stiffness, cuttingForce, cutting, care, notReady } = material;
-    for (const value of [density, stiffness, cuttingForce, ...Object.values(cutting), care, notReady]) if (value) expect(() => sourceOf(material, value)).not.toThrow();
+    const { density, stiffness, cuttingForce, cutting, care, notReady, beta, narrow } = material;
+    for (const value of [density, stiffness, cuttingForce, ...Object.values(cutting), care, notReady, beta, narrow?.width, narrow?.shallow]) if (value) expect(() => sourceOf(material, value)).not.toThrow();
   }
+});
+
+it('a material that takes narrow cuts has a tool made for it on every mill that can hold one', () => {
+  const catalog = loadCatalog(catalogFiles());
+  const narrow = catalog.materials.filter((m) => m.narrow);
+  expect(narrow.length).toBeGreaterThan(0);
+  for (const material of narrow) expect(toolsToPlanWith(catalog, catalog.mills[0]!).some((tool) => mayCut(tool, material)), material.id).toBe(true);
 });

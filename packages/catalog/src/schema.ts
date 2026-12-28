@@ -85,6 +85,11 @@ const program = z.strictObject({
   loadTool: lines('tool').min(1),
   /** Turns the table. Each turning axis is filled in by its letter, such as {A}. Empty for a mill that turns nothing. */
   turnTable: z.array(text),
+  /**
+   * Lets a cut turn the table along the way. After `start`, F says how many of the move fit in a minute, so that turning and straight axes finish together.
+   * `end` makes F a speed again. Left out for a controller that can't.
+   */
+  turnWhileCutting: z.strictObject({ start: lines().min(1), end: lines().min(1) }).nullable().default(null),
   message: line('message'),
   comment: line('comment'),
   stop: lines().min(1),

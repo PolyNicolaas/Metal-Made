@@ -40,7 +40,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
   if (!busy && answer && answer.gcode === null) return <>{head}<p role="status"><a href="#plan">{t.blocked}</a></p></>;
   if (busy || !simulated || !answer?.gcode) return <>{head}<p role="status">{t.busy}</p></>;
 
-  const { issues, steps, comparison, load, bend } = simulated.result;
+  const { issues, steps, comparison, load, widest, bend } = simulated.result;
   const bad = issues.some((i) => i.level === 'problem');
   const { time, end, playing, speed, setSpeed, seek, toggle } = playback;
   const { guessed, all } = settled.asked;
@@ -74,6 +74,14 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
           {t.show}
         </button>
       </p>
+      {widest && (
+        <p>
+          {fill(t.widest, { share: showNumber(widest.share * 100, 0), advised: showNumber(settled.material.narrow!.width.value * 100, 0) })}
+          <button type="button" className="link" onClick={() => seek(widest.time)}>
+            {t.show}
+          </button>
+        </p>
+      )}
       {settled.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
       {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} clock={clock} />}
       <div className="player">
