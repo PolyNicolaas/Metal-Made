@@ -43,6 +43,7 @@ const solid = z.discriminatedUnion('shape', [
     .refine((c) => c.from < c.to, 'from must be below to'),
 ]);
 export type Solid = z.infer<typeof solid>;
+const carrier = z.enum(['spindle', 'table']);
 
 /** Lines of gcode with places to fill in, such as {tool}. The angles and positions come from the job. */
 const lines = (...places: string[]) =>
@@ -84,7 +85,9 @@ export const millSchema = z.strictObject({
   sides: z.array(z.strictObject({ id, name: text, tilt: z.number(), turn: z.number(), unit: z.literal(units.angle), from })).min(1),
   /** From the spindle's face to the centre of rotation, with Z at 0. Gives the expected tool length offset. */
   spindleFace: positive('length'),
-  /** Rough shapes for finding collisions, in machine axes measured from the centre of rotation. */
+  /** What moves along each straight axis. The spindle moves the way the number says, the table the other way. */
+  carriedBy: z.strictObject({ x: carrier, y: carrier, z: carrier, from }),
+  /** Rough shapes of the mill, in machine axes measured from the centre of rotation. */
   shapes: z.strictObject({
     unit: z.literal(units.length),
     from,
@@ -95,6 +98,10 @@ export const millSchema = z.strictObject({
     platform: z.array(solid),
     /** What neither tilts nor turns, on the table's side. */
     drive: z.array(solid),
+    /** What moves along X with the spindle but not along Z, with X at 0. Only drawn, not checked for collisions. */
+    carriage: z.array(solid),
+    /** What never moves. Only drawn, not checked for collisions. */
+    frame: z.array(solid),
   }),
   /** Height of the centre of rotation above the table. Differs per machine, so the owner must confirm it. */
   tableOffset: positive('length'),
