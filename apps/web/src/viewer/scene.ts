@@ -59,7 +59,7 @@ export interface PartScene {
   show(shown: Shown | null): void;
   /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
   setJob(job: SimulatedJob | null): void;
-  /** Whether a job shows on the whole mill or close up. */
+  /** Whether a job shows on the whole mill, close up or finished. */
   lookAt(look: Look): void;
   /** Moves that job to a moment, in seconds. */
   playTo(time: number): void;
@@ -220,7 +220,8 @@ export function createScene(host: HTMLElement): PartScene {
       // a small change to the job must not turn the view back
       if (shown && !before.equals(around)) {
         views.delete('part');
-        if (framed === 'part') frame();
+        views.delete('finished');
+        if (framed !== 'mill') frame();
       }
       redraw();
     },

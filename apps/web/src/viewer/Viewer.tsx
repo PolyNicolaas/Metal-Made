@@ -2,27 +2,44 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import settings from '../config/viewer.json';
 import text from '../config/text.json';
 import type { SimulatedJob } from '../job/plan-worker';
-import { showSteady } from '../ui/format';
+import { fill, showNumber, showSteady } from '../ui/format';
 import type { Look } from './machine';
 import { positionAt } from './replay';
 import { createScene, type PartScene, type Shown } from './scene';
 
 const LOOKS = Object.keys(text.viewer.views) as Look[];
+type Mark = (typeof settings.difference)[number];
+const [deepest, , , some, most] = settings.difference as [Mark, Mark, Mark, Mark, Mark];
+const DIFFERENCE = [
+  ['deep', deepest],
+  ['close', { at: 0, colour: settings.colours.part }],
+  ['some', some],
+  ['left', most],
+  ['held', { at: 0, colour: settings.colours.blank }],
+] as const;
 
 interface Props {
   shown: Shown | null;
   /** A simulated job to show instead, and the moment in it. */
   job: SimulatedJob | null;
   time: number;
+  /** The person wants to see the end of the job. */
+  onFinish: () => void;
   onFile: (file: File) => void;
 }
 
-export function Viewer({ shown, job, time, onFile }: Props) {
+export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<PartScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [over, setOver] = useState(false);
-  const [look, setLook] = useState<Look>('mill');
+  const [chosen, setChosen] = useState<Look>('mill');
+  // the finished part belongs to the end, so any other moment shows the tool at work
+  const look = chosen === 'finished' && job && time < job.result.seconds ? 'part' : chosen;
+  const choose = (next: Look) => {
+    setChosen(next);
+    if (next === 'finished') onFinish();
+  };
 
   useEffect(() => {
     let made: PartScene;
@@ -62,22 +79,32 @@ export function Viewer({ shown, job, time, onFile }: Props) {
         <>
           <div className="looks" role="group" aria-label={text.viewer.from}>
             {LOOKS.map((id) => (
-              <button key={id} type="button" aria-pressed={id === look} onClick={() => setLook(id)}>
+              <button key={id} type="button" aria-pressed={id === look} onClick={() => choose(id)}>
                 {text.viewer.views[id]}
               </button>
             ))}
           </div>
-          <dl className="axes" aria-label={text.viewer.position}>
-            {positionAt(job, time).map(({ axis, value, inside }) => (
-              <div key={axis} className={inside ? '' : 'bad'} style={{ '--colour': settings.axes[axis] } as CSSProperties}>
-                <dt>{text.viewer.axes[axis]}</dt>
-                <dd>
-                  {showSteady(value, 1)}
-                  {(axis === 'a' || axis === 'b') && text.units.deg}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {look === 'finished' ? (
+            <ul className="legend spots">
+              {DIFFERENCE.map(([id, { at, colour }]) => (
+                <li key={id} style={{ '--colour': colour } as CSSProperties}>
+                  {fill(text.viewer.difference[id], { mm: showNumber(at, 1) })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <dl className="axes" aria-label={text.viewer.position}>
+              {positionAt(job, time).map(({ axis, value, inside }) => (
+                <div key={axis} className={inside ? '' : 'bad'} style={{ '--colour': settings.axes[axis] } as CSSProperties}>
+                  <dt>{text.viewer.axes[axis]}</dt>
+                  <dd>
+                    {showSteady(value, 1)}
+                    {(axis === 'a' || axis === 'b') && text.units.deg}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </>
       )}
       {shown?.plan && !job && !failed && (

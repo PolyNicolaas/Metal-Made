@@ -5,6 +5,7 @@ import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, G
 import settings from '../config/viewer.json';
 import type { SimulatedJob } from '../job/plan-worker';
 import { axisArrows } from './axis-arrows';
+import { finishedPart } from './difference';
 
 const SIDES = 40;
 const SEE_THROUGH = 0.45;
@@ -23,14 +24,14 @@ function geometryOf(s: Solid): BufferGeometry {
   return g.translate(0, middle, 0);
 }
 
-/** What to look at: the mill as it stands in the shop, or the part with the tool moving around it. */
-export type Look = 'mill' | 'part';
+/** What to look at: the mill as it stands in the shop, the part with the tool moving around it, or how the part comes out. */
+export type Look = 'mill' | 'part' | 'finished';
 
 /** Machine Y is up in the shop, and Z is up in the scene. */
 const UPRIGHT = new Matrix4().makeRotationX(Math.PI / 2);
 
 /** The simulated job on its mill. Each piece hangs from the piece that carries it, as on the real machine. */
-export function buildMachine({ input }: SimulatedJob) {
+export function buildMachine({ input, result }: SimulatedJob) {
   const { tools, mill, vise, table } = input;
   const { shapes, carriedBy } = mill;
   const { colours } = settings;
@@ -80,7 +81,9 @@ export function buildMachine({ input }: SimulatedJob) {
   add(turning, upright(shapes.table.radius, table - shapes.table.thickness, table), material(colours.table));
   const blank = new Mesh(new BufferGeometry(), new MeshStandardMaterial({ color: colours.blank, roughness: 0.8, flatShading: true }));
   turning.name = 'on-the-table';
-  turning.add(blank);
+  const holding = [...turning.children];
+  const finished = finishedPart(result.comparison);
+  turning.add(blank, finished);
   tilting.add(turning);
   tableSide.add(tilting);
 
@@ -103,6 +106,8 @@ export function buildMachine({ input }: SimulatedJob) {
   let look: Look = 'part';
   const stand = () => {
     for (const each of wholeMillOnly) each.visible = look === 'mill';
+    for (const each of [toolSide, blank, ...holding]) each.visible = look !== 'finished';
+    finished.visible = look === 'finished';
     // close up, the part must stay visible behind the spindle
     for (const m of [body, nut]) {
       m.opacity = look === 'mill' ? 1 : SEE_THROUGH;
