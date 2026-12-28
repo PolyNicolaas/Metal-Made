@@ -85,6 +85,14 @@ Under each tool, Plan has settings for how much each rough and finishing pass cu
 
 Simulate can run the job again without the post and steps, and shows both results side by side.
 
+## When a job can't be planned
+
+Every message under Plan says why, with the numbers behind it, then what to do, and links to the settings that can solve it. It also says which of those numbers are still guesses.
+
+- The planner only gives a code, a `cause` and numbers (`Finding` in `packages/toolpath/src/types.ts`). The words are in `plan.findings` in `apps/web/src/config/text.json`, as `why` and `fix`, and `apps/web/src/screens/plan-words.ts` says which settings belong to each. `packages/toolpath/src/travel.ts` works out how far the blank has to move, and which way.
+- When the app itself gets stuck, it says what it was doing and why: a part of the app didn't load (`load`, usually because a new version was published while the page was open), no internet, too little memory, or a fault in the code. `apps/web/src/job/run-worker.ts` tells them apart. A worker must say what it starts on before it does anything else.
+- "Copy the details" puts the messages and the job's settings on the clipboard, without the design. Nothing is sent.
+
 ## Setup, step by step
 
 Setup asks for one small thing per screen, in the order it is done on the mill: the mill, the tools, the blank, the vise, and where the blank sits. The list of all steps shows what is still a guess, and lets the person go back to any number.

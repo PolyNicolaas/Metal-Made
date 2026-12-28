@@ -9,6 +9,7 @@ import { fill, familyNames, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { TroubleToggle } from '../ui/TroubleToggle';
 import { Improvements } from './Improvements';
+import { placeId } from './plan-words';
 import { PlanResult } from './PlanResult';
 
 const t = text.plan;
@@ -56,10 +57,10 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
   const changeTool = (at: number, edit: (tool: JobTool) => JobTool) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? edit(own) : own)) }));
   const suits = new Set(settled.suitable.map((o) => o.id));
   // changed cutting values belong to the material and tool they were set for
-  const pick = (label: string, list: { id: string; name: string; disabled?: boolean }[], value: string, onPick: (id: string) => void) => (
+  const pick = (id: string, label: string, list: { id: string; name: string; disabled?: boolean }[], value: string, onPick: (id: string) => void) => (
     <label className="pick">
       {label}
-      <select value={value} onChange={(e) => onPick(e.target.value)}>
+      <select id={id} value={value} onChange={(e) => onPick(e.target.value)}>
         {list.map(({ id, name, disabled }) => (
           <option key={id} value={id} disabled={disabled}>
             {name}
@@ -71,8 +72,8 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
   return (
     <>
       <h1>{text.steps.plan}</h1>
-      <PlanResult plan={plan} settled={settled} />
-      {pick(t.material, catalog.materials, settled.material.id, (materialId) =>
+      <PlanResult plan={plan} settled={settled} advice={advice} />
+      {pick(placeId('material'), t.material, catalog.materials, settled.material.id, (materialId) =>
         change((j) => inMaterial(j, materialId)),
       )}
       {settled.material.beta && (
@@ -94,7 +95,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
         const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
         return (
           <div key={at} className="tool">
-            {pick(name, usable.map((o) => ({ id: o.id, name: o.name, disabled: !suits.has(o.id) })), tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
+            {pick(placeId('tool', at + 1), name, usable.map((o) => ({ id: o.id, name: o.name, disabled: !suits.has(o.id) })), tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
             {madeForOther(tool, settled.material) && (
               <p className="warn">
                 {fill(t.madeForOther, { materials: familyNames(tool.cuts!.families), material: settled.material.name })}
@@ -125,6 +126,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
                       const source = from && sourceOf(settled.material, from);
                       return (
                         <NumberField
+                          id={placeId(key, at + 1)}
                           key={`${key} ${settled.material.id} ${tool.id}`}
                           label={t.values[key] + (percent ? ' (%)' : '')}
                           value={job.tools[at]!.cutting[key] === null ? null : cutting[key]}
@@ -161,7 +163,9 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       {settled.tools.length > 1 && <p className="soft">{t.toolsNote}</p>}
       <TroubleToggle setting="finish" label={t.finish} checked={job.finish} onChange={(finish) => change((j) => ({ ...j, finish }))} />
 
-      <h2>{t.lie}</h2>
+      <h2 id={placeId('lie')} tabIndex={-1}>
+        {t.lie}
+      </h2>
       <div className="buttons">
         {Object.entries(QUARTERS).map(([axis, quarter]) => (
           <button
@@ -175,7 +179,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       </div>
       <small>{t.lieNote}</small>
 
-      <fieldset>
+      <fieldset id={placeId('sides')} tabIndex={-1}>
         <legend>{t.sides}</legend>
         <div className="checks">
           {settled.mill.sides.map((side) => {

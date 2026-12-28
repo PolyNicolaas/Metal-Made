@@ -227,7 +227,6 @@
     },
     "result": "Toolpath",
     "busy": "Working out the toolpath…",
-    "failed": "Something went wrong while planning. Change a value to try again.",
     "ready": "Ready to simulate.",
     "notReady": "This job can’t be cut yet.",
     "time": "About {minutes} of cutting.",
@@ -235,36 +234,158 @@
     "minutes": "{n} min",
     "hours": "{h} h {m} min",
     "findings": {
-      "part-outside-stock": "The part sticks out of the sides of the blank. Use a bigger blank.",
-      "part-too-tall": "The part is taller than the blank. Use a taller blank.",
-      "stock-below-table": "The blank would sit below the table. Check its height and where its top is.",
-      "stock-not-held": "The vise jaws end below the blank. Check the heights of the jaws and the blank.",
-      "spindle-speed": "The spindle must turn between {min} and {max} rpm on this mill.",
-      "feed-too-fast": "This mill moves at {max} mm/min at most.",
-      "cuts-into-part": "{side}: the path would cut {depth} mm into the part.",
-      "past-travel": "The path goes {distance} mm past the end of the mill’s {axis} travel. Move the blank closer to the middle of the table or use a smaller one.",
-      "tool-not-for-material": "This tool can’t be used in {material}. It isn’t known to be made for it, or the app can’t plan it there yet. Choose {tools}.",
-      "material-not-ready": "The app can’t plan a safe cut in {material} yet. {why}",
-      "nothing-to-cut": "There is nothing to cut with these choices.",
-      "deeper-than-tool": "Each pass is deeper than the {length} mm the tool can cut.",
-      "material-left": "About {volume} mm³ stays around the part. Another side, or a smaller tool, may reach it.",
-      "round-foot": "The tool’s round end leaves the lowest {height} mm of the walls too thick. Use a taller blank, or lower the vise’s jaws.",
-      "kept-off-walls": "The tool only cuts along {length} mm. Deeper than that it stays up to {gap} mm off the walls, so that its smooth shank doesn’t rub. Cuts from other sides can still take that off.",
-      "bottom-gripped": "The bottom {height} mm of the part is inside the vise, so it is not cut.",
-      "out-of-reach": "{side}: the tool can’t reach the blank from here.",
-      "nothing-left": "{side}: nothing is left to cut from here.",
-      "limited-by-travel": "{side}: the cut stops {depth} mm down, where the mill’s Z travel ends.",
-      "limited-by-stick-out": "{side}: the cut stops {depth} mm down, before the holder touches the blank.",
-      "same-tool-number": "Another tool has this number too. Give each its own under Setup.",
-      "tool-not-needed": "This tool has nothing left to cut. You can remove it.",
-      "post-too-short": "The post needs {height} mm more room under the part. Use a taller post or blank, or lower the vise’s jaws.",
-      "post-no-room": "There is no room for a post under this part.",
-      "around-not-possible": "The last pass with the turning table is left out. The holder has no room beside this part.",
-      "post-not-shaped": "The post is only cut out from the sides. Choose a side to cut from, or turn on small steps."
+      "part-outside-stock": {
+        "why": "The part is {part} mm along {axis}, but the blank is only {blank} mm.",
+        "fix": "Use a blank of at least {suggested} mm that way, or lay the part another way."
+      },
+      "part-too-tall": {
+        "why": "The part is {part} mm tall and needs a blank of at least {needed} mm, but the blank is {blank} mm high.",
+        "fix": "Use a taller blank. {suggested} mm also leaves room for the vise. Laying the part another way can help too."
+      },
+      "stock-below-table": {
+        "why": "The blank is {blank} mm high, but its top is only {top} mm above the table. Its bottom would be {distance} mm below the table.",
+        "fix": "One of these two numbers can’t be right. Measure both again."
+      },
+      "stock-not-held": {
+        "why": "The vise doesn’t hold the blank. The jaws end {jaws} mm above the table, and the bottom of the blank is at {underside} mm.",
+        "fix": "Put the blank deeper in the vise. If it already is, one of these numbers can’t be right, so measure them again."
+      },
+      "spindle-speed": {
+        "why": "The spindle is set to {now} rpm, but this mill turns between {min} and {max} rpm.",
+        "fix": "Enter a speed in that range."
+      },
+      "feed-too-fast": {
+        "why": "The feed is set to {now} mm/min, but this mill moves at {max} mm/min at most.",
+        "fix": "Lower the feed."
+      },
+      "plunge-too-fast": {
+        "why": "The feed going down is set to {now} mm/min, but this mill moves at {max} mm/min at most.",
+        "fix": "Lower the feed going down."
+      },
+      "cuts-into-part": {
+        "why": "{side}: the path the app made would cut {depth} mm into the part, so the app stopped it.",
+        "fix": "No number of yours has to be wrong. Try another tool or lay the part another way, and report this with the details below."
+      },
+      "past-travel-lift": {
+        "why": "{side}: to clear the blank, the tool must pull back {distance} mm further than the mill’s {axis} travel goes.",
+        "fix": "Let the tool stick out {distance} mm less. A smaller blank, or laying the part another way, can help too."
+      },
+      "past-travel-lift-far": {
+        "why": "{side}: to clear the blank, the tool must pull back {distance} mm further than the mill’s {axis} travel goes. The blank reaches too close to the spindle.",
+        "fix": "Lay the part so that it is less tall, or use a shorter blank or a lower post. Pushing the tool further into its holder isn’t enough here."
+      },
+      "past-travel-place": {
+        "why": "{side}: the path goes {distance} mm past the end of the mill’s {axis} travel, because of where the blank sits.",
+        "fix": "Move the blank {distance} mm {toward}, then measure its place again."
+      },
+      "past-travel-tilted": {
+        "why": "{side}: the path goes {distance} mm past the end of the mill’s {axis} travel, because of where the blank sits at this angle.",
+        "fix": "Move the blank closer to the middle of the table, or leave this side out."
+      },
+      "past-travel-size": {
+        "why": "{side}: cutting around this blank takes {distance} mm more {axis} travel than the mill has.",
+        "fix": "Moving the blank won’t solve this. Use a blank that is {distance} mm smaller that way, or lay the part another way."
+      },
+      "tool-not-for-material": {
+        "why": "This tool isn’t known to be made for {material}, and the app only cuts {material} with a tool that is.",
+        "fix": "Choose {tools}."
+      },
+      "tool-not-for-material-round": {
+        "why": "The app can’t plan a ball end mill in {material} yet.",
+        "fix": "Choose {tools}."
+      },
+      "material-not-ready": {
+        "why": "The app can’t plan a safe cut in {material} yet. {why}",
+        "fix": "Choose another material."
+      },
+      "nothing-to-cut-travel": {
+        "why": "No side can be cut. The tip of the tool stops {distance} mm short of the blank, where the mill’s Z travel ends.",
+        "fix": "Let the tool stick out more than {distance} mm further, or raise the blank."
+      },
+      "nothing-to-cut-stick-out": {
+        "why": "No side can be cut. The tool sticks out so little that its holder would touch the blank first.",
+        "fix": "Let the tool stick out further."
+      },
+      "nothing-to-cut-vise": {
+        "why": "No side can be cut. The vise jaws come up to the top of the blank or higher.",
+        "fix": "Measure the jaws and the top of the blank again. The part has to stand above the jaws."
+      },
+      "nothing-to-cut-empty": {
+        "why": "The tools can reach the blank, but find nothing to take off with these choices.",
+        "fix": "Check that the blank is bigger than the part, or use a thinner tool."
+      },
+      "deeper-than-tool": {
+        "why": "Each pass is {depth} mm deep, but this tool only cuts along {length} mm.",
+        "fix": "Lower the depth per pass to {length} mm or less."
+      },
+      "material-left": {
+        "why": "About {volume} mm³ stays around the part, where these tools can’t reach from the chosen sides.",
+        "fix": "Cut from another side too, or add a thinner tool."
+      },
+      "round-foot": {
+        "why": "The tool’s round end leaves the lowest {height} mm of the walls too thick.",
+        "fix": "Use a taller blank, or lower the vise’s jaws."
+      },
+      "kept-off-walls": {
+        "why": "The tool only cuts along {length} mm. Deeper than that it stays up to {gap} mm off the walls, so that its smooth shank doesn’t rub.",
+        "fix": "Cuts from other sides can still take that off. If they don’t, use a tool that cuts along more of its length."
+      },
+      "bottom-gripped": {
+        "why": "The bottom {height} mm of the part is inside the vise, so it is not cut.",
+        "fix": "To cut it too, leave a standoff post under the part or use a taller blank."
+      },
+      "out-of-reach-travel": {
+        "why": "{side}: not cut. The tip of the tool stops {distance} mm short of the blank, where the mill’s Z travel ends.",
+        "fix": "Let the tool stick out more than {distance} mm further, or leave this side out."
+      },
+      "out-of-reach-stick-out": {
+        "why": "{side}: not cut. The tool sticks out so little that its holder would touch the blank first.",
+        "fix": "Let the tool stick out further."
+      },
+      "out-of-reach-vise": {
+        "why": "{side}: not cut. The vise jaws come up to the top of the blank or higher.",
+        "fix": "Measure the jaws and the top of the blank again."
+      },
+      "nothing-left": {
+        "why": "{side}: nothing is left to cut from here.",
+        "fix": "You can leave this side out."
+      },
+      "limited-by-travel": {
+        "why": "{side}: the cut stops {depth} mm down, where the mill’s Z travel ends.",
+        "fix": "If the part goes deeper, let the tool stick out more or cut from another side too."
+      },
+      "limited-by-stick-out": {
+        "why": "{side}: the cut stops {depth} mm down, before the holder touches the blank.",
+        "fix": "If the part goes deeper, let the tool stick out more or cut from another side too."
+      },
+      "same-tool-number": {
+        "why": "Another tool of this job has this number too, so the mill can’t tell them apart.",
+        "fix": "Give each tool its own number."
+      },
+      "tool-not-needed": {
+        "why": "This tool has nothing left to cut.",
+        "fix": "You can remove it."
+      },
+      "post-too-short": {
+        "why": "The post needs {height} mm more room under the part, or the holder comes too close to the vise.",
+        "fix": "Use a taller post or blank, or lower the vise’s jaws."
+      },
+      "post-no-room": {
+        "why": "There is no room for a post under this part.",
+        "fix": "Turn the post off, or lay the part with a flat face down."
+      },
+      "around-not-possible": {
+        "why": "The last pass with the turning table is left out. The holder has no room beside this part.",
+        "fix": "A taller post makes more room."
+      },
+      "post-not-shaped": {
+        "why": "The post is only cut out from the sides, and none is chosen.",
+        "fix": "Choose a side to cut from, or turn on small steps."
+      }
     },
     "beta": "Beta.",
     "inFiles": "The gcode is over the {size} this mill accepts, so it is saved as {n} files that run one after the other.",
-    "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool.",
+    "tooLarge": "The gcode is larger than the {size} this mill accepts for one file, and splitting it isn’t enough. Use deeper passes or a larger tool.",
     "tools": "Tools",
     "toolN": "Tool {n}",
     "addTool": "Add a tool",
@@ -312,6 +433,7 @@
       "stepWarning": "Larger than advised. Round shapes get flat spots.",
       "busy": "Looking at the part…",
       "useAll": "Use all suggestions",
+      "noAdvice": "No advice, because looking at this part failed. See the top of this page.",
       "nothing": "The sides, tool and way it lies suit this part.",
       "noDetails": "No spots found that these tools and sides miss. Leftovers under about half a millimetre don’t show here, but the simulator finds them.",
       "lie": "Laid another way, the tool should miss about {left} mm³ instead of {now} mm³, or need fewer sides.",
@@ -608,7 +730,67 @@
       }
     },
     "care": "Look out:",
-    "allMaterials": "Compare materials"
+    "allMaterials": "Compare materials",
+    "toward": {
+      "left": "to the left",
+      "right": "to the right",
+      "front": "to the front",
+      "back": "to the back",
+      "down": "down",
+      "up": "up"
+    },
+    "change": {
+      "title": "Where to change it:",
+      "guess": "{name} (still a guess)",
+      "lie": "How the part lies",
+      "sides": "Cut from",
+      "number": "Number of tool {n}"
+    },
+    "toFix": {
+      "one": "1 thing to fix:",
+      "other": "{n} things to fix:"
+    },
+    "step": {
+      "side": "{tool} from {side}",
+      "around": "{tool}, the last pass while the table turns",
+      "tool": "Tool {n}"
+    },
+    "slow": "Still working. A ball end mill, a thin tool, small steps and shallow passes all take longer to work out.",
+    "failure": {
+      "during": {
+        "advice": "while it looked at the part",
+        "plan": "while it worked out the toolpath",
+        "planStep": "while it worked out the toolpath ({step})",
+        "gcode": "while it wrote the gcode",
+        "simulate": "while it ran the gcode in the simulator"
+      },
+      "load": {
+        "why": "The app couldn’t load the part of itself that does this work. That happens when the app was updated after you opened this page.",
+        "fix": "Reload the page. Your part and settings are kept."
+      },
+      "offline": {
+        "why": "The app needs to load a part of itself for this, and this device is offline.",
+        "fix": "Connect to the internet, then reload the page. Your part and settings are kept."
+      },
+      "memory": {
+        "why": "This device ran out of memory {during}.",
+        "fix": "Close other tabs and apps and try again. A part exported at a lower quality, a thicker tool or deeper passes need less. A computer has more room than a phone."
+      },
+      "other": {
+        "why": "The app hit a fault of its own {during}.",
+        "fix": "Try again. If it comes back, undo the last thing you changed, and report it with the details below."
+      },
+      "reported": "What went wrong inside: {detail}",
+      "noAdvice": "So it didn’t check if this part needs a post, more sides or small steps. Choose those yourself.",
+      "retry": "Try again",
+      "reload": "Reload the page"
+    },
+    "details": {
+      "copy": "Copy the details",
+      "copied": "Copied. Paste it where you report this.",
+      "byHand": "Copy this text:",
+      "note": "The details hold your settings and these messages, not your design."
+    }
   },
   "setup": {
     "intro": "One small thing at a time, with a picture of what to measure. You need calipers, a ruler, the blank, the vise and the tools of this job.",
@@ -877,7 +1059,7 @@
   },
   "simulate": {
     "busy": "Running the gcode…",
-    "blocked": "There is no gcode to run. See what to change under Plan.",
+    "blocked": "There is no gcode to run, because this job can’t be cut as it is. See what to change under Plan.",
     "clean": "No problems found.",
     "unsure": "No problems found with these numbers.",
     "guesses": "But {n} of {all} measurements are guesses, and this check is only as good as they are. Enter yours under Setup before a real cut.",
@@ -953,7 +1135,7 @@
     "compare": {
       "start": "Compare with the improvements off",
       "busy": "Running the job without the improvements…",
-      "failed": "The comparison didn’t work. Try again.",
+      "failed": "The comparison didn’t work.",
       "none": "Without the improvements, this job can’t be cut at all. Turn them off under Plan to see why.",
       "head": {
         "off": "Off",
@@ -973,8 +1155,8 @@
     "saveFile": "Save file {i} of {n}",
     "of": "of-{n}",
     "waiting": "The simulator is still checking this job.",
-    "blocked": "This job can’t be saved yet. See Simulate.",
-    "noPlan": "This job can’t be saved yet. See Plan.",
+    "blocked": "This job can’t be saved, because the simulator found a problem in it. See what it is under",
+    "noPlan": "This job can’t be saved, because it can’t be cut as it is. See what to change under",
     "guesses": "{n} of {all} measurements are still guesses. You can save the gcode once all of them are yours.",
     "doubts": "Some of your measurements can’t be right. Look for the red notes, then you can save the gcode.",
     "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button.",

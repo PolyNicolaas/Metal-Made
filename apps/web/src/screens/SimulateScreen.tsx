@@ -8,6 +8,7 @@ import type { PlanState } from '../job/use-plan';
 import type { Playback } from '../job/use-playback';
 import { fill, showNumber } from '../ui/format';
 import { Comparison } from './Comparison';
+import { PlanFailed } from './PlanFailed';
 import { stepAt } from '../viewer/replay';
 
 const t = text.simulate;
@@ -29,14 +30,14 @@ function axesOf({ carriedBy, turning }: Mill): string {
 const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
   fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[obstacle], { n: detail }), detail, value: showNumber(value, 2) });
 
-export function SimulateScreen({ plan: { answer, busy, failed, simulated }, playback, settled, comparison: before }: { plan: PlanState; playback: Playback; settled: SettledJob; comparison: ComparisonState }) {
+export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry }, playback, settled, comparison: before }: { plan: PlanState; playback: Playback; settled: SettledJob; comparison: ComparisonState }) {
   const head = (
     <>
       <h1>{text.steps.simulate}</h1>
       <p className="soft">{text.workflow.notes.simulate}</p>
     </>
   );
-  if (failed) return <>{head}<p role="status" className="bad">{text.plan.failed}</p></>;
+  if (failed) return <>{head}<PlanFailed failure={failed} settled={settled} retry={retry} /></>;
   if (!busy && answer && answer.gcode === null) return <>{head}<p role="status"><a href="#plan">{t.blocked}</a></p></>;
   if (busy || !simulated || !answer?.gcode) return <>{head}<p role="status">{t.busy}</p></>;
 
@@ -83,7 +84,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
         </p>
       )}
       {settled.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
-      {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} clock={clock} />}
+      {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} settled={settled} clock={clock} />}
       <div className="player">
         <button type="button" onClick={toggle}>
           {playing ? t.pause : t.play}

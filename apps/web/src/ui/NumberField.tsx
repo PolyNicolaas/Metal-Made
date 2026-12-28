@@ -8,6 +8,8 @@ import { TroubleButton, TroublePanel, type Setting } from './Trouble';
 const DECIMALS = 3;
 
 interface Props {
+  /** For a field that a link elsewhere leads to. */
+  id?: string;
   label: string;
   /** What the person entered. Null follows the suggestion. */
   value: number | null;
@@ -30,8 +32,9 @@ interface Props {
   onChange: (value: number | null) => void;
 }
 
-export function NumberField({ label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, trouble, onChange }: Props) {
-  const id = useId();
+export function NumberField({ id: given, label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, trouble, onChange }: Props) {
+  const own = useId();
+  const id = given ?? own;
   const shown = value === null ? '' : String(Number((value * scale).toFixed(decimals)));
   const [helping, setHelping] = useState(false);
   const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number

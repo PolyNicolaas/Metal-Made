@@ -1,12 +1,14 @@
+import type { SettledJob } from '@metal-made/job';
 import type { Simulation } from '@metal-made/simulator';
 import text from '../config/text.json';
 import type { ComparisonState } from '../job/use-comparison';
 import { fill, showNumber } from '../ui/format';
+import { failureWords } from './plan-words';
 
 const t = text.simulate.compare;
 
 /** What the post and the small turns change about this job. */
-export function Comparison({ result, comparison: { plain, state, start }, clock }: { result: Simulation; comparison: ComparisonState; clock: (seconds: number) => string }) {
+export function Comparison({ result, comparison: { plain, state, failed, start }, settled, clock }: { result: Simulation; comparison: ComparisonState; settled: SettledJob; clock: (seconds: number) => string }) {
   if (state === 'done' && !plain) return <p className="soft">{t.none}</p>;
   if (state !== 'done' || !plain)
     return (
@@ -14,7 +16,7 @@ export function Comparison({ result, comparison: { plain, state, start }, clock 
         <button type="button" disabled={state === 'busy'} onClick={start}>
           {state === 'busy' ? t.busy : t.start}
         </button>
-        {state === 'failed' && <p className="bad">{t.failed}</p>}
+        {failed && <p className="bad">{t.failed} {failureWords(failed, settled).why} {failureWords(failed, settled).fix}</p>}
       </>
     );
   const rows: [string, (s: Simulation) => string][] = [

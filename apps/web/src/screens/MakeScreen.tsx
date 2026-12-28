@@ -8,6 +8,7 @@ import { saveFile } from '../ui/save-file';
 import { ChangeTest } from './ChangeTest';
 import { GcodeView } from './GcodeView';
 import { isTooLarge } from './PlanResult';
+import { PlanFailed } from './PlanFailed';
 import { RecordCut } from './RecordCut';
 
 const t = text.make;
@@ -35,10 +36,10 @@ function SecondOpinion({ simulator: { name, url }, tools }: { simulator: NonNull
 }
 
 /** Hands over the gcode, but only when every number is measured and the simulator found no problem in exactly this text. */
-export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled, partName, change, cuts }: Props) {
+export function MakeScreen({ plan: { answer, busy, failed, simulated, retry }, settled, partName, change, cuts }: Props) {
   const gcode = busy ? null : (answer?.gcode ?? null);
   const files = busy ? [] : (answer?.files ?? []);
-  const noPlan = failed || (!busy && answer !== null && (gcode === null || isTooLarge(files, settled)));
+  const noPlan = failed !== null || (!busy && answer !== null && (gcode === null || isTooLarge(files, settled)));
   const blocked = simulated !== null && simulated.result.issues.some((i) => i.level === 'problem');
   const changes = !busy && answer !== null && new Set(answer.plan.sides.map((s) => s.tool)).size > 1;
   const locked = changes && !change.tested;
@@ -67,7 +68,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         </button>
       )}
       <div role="status">
-        {!checked && (!locked || noPlan || blocked) && <p className={noPlan || blocked ? 'bad' : undefined}>{noPlan ? t.noPlan : blocked ? t.blocked : t.waiting}</p>}
+        {failed ? <PlanFailed failure={failed} settled={settled} retry={retry} /> : !checked && (!locked || noPlan || blocked) && <p className={noPlan || blocked ? 'bad' : undefined}>{noPlan ? <>{t.noPlan} <a href="#plan">{text.steps.plan}</a></> : blocked ? <>{t.blocked} <a href="#simulate">{text.steps.simulate}</a></> : t.waiting}</p>}
         {(guessed > 0 || doubtful) && (
           <p className="bad">
             {doubtful ? t.doubts : fill(t.guesses, { n: String(guessed), all: String(all) })} <a href="#setup">{text.steps.setup}</a>

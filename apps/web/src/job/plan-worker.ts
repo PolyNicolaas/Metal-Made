@@ -2,6 +2,7 @@ import { writeFiles, type GcodeJob } from '@metal-made/gcode';
 import { simulatorInput, type SettledJob } from '@metal-made/job';
 import { simulate, type Simulation, type SimulatorInput } from '@metal-made/simulator';
 import { plan, type Plan, type PlanInput, type SidePlan } from '@metal-made/toolpath';
+import { answerWith } from './run-worker';
 
 export interface PlanRequest {
   input: PlanInput;
@@ -23,14 +24,16 @@ export type WorkerMessage = { planned: PlanAnswer } | { simulated: SimulatedJob 
 
 const send = (message: WorkerMessage) => self.postMessage(message);
 
-self.onmessage = ({ data }: MessageEvent<PlanRequest>) => {
-  const made = plan(data.input);
+answerWith<PlanRequest>({ doing: 'plan' }, (data, starts) => {
+  const made = plan(data.input, (step) => starts({ doing: 'plan', step }));
+  starts({ doing: 'gcode' });
   const files = made.usable ? writeFiles(made, data.gcode) : [];
   const gcode = files.length ? files.join('') : null;
   const sides = made.sides.map(({ tool, side, view, path }) => ({ tool, side, view, path }));
   send({ planned: { plan: { ...made, sides }, gcode, files } });
   if (gcode === null) return;
+  starts({ doing: 'simulate' });
   // only the text goes in, so the simulator checks the plan instead of repeating it
   const input = simulatorInput(data.settled, made);
   send({ simulated: { input, result: simulate(files, input) } });
-};
+});

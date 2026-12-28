@@ -1,3 +1,8 @@
-import { advise, type AdviceInput } from '@metal-made/advice';
+import { advise, type Advice, type AdviceInput } from '@metal-made/advice';
+import { answerWith } from './run-worker';
 
-self.onmessage = ({ data }: MessageEvent<AdviceInput>) => self.postMessage(advise(data));
+export interface AdviceAnswer {
+  advice: Advice;
+}
+
+answerWith<AdviceInput>({ doing: 'advice' }, (input) => self.postMessage({ advice: advise(input) } satisfies AdviceAnswer));
