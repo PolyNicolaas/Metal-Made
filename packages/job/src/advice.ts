@@ -1,6 +1,6 @@
 import type { Advice, AdviceInput } from '@metal-made/advice';
 import { reachOf } from '@metal-made/advice';
-import type { Catalog, Tool } from '@metal-made/catalog';
+import { madeForOther, toolsToPlanWith, type Catalog, type Tool } from '@metal-made/catalog';
 import { move, multiply, type Triangles } from '@metal-made/toolpath';
 import { laid, otherTool, type Job } from './job';
 import { sideFor, type SettledJob } from './settle';
@@ -9,6 +9,14 @@ import { levelSides, lookOf } from './turns';
 
 const CLEARANCE = 5; // above the blank
 const asTool = ({ id, diameter, cuttingLength }: Tool) => ({ id, diameter: diameter.value, cuttingLength: cuttingLength.value });
+
+/** The tools worth advising: one for each diameter. The chosen ones come first, then those known to suit the material. */
+function toolsToAdvise({ mill, material, tools }: SettledJob, catalog: Catalog): Tool[] {
+  const chosen = tools.map((t) => t.tool);
+  const others = toolsToPlanWith(catalog, mill).filter((tool) => !madeForOther(tool, material));
+  const inOrder = [...chosen, ...others.filter((tool) => tool.cuts), ...others.filter((tool) => !tool.cuts)];
+  return inOrder.filter((tool, i) => inOrder.findIndex((o) => o.diameter.value === tool.diameter.value) === i);
+}
 
 /** What the advice needs to know about a job. */
 export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles, catalog: Catalog): AdviceInput {
@@ -28,7 +36,7 @@ export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles,
     between: sides.filter((s) => s.between).map((s) => lookOf(s.pose)),
     canTurn: canStep,
     tools: tools.map((t) => asTool(t.tool)),
-    allTools: catalog.tools.map(asTool),
+    allTools: toolsToAdvise(settled, catalog).map(asTool),
     holderRadius: Math.max(...tools.map((t) => t.holder.nutRadius.value)),
     post: post !== null,
     room: [x - around, y - around, mill.travel.z.max - offset - CLEARANCE + measured.tableOffset - spare],

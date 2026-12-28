@@ -76,6 +76,8 @@ button, .button { font: inherit; font-weight: 500; color: inherit; background: v
 }
 select { font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 5px; min-height: 44px; padding: 8px 10px; }
 .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px 40px; margin-top: 32px; align-items: start; }
+.entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); column-gap: 40px; align-items: start; }
+.groups + section { margin-top: 32px; }
 .values { margin: 0; }
 .values > div { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
 .values dt { color: var(--soft); }
@@ -83,8 +85,10 @@ select { font: inherit; color: inherit; background: var(--field); border: 1px so
 .basis { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
 .basis.guess { color: var(--warn); }
 details { border-top: 1px solid var(--line); }
+summary .note { display: block; font-weight: 400; }
 summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; font-weight: 500; }
 .warn { color: var(--warn); }
+summary .note.warn { color: var(--warn); }
 .basis.inline { display: inline; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 2px 12px; align-items: center; border-top: 1px solid var(--line); padding: 10px 0; }
 .field small { grid-column: 1 / -1; }

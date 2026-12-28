@@ -96,7 +96,9 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a side that faces down, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 
-**A tool's file holds** its diameter, cutting length, shank and flutes. Flat end mills are the only shape so far. Another shape, such as a ball end, also needs code in `packages/toolpath` and `packages/simulator`. Feeds and speeds follow from the material's file, and so does how easily a post bends.
+**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends.
+
+**A holder's file holds** its length, its nut and its `collets`: their sizes, and how much thinner a shank each can still hold.
 
 `checks/made-up-mills.ts` has two mills that don't exist, one with other turning axes and one with none. `checks/other-mills.test.ts` plans, writes and simulates the sample on both.
 

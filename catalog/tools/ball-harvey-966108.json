@@ -1,0 +1,53 @@
+{
+  "kind": "tool",
+  "id": "ball-harvey-966108",
+  "name": "Ball end mill, 1/8 inch (3.175 mm), long reach, Harvey 966108",
+  "sources": {
+    "maker": {
+      "basis": "published",
+      "title": "Harvey Tool’s page for this tool",
+      "url": "https://www.harveytool.com/products/tool-details-966108"
+    },
+    "shop": {
+      "basis": "published",
+      "title": "Penta’s ten tool pack for the V2-10",
+      "url": "https://www.pentamachine.com/all-products/p/harvey-tooling-10-tool-pack"
+    }
+  },
+  "shape": "ball-end-mill",
+  "product": {
+    "maker": "Harvey Tool",
+    "number": "966108",
+    "from": "shop"
+  },
+  "diameter": {
+    "value": 3.175,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "flutes": {
+    "value": 3,
+    "unit": "count",
+    "from": "maker"
+  },
+  "cuttingLength": {
+    "value": 4.7498,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "shankDiameter": {
+    "value": 3.175,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "reach": {
+    "value": 31.75,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "overallLength": {
+    "value": 63.5,
+    "unit": "mm",
+    "from": "maker"
+  }
+}

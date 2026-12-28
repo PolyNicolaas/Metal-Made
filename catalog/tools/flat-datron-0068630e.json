@@ -1,0 +1,61 @@
+{
+  "kind": "tool",
+  "id": "flat-datron-0068630e",
+  "name": "Flat end mill, 3 mm, Datron 0068630E",
+  "sources": {
+    "maker": {
+      "basis": "published",
+      "title": "Penta’s V2-10 Quick Start Guide: the tool that comes with the mill",
+      "url": "https://pentamachine.atlassian.net/wiki/download/attachments/1329201205/Penta_QuickStartGuide_V2-10_Booklet.pdf?api=v2"
+    },
+    "shop": {
+      "basis": "published",
+      "title": "Penta’s shop",
+      "url": "https://www.pentamachine.com/all-products/p/datron-single-flute-end-mill-3mm-dia-18-in-shank"
+    },
+    "cuts": {
+      "basis": "published",
+      "title": "Penta’s first-part tutorial: wax, plastic, wood and softer metals",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1415381955/V2+Series+First+Part+Tutorial+Rev-B"
+    }
+  },
+  "shape": "flat-end-mill",
+  "product": {
+    "maker": "Datron",
+    "number": "0068630E",
+    "from": "shop"
+  },
+  "diameter": {
+    "value": 3,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "flutes": {
+    "value": 1,
+    "unit": "count",
+    "from": "maker"
+  },
+  "cuttingLength": {
+    "value": 9,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "shankDiameter": {
+    "value": 3.175,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "overallLength": {
+    "value": 38,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "cuts": {
+    "materials": [
+      "aluminium-6061",
+      "machinable-wax",
+      "delrin"
+    ],
+    "from": "cuts"
+  }
+}

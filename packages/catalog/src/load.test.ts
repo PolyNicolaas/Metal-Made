@@ -115,6 +115,13 @@ describe('loadCatalog', () => {
     expect(problems({ 'a.json': mill })).toContain('holder "test-holder" does not exist');
   });
 
+  it('rejects a tool made for a material that is not there', () => {
+    const count = { value: 1, unit: 'count', from: 'made-up' };
+    const tool = { kind: 'tool', id: 'test-tool', name: 'Test tool', sources, shape: 'flat-end-mill', diameter: mm(3), flutes: count, cuttingLength: mm(9), shankDiameter: mm(3) };
+    expect(problems({ 'a.json': tool })).toBe('');
+    expect(problems({ 'a.json': { ...tool, cuts: { materials: ['cheese'], from: 'made-up' } } })).toContain('material "cheese" does not exist');
+  });
+
   it('reports every problem at once', () => {
     expect(problems({ 'a.json': {}, 'b.json': mill }).split('\n').length).toBeGreaterThan(1);
   });

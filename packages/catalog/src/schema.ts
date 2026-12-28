@@ -219,17 +219,26 @@ export const holderSchema = z.strictObject({
   /** From the spindle face to the end of the collet nut. */
   length: positive('length'),
   nutRadius: positive('length'),
+  /** The collets it takes. Each holds a shank of its size, or thinner by at most what it closes. */
+  collets: z.strictObject({ sizes: z.array(z.number().positive()).min(1), closes: z.number().nonnegative(), unit: z.literal('mm'), from }).optional(),
 });
 
 export const toolSchema = z.strictObject({
   kind: z.literal('tool'),
   ...entry,
-  shape: z.enum(['flat-end-mill']),
+  shape: z.enum(['flat-end-mill', 'ball-end-mill']),
+  /** What to order, for a tool of one maker. */
+  product: z.strictObject({ maker: text, number: text, from }).optional(),
   diameter: positive('length'),
   flutes: amount('count', z.number().int().positive()),
   cuttingLength: positive('length'),
   /** Of the smooth part above the cutting edges. */
   shankDiameter: positive('length'),
+  /** How deep it gets along a wall, for a tool with a thinner neck above its cutting edges. */
+  reach: positive('length').optional(),
+  overallLength: positive('length').optional(),
+  /** Ids of the materials it is made for, when that is known. */
+  cuts: z.strictObject({ materials: z.array(id).min(1), from }).optional(),
 });
 
 export const materialSchema = z.strictObject({

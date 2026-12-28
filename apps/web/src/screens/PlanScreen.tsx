@@ -1,11 +1,11 @@
-import type { Catalog, Tool, Unit } from '@metal-made/catalog';
+import { madeForOther, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
 import { emptyTool, otherTool, finishingValues, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
-import { fill } from '../ui/format';
+import { fill, namesOf } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { Improvements } from './Improvements';
 import { PlanResult } from './PlanResult';
@@ -36,8 +36,8 @@ const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[]; open?: boolea
   { id: 'speeds', values: ['spindle', 'feed', 'plunge', 'rampAngle'] },
 ];
 /** The next one down, because a thinner tool reaches what the last one left. */
-const nextTool = (tools: Tool[], last: Tool) =>
-  tools.filter((o) => o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
+const nextTool = (tools: Tool[], last: Tool, material: Material) =>
+  tools.filter((o) => !madeForOther(o, material) && o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
 
 interface Props {
   state: JobState;
@@ -49,6 +49,7 @@ interface Props {
 
 export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
   const { job, change } = state;
+  const usable = toolsToPlanWith(catalog, settled.mill);
   const changeTool = (at: number, edit: (tool: JobTool) => JobTool) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? edit(own) : own)) }));
   // changed cutting values belong to the material and tool they were set for
   const pick = (label: string, list: { id: string; name: string }[], value: string, onPick: (id: string) => void) => (
@@ -76,7 +77,12 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
         const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
         return (
           <div key={at} className="tool">
-            {pick(name, catalog.tools, tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
+            {pick(name, usable, tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
+            {madeForOther(tool, settled.material) && (
+              <p className="warn">
+                {fill(t.madeForOther, { materials: namesOf(catalog.materials, tool.cuts!.materials), material: settled.material.name })}
+              </p>
+            )}
             {settled.tools.length > 1 && (
               <button type="button" className="link" aria-label={`${t.removeTool} ${name}`} onClick={() => change((j) => ({ ...j, tools: j.tools.filter((_, i) => i !== at) }))}>
                 {t.removeTool}
@@ -116,7 +122,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
           </div>
         );
       })}
-      <button type="button" onClick={() => change((j) => ({ ...j, tools: [...j.tools, { ...emptyTool, toolId: nextTool(catalog.tools, settled.tools.at(-1)!.tool).id }] }))}>
+      <button type="button" onClick={() => change((j) => ({ ...j, tools: [...j.tools, { ...emptyTool, toolId: nextTool(usable, settled.tools.at(-1)!.tool, settled.material).id }] }))}>
         {t.addTool}
       </button>
       {settled.tools.length > 1 && <p className="soft">{t.toolsNote}</p>}
