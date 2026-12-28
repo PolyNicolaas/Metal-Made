@@ -32,7 +32,7 @@ const UP = new Vector3(0, 0, 1); // in the scene
 
 /** The simulated job on its mill. Each piece hangs from the piece that carries it, as on the real machine. */
 export function buildMachine({ input, result }: SimulatedJob) {
-  const { tools, mill, vise, table } = input;
+  const { tools, mill, vise, clamps, table } = input;
   const { shapes, carriedBy } = mill;
   const { colours } = settings;
 
@@ -83,8 +83,7 @@ export function buildMachine({ input, result }: SimulatedJob) {
   const lying = poseOf({ lies: mill.lies, turning: [] }, []);
   onTable.matrix.set(lying[0], lying[1], lying[2], 0, lying[3], lying[4], lying[5], 0, lying[6], lying[7], lying[8], 0, 0, 0, 0, 1);
   [...stages.map((s) => s.group), onTable].reduce((carrier, next) => (carrier.add(next), next), tableSide);
-  const [x0, y0, z0, x1, y1, z1] = vise.box;
-  add(onTable, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
+  for (const [x0, y0, z0, x1, y1, z1] of [vise.box, ...clamps.map((c) => c.box)]) add(onTable, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
   const board = new Mesh(geometryOf(shapes.table), material(colours.table));
   board.position.z = table;
   onTable.add(board);

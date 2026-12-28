@@ -32,7 +32,11 @@ export interface SimulatorInput {
   table: number;
   stock: Box;
   vise: { box: Box; guessed: boolean };
+  /** Whatever else is fixed to the table, by the name the person gave it. */
+  clamps: { name: string; box: Box }[];
   part: Triangles;
+  /** What must stay under the part to hold it. */
+  post: Box | null;
   /** How hard the tools push, in newton, and how hard the material is to bend, in newton per square mm. Rough estimates. */
   push: { force: number; stiffness: number };
   /** The most the part may move from that, in mm. */
@@ -40,8 +44,8 @@ export interface SimulatorInput {
 }
 
 export type Moving = 'tool' | 'shank' | 'holder' | 'spindle';
-/** `mill` is any other piece of it, named in the issue's detail. */
-export type Obstacle = 'stock' | 'vise' | 'table' | 'mill';
+/** `clamp` is one the person added, and `mill` any other piece of the mill. Both are named in the issue's detail. */
+export type Obstacle = 'stock' | 'vise' | 'clamp' | 'table' | 'mill';
 export type IssueCode =
   | 'unreadable-line'
   | 'stops-itself'
@@ -61,13 +65,14 @@ export type IssueCode =
   | 'past-travel'
   | 'hits'
   | 'hits-guessed-vise'
-  /** Tilted, the holder or spindle only just misses something. */
+  /** Something only just misses the vise, a clamp, the table or the mill. */
   | 'passes-close'
   | 'shank-rubs'
   | 'cuts-with-spindle-off'
   | 'turns-inside-stock'
   | 'rapid-through-stock'
   | 'cuts-into-part'
+  | 'cuts-into-post'
   | 'overloaded'
   | 'bites-too-much'
   | 'plunges-too-fast'

@@ -659,7 +659,8 @@
       "fit": "Put the tool in",
       "mount": "Mount the vise",
       "level": "Turn the table flat",
-      "clamp": "Clamp the blank"
+      "clamp": "Clamp the blank",
+      "extras": "Look for anything outside the vise"
     },
     "clamp": [
       "Put the blank in the vise the way the job has it: {x} mm left to right, {y} mm front to back, {z} mm high.",
@@ -842,6 +843,25 @@
       "centre": "Centre of rotation",
       "unknown": "?",
       "note": "Drawn from your numbers and the guesses."
+    },
+    "extras": {
+      "how": [
+        "Look at the clamped blank from all sides. Look for clamps, screws and handles that stick out further than the vise you measured.",
+        "If there is nothing, press Done.",
+        "If there is something, first try to take it off, such as a loose handle. Otherwise add it here, and measure a box around all of it."
+      ],
+      "name": "Piece {n}",
+      "add": "Add a piece",
+      "remove": "Remove piece {n}",
+      "open": "Measure every number of each piece, or remove it.",
+      "around": "The planner doesn’t steer around these pieces. The simulator checks them, and you can’t save gcode that hits one.",
+      "values": {
+        "x": "Width, along X",
+        "y": "Depth, along Y",
+        "top": "Table to its highest point",
+        "centreX": "Its middle from the middle of the table, X",
+        "centreY": "Its middle from the middle of the table, Y"
+      }
     }
   },
   "gcode": {
@@ -883,7 +903,8 @@
     "obstacle": {
       "stock": "blank",
       "vise": "vise",
-      "table": "table"
+      "table": "table",
+      "clamp": "extra piece {n}"
     },
     "issues": {
       "unreadable-line": "A line can’t be read.",
@@ -903,7 +924,7 @@
       "past-travel": "The program goes past the end of the {detail} travel.",
       "hits": "The {moving} hits the {obstacle}.",
       "shank-rubs": "The smooth part of the tool, above its cutting edges, rubs on the blank. Use a tool that cuts along more of its length, or cut from another side.",
-      "passes-close": "With the part tilted, the {moving} passes within {value} mm of the {obstacle}. A small measuring mistake would make them touch. Use a post, a longer stick-out, or leave out that angle.",
+      "passes-close": "The {moving} passes within {value} mm of the {obstacle}. A small measuring mistake would make them touch. Measure again, use a post, or cut from fewer sides.",
       "hits-guessed-vise": "The {moving} hits the vise, but the vise’s size or place is still a guess. Measure it under Setup.",
       "cuts-with-spindle-off": "The tool cuts with the spindle off.",
       "turns-inside-stock": "The table turns while the tool is in the blank.",
@@ -916,7 +937,8 @@
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
       "change-too-low": "The tool is changed too close to the blank, vise or table.",
       "bends": "What is left under the part is thin. The part could move about {value} mm while it is cut. Use a wider post or lighter passes.",
-      "cut-loose": "The program cuts the part loose from the vise."
+      "cut-loose": "The program cuts the part loose from the vise.",
+      "cuts-into-post": "The program cuts {value} mm into the post that holds the part."
     },
     "bend": "The post lets the part move about {mm} mm at most. This is a rough estimate.",
     "compare": {
@@ -967,7 +989,8 @@
     "offset": "T{number} {offset} mm",
     "angled": "Use caution: this program tilts the part. It stops at every angled side, for every tool. Each time, check the angle, the vise and its clamps before you go on.",
     "around": "Use caution: this program ends with a pass where the table turns while the tool cuts. It first turns once around with the spindle off. Watch that nothing on the table catches.",
-    "post": "After the cut, saw the part off its post and finish the underside by hand."
+    "post": "After the cut, saw the part off its post and finish the underside by hand.",
+    "extras": "First check if anything sticks out further than the vise."
   },
   "camera": {
     "title": "Camera check",

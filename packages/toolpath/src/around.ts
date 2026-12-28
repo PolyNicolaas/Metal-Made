@@ -176,13 +176,13 @@ export function planAround(input: PlanInput, layout: Layout, use: ToolUse, done:
 
   const step = Math.min(rules.aroundStep, cutting.sidewaysStep * tool.diameter);
   const top = layout.part[5] + radius - step;
-  const lowest = Math.max(levelReach(layout, tool, rules.angledHolderGap), layout.part[2]);
+  const lowest = Math.max(levelReach(layout, tool), layout.part[2]);
   const rows = Array.from({ length: Math.max(0, Math.floor((top - lowest) / step) + 1) }, (_, i) => top - i * step);
   if (!rows.length) return null;
 
   const part = partReach(layout.solid, rows, radius, turn);
   const wider = Math.max(radius, tool.shankDiameter / 2) + rules.shankGap;
-  const [near, shank, holder] = stockReach(layout.stock, standing(layout.stock, done), rows, [radius, wider, tool.holderRadius + rules.angledHolderGap], turn) as [Float32Array[], Float32Array[], Float32Array[]];
+  const [near, shank, holder] = stockReach(layout.stock, standing(layout.stock, done), rows, [radius, wider, tool.holderRadius + rules.holderGap], turn) as [Float32Array[], Float32Array[], Float32Array[]];
   const deepest = Math.max(0, mill.travel.z.min - tool.offset + rules.travelMargin);
   const layer = cutting.depthPerPass * rules.aroundLayer;
   const samples = ROUND / SAMPLE;
@@ -201,7 +201,7 @@ export function planAround(input: PlanInput, layout: Layout, use: ToolUse, done:
       const a = Math.floor(k / PER_STOCK_SAMPLE) % (ROUND / STOCK_SAMPLE);
       const b = (a + 1) % (ROUND / STOCK_SAMPLE);
       const held = Math.max(shank[row]![a]!, shank[row]![b]!) - tool.cuttingLength;
-      const kept = Math.max(holder[row]![a]!, holder[row]![b]!) - tool.stickOut + rules.angledHolderGap;
+      const kept = Math.max(holder[row]![a]!, holder[row]![b]!) - tool.stickOut + rules.holderGap;
       raised[k] = Math.max(deepest, beside - here > jump ? beside : here, held, kept);
     }
     return raised;

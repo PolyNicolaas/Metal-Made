@@ -41,7 +41,7 @@ it('asks for the tool length again when the tool sticks out differently or is an
 });
 
 it('asks for the blank again when the part is turned or another one is opened', () => {
-  const placed = enterMeasured(enterReading(vise({ ...emptyJob, done: { ready: true, mount: true, level: true, clamp: true } }), mill, 'blankLeft', 10), mill, 'stockX', 36);
+  const placed = enterMeasured(enterReading(vise({ ...emptyJob, done: { ready: true, mount: true, level: true, clamp: true, extras: true } }), mill, 'blankLeft', 10), mill, 'stockX', 36);
   for (const next of [laid(placed, emptyJob.turned), forNewPart(placed)]) {
     expect([next.measured.centreX, next.readings.blankLeft, next.done.clamp, next.measured.viseCentreX]).toEqual([null, null, false, 2]);
   }

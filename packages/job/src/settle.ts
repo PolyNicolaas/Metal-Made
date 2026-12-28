@@ -3,7 +3,7 @@ import { toolsToPlanWith, type Amount, type Catalog, type Holder, type Material,
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
-import { cuttingValues, finishingValues, measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
+import { clampMeasurements, cuttingValues, finishingValues, measurements, toolMeasurements, type Clamp, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
 import { angledSide, canGoAround, goingAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
 
@@ -89,7 +89,11 @@ export interface SettledJob {
   suggested: { measured: Record<Measurement, number> };
   /** Measurements that are still the app's guess. */
   guesses: Measurement[];
-  /** Every measurement the job asks for, those of the tools included. */
+  /** What else is fixed to the table. The simulator only knows those with every number measured. */
+  clamps: Clamp[];
+  /** Whether the person looked for anything outside the vise's box, and measured all of it. */
+  extrasChecked: boolean;
+  /** Every measurement the job asks for, those of the tools and clamps included. */
   asked: { all: number; guessed: number };
   /** The chosen sides, then the small turns between them. */
   sides: Side[];
@@ -161,6 +165,9 @@ function remembered<T>(triangles: Triangles, key: string, work: () => T): T {
 const pushOf = ({ cuttingForce }: Material, tools: SettledTool[]) =>
   Math.max(...tools.map(({ tool, cutting }) => (cuttingForce.value * cutting.depthPerPass * cutting.feed) / (cutting.spindle * tool.flutes.value)));
 
+const openIn = (clamp: Clamp) => clampMeasurements.filter((k) => clamp[k] === null).length;
+export const extrasChecked = ({ done, clamps }: Pick<Job, 'done' | 'clamps'>): boolean => done.extras && clamps.every((c) => !openIn(c));
+
 /** Fills in everything the person left open. */
 export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Catalog, preferred: { material?: string; tool?: string } = {}): SettledJob {
   const material = choose(catalog.materials, job.materialId, preferred.material);
@@ -229,9 +236,11 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     measured: prefer(m, suggested.measured),
     suggested,
     guesses,
+    clamps: job.clamps,
+    extrasChecked: extrasChecked(job),
     asked: {
-      all: asks.length + job.tools.length * toolMeasurements.length,
-      guessed: guesses.length + job.tools.reduce((n, t) => n + toolMeasurements.filter((k) => t.measured[k] === null).length, 0),
+      all: asks.length + job.tools.length * toolMeasurements.length + job.clamps.length * clampMeasurements.length,
+      guessed: guesses.length + job.tools.reduce((n, t) => n + toolMeasurements.filter((k) => t.measured[k] === null).length, 0) + job.clamps.reduce((n, c) => n + openIn(c), 0),
     },
     sides,
     finish: job.finish,
@@ -284,7 +293,7 @@ export function gcodeJob(settled: SettledJob, partName: string): GcodeJob {
 const VISE: Measurement[] = ['viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'jawTop'];
 
 /** What the simulator may know: the machine, the tools and the blank, but nothing about the planned path. */
-export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan, 'stock' | 'placed'>): SimulatorInput {
+export function simulatorInput(settled: SettledJob, { stock, placed, post }: Pick<Plan, 'stock' | 'placed' | 'post'>): SimulatorInput {
   const { mill, material, measured: m, guesses } = settled;
   const table = -m.tableOffset;
   return {
@@ -304,7 +313,11 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
       box: [m.viseCentreX - m.viseX / 2, m.viseCentreY - m.viseY / 2, table, m.viseCentreX + m.viseX / 2, m.viseCentreY + m.viseY / 2, table + m.jawTop],
       guessed: VISE.some((k) => guesses.includes(k)),
     },
+    clamps: settled.clamps.flatMap(({ x, y, top, centreX, centreY }, i) =>
+      x === null || y === null || top === null || centreX === null || centreY === null ? [] : [{ name: String(i + 1), box: [centreX - x / 2, centreY - y / 2, table, centreX + x / 2, centreY + y / 2, table + top] }],
+    ),
     part: placed,
+    post,
     push: { force: pushOf(material, settled.tools), stiffness: material.stiffness.value },
     mostBend,
   };
