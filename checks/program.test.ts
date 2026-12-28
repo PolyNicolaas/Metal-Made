@@ -93,8 +93,10 @@ describe('the sample job', () => {
       ['a fast move through the blank', 'rapid-through-stock', (g) => g.replace(/^G1 /gm, 'G0 ')],
       ['an unknown code', 'unknown-code', (g) => g.replace('G21', 'G21 G33')],
       ['a damaged line', 'unreadable-line', (g) => g.replace('G21', 'G21\nX1..2')],
+      ['a work offset the mill still has', 'stops-itself', (g) => g.replace('#5421', '[#5421 + 1]')],
       ['no units', 'no-units', (g) => g.replace('G21', '')],
-      ['no tool length', 'no-tool-length', (g) => g.replace(/^G43.*$/gm, '')],
+      ['no tool length', 'stops-itself', (g) => g.replace(/^G43.*$/gm, '')],
+      ['no tool length on a mill that can’t check it', 'no-tool-length', (g) => g.replace(/^G(43|4) .*$/gm, '')],
       ['no end', 'no-end', (g) => g.replace('M30', '')],
       ['a second tool', 'wrong-tool', (g) => g.replace('T1 M6', 'T2 M6')],
       ['a spindle that is too fast', 'spindle-speed', (g) => g.replace(/^S\d+/gm, 'S99999')],
@@ -105,6 +107,24 @@ describe('the sample job', () => {
       ['a feed twice as fast as advised', 'bites-too-much', (g) => g.replace(/F(\d+)/g, (_, f) => `F${f * 2}`)],
     ])('notices %s', (_, code, edit) => {
       expect(codes(edit(gcode))).toContain(code);
+    });
+
+    it('stops by itself when the mill has another length for the tool', () => {
+      const run = simulate(gcode, { ...input, tools: input.tools.map((t) => ({ ...t, offset: t.offset + 1 })) });
+      expect(run.issues.map((i) => i.code)).toContain('stops-itself');
+      // before it came down, let alone cut
+      expect(run.steps.some((s) => s.kind === 'feed')).toBe(false);
+    });
+
+    it('brings the tool down slowly the first time, with the spindle off, and stops above the blank', () => {
+      const lines = gcode.split('\n');
+      const down = lines.findIndex((l) => l.startsWith('G1 '));
+      expect(lines[down]).toMatch(/^G1 Z[-\d.]+ F200$/);
+      expect(lines[down + 1]).toMatch(/^\(MSG,The tip of T1 must now be 5 mm further out than the top face/);
+      expect(lines.slice(down + 2, down + 4)).toEqual(['M0', 'S10000 M3']);
+      expect(lines.slice(0, down).some((l) => /M3$/.test(l))).toBe(false);
+      const { steps } = simulate(gcode, input);
+      expect(steps.find((s) => s.kind === 'feed')!.tip[2]).toBeCloseTo(input.stock[5] + 5, 3);
     });
 
     it('measures how close the result comes to the design', () => {
@@ -171,8 +191,9 @@ describe('a job with two tools', () => {
   });
 
   it.each<[string, string, (g: string) => string]>([
-    ['a change without a stop', 'change-without-pause', (g) => g.replace('T2 M6\nM0', 'T2 M6').replace(/^M0\n(?=S)/gm, '')],
-    ['the length of the tool before', 'no-tool-length', (g) => g.replace(/^G43 H2$/gm, '')],
+    ['a change without a stop', 'change-without-pause', (g) => g.replace('T2 M6\nM0', 'T2 M6').replace(/^M0\n(?=S|G54)/gm, '')],
+    ['the length of the tool before', 'stops-itself', (g) => g.replace(/^G43 H2$/gm, '')],
+    ['the length of the tool before on a mill that can’t check it', 'no-tool-length', (g) => g.replace(/^(G43 H2|G4 .*)$/gm, '')],
     ['the wrong length', 'wrong-tool', (g) => g.replace(/^G43 H2$/gm, 'G43 H1')],
     ['a change while the spindle turns', 'change-while-turning', (g) => g.replace('T2 M6', 'S5000 M3\nT2 M6')],
     ['a change down at the blank', 'change-too-low', (g) => g.replace('T2 M6', 'G53 G0 X0. Y0.\nG53 G0 Z-60.\nT2 M6')],
@@ -193,6 +214,16 @@ describe('a job with two tools', () => {
     const [first, second] = input.tools as [SimulatorInput['tools'][number], SimulatorInput['tools'][number]];
     const run = simulate(gcode, { ...input, tools: [first, { ...second, cuttingLength: 3, shankDiameter: 6 }] });
     expect(run.issues.some((i) => i.code === 'hits' && i.moving === 'shank')).toBe(true);
+  });
+
+  it('comes down slowly once with each tool, before its spindle starts', () => {
+    const parts = gcode.split(/^T\d+ M6$/m).slice(1);
+    expect(parts).toHaveLength(2);
+    for (const part of parts) {
+      expect(part.match(/^\(MSG,.*comes down slowly/gm)).toHaveLength(1);
+      expect(part.search(/^G1 Z\S+ F200$/m)).toBeGreaterThan(part.search(/^G4 /m));
+      expect(part.search(/ M3$/m)).toBeGreaterThan(part.search(/^G1 Z\S+ F200$/m));
+    }
   });
 
   it('comes with a test that cuts nothing and stops both tips at the same height', () => {

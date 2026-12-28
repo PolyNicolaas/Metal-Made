@@ -40,6 +40,7 @@ const program = {
   spindleOn: ['M3 S{spindle}', 'G4 P2000'],
   spindleOff: ['M5'],
   useOffsets: ['G43 H{tool}'],
+  checkPosition: [],
 };
 
 /** An upright mill. The table lies flat, tips about Y and spins about Z, and its middle is far from the machine's zero. */

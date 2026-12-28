@@ -5,12 +5,14 @@ import { compare } from './compare';
 import { poseOf } from './pose';
 import { rub } from './rub';
 import { cornersOf, inBox } from './solids';
+import { readWords, UnreadableSum } from './sums';
 import type { Issue, Simulation, SimulatorInput, Step, View } from './types';
 
 /** What this reader understands. A code must also be one that the mill knows. */
 const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 94]);
 const KNOWN_M = new Set([0, 1, 2, 3, 5, 6, 30]);
 const MM_PER_INCH = 25.4;
+const FIRST_POSITION = 5420; // where LinuxCNC keeps X, followed by the other axes in order
 const TRAVEL_SLACK = 0.006;
 const FACET_SLACK = 0.02;
 const MAX_GOUGE = 0.06;
@@ -28,7 +30,6 @@ interface Axes {
 }
 const STRAIGHT = ['x', 'y', 'z'] as const;
 const TURNING_LETTERS = ['A', 'B', 'C', 'U', 'V', 'W'];
-const WORD = /([A-Z])([-+]?(?:\d+\.?\d*|\.\d+))/g;
 
 interface Line {
   g: number[];
@@ -36,7 +37,7 @@ interface Line {
   values: Partial<Record<string, number>>;
 }
 /** The words of one line, or null when some of it makes no sense. Comments are dropped. */
-function readLine(raw: string): Line | null {
+function readLine(raw: string, parameter: (number: number) => number): Line | null {
   const code = raw
     .replace(/\([^)]*\)/g, '')
     .replace(/;.*/, '')
@@ -44,12 +45,15 @@ function readLine(raw: string): Line | null {
     .toUpperCase();
   const line: Line = { g: [], m: [], values: {} };
   if (code === '%') return line;
-  const words = [...code.matchAll(WORD)];
-  if (words.map((w) => w[0]).join('') !== code) return null;
-  for (const [, letter, number] of words) {
-    if (letter === 'G') line.g.push(Number(number));
-    else if (letter === 'M') line.m.push(Number(number));
-    else line.values[letter!] = Number(number);
+  try {
+    for (const [letter, number] of readWords(code, parameter)) {
+      if (letter === 'G') line.g.push(number);
+      else if (letter === 'M') line.m.push(number);
+      else line.values[letter] = number;
+    }
+  } catch (error) {
+    if (error instanceof UnreadableSum) return null;
+    throw error;
   }
   return line;
 }
@@ -221,11 +225,21 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     }
   };
 
+  /** What a program can ask the controller: where it stands, in the program's own units and with every offset counted. */
+  const parameter = (number: number): number => {
+    const axis = number - FIRST_POSITION;
+    const straight = STRAIGHT[axis];
+    if (straight) return (at[straight] - (straight === 'z' ? offsetOf(lengthOf) : centre[straight])) / (unit ?? 1);
+    const turned = letters.indexOf(TURNING_LETTERS[axis - STRAIGHT.length] ?? '');
+    if (turned < 0) throw new UnreadableSum();
+    return at.angles[turned]!;
+  };
+
   record('start');
   for (const raw of gcode.split(/\r?\n/)) {
     if (ended) break;
     lineNumber++;
-    const line = readLine(raw);
+    const line = readLine(raw, parameter);
     if (!line) {
       report('problem', 'unreadable-line');
       continue;
@@ -265,7 +279,13 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       if (lengthOf !== loaded) report('problem', 'wrong-tool');
     }
     if (g.includes(4)) {
-      time += (values.P ?? 0) / (mill.controller.waitsIn === 'seconds' ? 1 : 1000);
+      // a controller refuses to wait for less than nothing, which is how a program can make it stop
+      if (values.P === undefined || values.P < 0) {
+        report('problem', 'stops-itself');
+        ended = true;
+        continue;
+      }
+      time += values.P / (mill.controller.waitsIn === 'seconds' ? 1 : 1000);
       continue;
     }
     if (m.includes(0) || m.includes(1)) {

@@ -214,7 +214,7 @@ export function gcodeJob(settled: SettledJob, partName: string): GcodeJob {
     part: partName,
     mill,
     materialName: material.name,
-    tools: settled.tools.map(({ tool, number, measured, cutting }) => ({ number, name: tool.name, stickOut: measured.stickOut, cutting })),
+    tools: settled.tools.map(({ tool, number, measured, cutting }) => ({ number, name: tool.name, stickOut: measured.stickOut, offset: measured.offset, cutting })),
     stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop },
     tableOffset: m.tableOffset,
     guesses: settled.asked.guessed,

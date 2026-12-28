@@ -91,6 +91,12 @@ const program = z.strictObject({
   spindleOn: lines('spindle').min(1),
   spindleOff: lines().min(1),
   useOffsets: lines('tool'),
+  /**
+   * Makes the controller stop by itself unless it stands where the program thinks, at the safe position with the tool's length applied.
+   * {X}, {Y}, {Z} and the letter of each turning axis are filled in with what its position must read, and {slack} with what it may be off.
+   * Empty for a controller that can't work out such a sum.
+   */
+  checkPosition: z.array(text),
   end: lines(),
 });
 export type Program = z.infer<typeof program>;
@@ -197,9 +203,14 @@ export const millSchema = millShape.superRefine((mill, context) => {
   if (mill.lies.x.reduce((sum, v, i) => sum + v * mill.lies.z[i]!, 0) !== 0) wrong(['lies'], 'x and z must be square to each other');
   if (!mill.probe !== !mill.guide.probe) wrong(['guide', 'probe'], 'must be null when the mill has no probe, and only then');
   if (!mill.turning.length !== !mill.guide.tableOffset) wrong(['guide', 'tableOffset'], 'must be null when nothing turns, and only then');
-  const { turnTable } = mill.controller.program;
-  const asked = turnTable.flatMap((l) => [...l.matchAll(/\{(\w*)\}/g)].map((m) => m[1]!));
+  const { turnTable, checkPosition } = mill.controller.program;
+  const placesIn = (all: string[]) => all.flatMap((l) => [...l.matchAll(/\{(\w*)\}/g)].map((m) => m[1]!));
+  const asked = placesIn(turnTable);
   if (letters.some((l) => !asked.includes(l)) || asked.some((a) => !letters.includes(a))) wrong(['controller', 'program', 'turnTable'], `must fill in each turning axis by its letter (${letters.map((l) => `{${l}}`).join(' ') || 'none'})`);
+  const readings = ['X', 'Y', 'Z', ...letters];
+  const checked = placesIn(checkPosition).filter((p) => p !== 'slack');
+  if (checkPosition.length && (readings.some((l) => !checked.includes(l)) || checked.some((p) => !readings.includes(p))))
+    wrong(['controller', 'program', 'checkPosition'], `must check every axis (${readings.map((l) => `{${l}}`).join(' ')}), or be empty`);
 });
 
 export const holderSchema = z.strictObject({
