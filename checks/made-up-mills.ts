@@ -18,6 +18,8 @@ const shared = {
   holders: ['v2-extended'],
   simulator: null,
 };
+const say = { steps: ['Do it.'], from };
+const guide = { facing: say, ready: say, fitTool: say, mountVise: say, probe: null, touchBlock: say, tableOffset: null, shows: 'mm' };
 const controller = {
   fileExtension: '.tap',
   maxFileSize: { value: 1e7, unit: 'byte', from },
@@ -70,6 +72,7 @@ const tippingTable = {
   view: { up: [0, 0, 1], from: [-1, -1, 0.8] },
   cameraAngles: { blank: [[0, 0], [0, 30], [0, 60], [25, 30], [45, 20]], part: [[45, 0]] },
   tableOffset: mm(25),
+  guide: { ...guide, tableOffset: { ...say, unit: 'mm' } },
   safePosition: { x: mm(150), y: mm(-100), z: mm(0) },
   controller: { ...controller, program: { ...program, turnTable: ['G0 B{B} C{C}'], end: ['G49', 'G0 B0. C0.', 'M30'] } },
 };
@@ -96,6 +99,7 @@ const flatTable = {
   view: { up: [0, 0, 1], from: [-1, -1.3, 0.8] },
   cameraAngles: null,
   tableOffset: mm(0),
+  guide,
   safePosition: { x: mm(0), y: mm(80), z: mm(0) },
   controller: { ...controller, program: { ...program, turnTable: [], end: ['G49', 'M30'] } },
 };

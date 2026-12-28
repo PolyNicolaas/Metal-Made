@@ -299,16 +299,57 @@
     }
   },
   "setup": {
+    "intro": "One small thing at a time, with a picture of what to measure. You need calipers, a ruler, the blank, the vise and the tools of this job.",
+    "saved": "Your numbers are kept on this device, so you can stop and come back.",
+    "start": "Start",
+    "continue": "Continue",
+    "left": {
+      "one": "1 step to go.",
+      "other": "{n} steps to go."
+    },
+    "finished": "Every step is done.",
     "count": "{n} of {all} measured. The rest are guesses.",
     "all": "Everything is measured.",
     "keep": "Leave the mill’s work offsets at zero. The job finds the blank from these numbers.",
     "keepOffset": "Set the mill’s work offset to X {x}, Y {y} and Z 0. The job finds the blank from there with these numbers.",
     "groups": {
+      "mill": "Mill",
+      "tool": "Tool {number}: {tool}",
       "blank": "Blank",
+      "mount": "Vise and blank",
       "vise": "Vise",
-      "place": "Where the blank sits",
-      "mill": "Mill"
+      "place": "Where the blank sits"
     },
+    "state": {
+      "done": "Done",
+      "open": "To do",
+      "guess": "Guess: {value}"
+    },
+    "at": "Step {n} of {all}",
+    "list": "All steps",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "skip": "Skip for now",
+    "finish": "See the result",
+    "undo": "Not done after all",
+    "skipNote": "The job keeps the guess until you measure it.",
+    "from": "From",
+    "tasks": {
+      "ready": "Get the mill ready",
+      "fit": "Put the tool in",
+      "mount": "Mount the vise",
+      "level": "Turn the table flat",
+      "clamp": "Clamp the blank"
+    },
+    "clamp": [
+      "Put the blank in the vise the way the job has it: {x} mm left to right, {y} mm front to back, {z} mm high.",
+      "Let it rest flat, with at least {held} mm of its height between the jaws.",
+      "Tighten the vise. Then pull on the blank and try to turn it. It must not move at all."
+    ],
+    "clampAgain": "The jaws are now in another place than for the last blank. Measure the vise again in the next steps.",
+    "stickOutAim": "Let it stick out {n} mm from the nut. The job is planned with that.",
+    "keepTight": "Don’t loosen the tool after you have measured it. If you do, measure it again.",
     "values": {
       "stockX": "Width, along X",
       "stockY": "Depth, along Y",
@@ -321,36 +362,166 @@
       "viseX": "Width of the vise, along X",
       "viseY": "Depth of the vise, along Y",
       "viseCentreX": "Middle of the vise from the middle of the table, X",
-      "viseCentreY": "Middle of the vise from the middle of the table, Y"
+      "viseCentreY": "Middle of the vise from the middle of the table, Y",
+      "stickOut": "Tool sticking out of the holder",
+      "offset": "Tool length offset"
     },
-    "notes": {
-      "stockX": "Left to right, seen from the front.",
-      "stockY": "Front to back.",
-      "centreX": "Right is plus.",
-      "centreY": "Away from the front is plus.",
-      "viseX": "The jaws closed on the blank, at their widest.",
-      "viseCentreX": "Right is plus.",
-      "viseCentreY": "Away from the front is plus."
+    "titles": {
+      "tableOffset": "Find your table’s number",
+      "stockX": "Measure the width of the blank",
+      "stockY": "Measure the depth of the blank",
+      "stockZ": "Measure the height of the blank",
+      "viseX": "Measure the width of the vise",
+      "viseY": "Measure the depth of the vise",
+      "viseCentreX": "Is the vise in the middle, left to right?",
+      "viseCentreY": "Is the vise in the middle, front to back?",
+      "jawTop": "Measure how high the jaws are",
+      "stockTop": "Measure how high the blank is",
+      "centreX": "Where is the blank, left to right?",
+      "centreY": "Where is the blank, front to back?",
+      "stickOut": "Measure how far the tool sticks out",
+      "offset": "Find the length of the tool"
     },
+    "how": {
+      "tableOffset": [],
+      "stockX": [
+        "Put the blank in front of you the way it will sit in the vise.",
+        "Measure from left to right in two places. Enter the larger number."
+      ],
+      "stockY": [
+        "Keep the blank the same way round.",
+        "Measure from front to back in two places. Enter the larger number."
+      ],
+      "stockZ": [
+        "Measure from the bottom to the top in two places. Enter the larger number."
+      ],
+      "viseX": [
+        "Keep the blank clamped, because the jaws move.",
+        "Measure the vise from left to right at its widest. Count any screws that stick out."
+      ],
+      "viseY": [
+        "Measure the vise from front to back at its widest. Count any screws that stick out."
+      ],
+      "viseCentreX": [
+        "Measure both gaps along the middle of the table.",
+        "If the vise sticks out past the table, enter that gap with a minus."
+      ],
+      "viseCentreY": [
+        "Measure both gaps along the middle of the table.",
+        "If the vise sticks out past the table, enter that gap with a minus."
+      ],
+      "jawTop": [
+        "Measure from the table itself, not from the bottom of the vise.",
+        "Go to the highest point of the jaws. Count pins or screws that stick up."
+      ],
+      "stockTop": [
+        "Measure from the table itself to the top of the clamped blank."
+      ],
+      "centreX": [
+        "Measure from the left side of the vise to the left side of the blank.",
+        "If the blank sticks out past the vise, enter the gap with a minus."
+      ],
+      "centreY": [
+        "Measure from the front of the vise to the front of the blank.",
+        "If the blank sticks out past the vise, enter the gap with a minus."
+      ],
+      "stickOut": [
+        "Measure from the nut to the tip. The edges are sharp, so touch them lightly with the calipers."
+      ],
+      "offset": []
+    },
+    "readings": {
+      "tableLeft": "Gap on the left",
+      "tableRight": "Gap on the right",
+      "tableFront": "Gap at the front",
+      "tableBack": "Gap at the back",
+      "blankLeft": "Vise to blank, on the left",
+      "blankFront": "Vise to blank, at the front",
+      "block": "Height of the block",
+      "touch": "Z on the mill’s screen"
+    },
+    "worked": {
+      "viseCentreX": "The middle of the vise is {n} mm {side} of the middle of the table.",
+      "viseCentreY": "The middle of the vise is {n} mm {side} the middle of the table.",
+      "centreX": "The middle of the blank is {n} mm {side} of the middle of the table.",
+      "centreY": "The middle of the blank is {n} mm {side} the middle of the table.",
+      "offset": "The tool length offset is {n}."
+    },
+    "side": {
+      "x": [
+        "to the left",
+        "to the right"
+      ],
+      "y": [
+        "in front of",
+        "behind"
+      ],
+      "middle": "Exactly in the middle."
+    },
+    "missing": "First measure: {names}.",
+    "ways": {
+      "worked": "Measure the gaps",
+      "number": "Enter the middle itself",
+      "probe": "The mill measures it",
+      "block": "By hand, with a block"
+    },
+    "waysLabel": "How to measure",
+    "numberNotes": {
+      "x": "From the middle of the table. Right is plus, left is minus.",
+      "y": "From the middle of the table. Behind is plus, in front is minus."
+    },
+    "same": "That is {n}.",
+    "units": {
+      "mm": "mm",
+      "in": "inch"
+    },
+    "unitsLabel": "Unit of {of}",
+    "unitOf": {
+      "calipers": "your calipers",
+      "paper": "this number",
+      "screen": "the mill’s screen"
+    },
+    "doubts": {
+      "inches": "This looks like inches. Choose inch, then enter it again.",
+      "millimetres": "This looks like millimetres. Choose mm, then enter it again.",
+      "too-small": "The part is {n} mm this way, so it doesn’t fit in this blank.",
+      "below-table": "With the blank’s height, its bottom would be {n} mm below the table. Measure both again.",
+      "not-held": "The blank would hang {n} mm above the jaws. Measure the blank and the jaws again.",
+      "jaws-above": "The jaws would be higher than the blank. Measure both again."
+    },
+    "held": "The jaws hold the bottom {n} mm of the blank.",
     "camera": {
       "open": "Check with a camera",
       "differs": "The camera check disagrees on: {names}. Measure again before cutting.",
       "agrees": "The camera check agrees with your measurements."
     },
     "tool": {
-      "title": "Tool {number}: {tool}",
       "holder": "Tool holder",
       "number": "Tool number on the mill",
-      "values": {
-        "stickOut": "Tool sticking out of the holder",
-        "offset": "Tool length offset"
-      },
-      "notes": {
-        "stickOut": "From the nut to the tip.",
-        "offset": "The Z the mill shows with the tip at the job’s zero height: the centre of rotation, or the table if nothing turns."
-      },
+      "probed": "The number the mill shows",
+      "offsetNote": "Usually a minus number.",
+      "enterRow": "Now enter {n}, with its minus or plus, as the length of tool {number} on the mill.",
+      "checkRow": "Check that the mill has this length in the row of tool {number}.",
+      "follows": "Tool lengths you measured by hand change with this number. Look at them again, and enter them on the mill again.",
+      "clears": "If you change this, the length of the tool has to be measured again.",
       "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
       "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
+    },
+    "picture": {
+      "label": "Drawing of what to measure",
+      "front": "Front",
+      "back": "Back",
+      "left": "Left",
+      "right": "Right",
+      "table": "Table",
+      "vise": "Vise",
+      "blank": "Blank",
+      "tool": "Tool",
+      "holder": "Holder",
+      "block": "Block",
+      "centre": "Centre of rotation",
+      "unknown": "?",
+      "note": "Drawn from your numbers and the guesses."
     }
   },
   "gcode": {

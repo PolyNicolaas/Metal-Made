@@ -10,8 +10,9 @@ interface Props {
   label: string;
   /** What the person entered. Null follows the suggestion. */
   value: number | null;
-  suggested: number;
-  unit: Unit;
+  suggested: number | null;
+  unit: Unit | 'in';
+  decimals?: number;
   /** How the value is kept, for one shown in another unit. */
   scale?: number;
   mayBeNegative?: boolean;
@@ -26,17 +27,18 @@ interface Props {
   onChange: (value: number | null) => void;
 }
 
-export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, onChange }: Props) {
+export function NumberField({ label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, onChange }: Props) {
   const id = useId();
-  const shown = value === null ? '' : String(Number((value * scale).toFixed(DECIMALS)));
+  const shown = value === null ? '' : String(Number((value * scale).toFixed(decimals)));
   const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
+  const guess = suggested === null ? '' : showNumber(suggested * scale, decimals);
   const read = (raw: string) => {
     const n = readNumber(raw);
     return n !== null && (mayBeNegative || n > 0) && (min === undefined || n >= min) && (max === undefined || n <= max) && (!whole || Number.isInteger(n)) ? n : undefined;
   };
   const wrong = draft !== null && draft.trim() !== '' && read(draft) === undefined;
   const words = measure ? text.fields.measure : text.fields.choose;
-  const state = wrong ? text.fields.wrong : value === null ? words.open : words.done;
+  const state = wrong ? text.fields.wrong : suggested === null ? '' : value === null ? words.open : words.done;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -46,7 +48,7 @@ export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNeg
           inputMode={mayBeNegative ? 'text' : 'decimal'} // a phone's number pad has no minus
           autoComplete="off"
           value={draft ?? shown}
-          placeholder={showNumber(suggested * scale, DECIMALS).replaceAll(',', '')}
+          placeholder={guess.replaceAll(',', '')}
           aria-invalid={wrong || undefined}
           aria-describedby={`${id}-note`}
           onChange={(e) => {
@@ -62,10 +64,10 @@ export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNeg
       </span>
       <small id={`${id}-note`}>
         <span className={wrong ? 'bad' : value === null && measure ? 'basis guess inline' : undefined}>
-          {fill(state, { value: showNumber(suggested * scale, DECIMALS) })}
+          {fill(state, { value: guess })}
         </span>
         {note && ` ${note}`}
-        {!measure && value !== null && (
+        {!measure && suggested !== null && value !== null && (
           <button
             type="button"
             className="link"

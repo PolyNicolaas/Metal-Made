@@ -62,6 +62,8 @@ export interface SettledJob {
   /** The chosen sides, then the small turns between them. */
   sides: Side[];
   finish: boolean;
+  /** Size of the part the way it lies. */
+  partSize: [number, number, number];
   /** The post under the part, when it is on. */
   post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number } | null;
   /** The small turns, when they are on and the mill can make them. */
@@ -179,6 +181,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     },
     sides,
     finish: job.finish,
+    partSize: [b[3] - b[0], b[4] - b[1], b[5] - b[2]],
     post,
     steps,
     canStep: canGoAround(mill, all),

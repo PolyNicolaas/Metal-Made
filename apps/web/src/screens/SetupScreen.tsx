@@ -1,43 +1,72 @@
-import { sourceOf, type Catalog } from '@metal-made/catalog';
-import { measurementsFor, toolMeasurements, type JobTool, type Measurement, type SettledJob } from '@metal-made/job';
+import type { SettledJob, SetupStep } from '@metal-made/job';
 import { comparisonsOf, namesOf } from '../camera/compare';
 import type { CameraState } from '../camera/use-camera';
-import settings from '../config/job.json';
 import text from '../config/text.json';
-import type { JobState } from '../job/use-job';
-import { fill, showNumber } from '../ui/format';
-import { NumberField } from '../ui/NumberField';
+import type { PlanState } from '../job/use-plan';
+import type { Units } from '../job/use-units';
+import { fill } from '../ui/format';
+import { PlanResult } from './PlanResult';
+import { nameOf, showIn, valueOf } from './setup-words';
 
 const t = text.setup;
-const GROUPS: { id: keyof typeof t.groups; values: Measurement[] }[] = [
-  { id: 'blank', values: ['stockX', 'stockY', 'stockZ'] },
-  { id: 'vise', values: ['viseX', 'viseY', 'viseCentreX', 'viseCentreY'] },
-  { id: 'place', values: ['jawTop', 'stockTop', 'centreX', 'centreY'] },
-  { id: 'mill', values: ['tableOffset'] },
-];
-const MAY_BE_NEGATIVE: Measurement[] = ['centreX', 'centreY', 'viseCentreX', 'viseCentreY'];
 
 interface Props {
-  state: JobState;
+  steps: SetupStep[];
   settled: SettledJob;
-  catalog: Catalog;
   camera: CameraState;
+  plan: PlanState;
+  units: Units;
 }
 
-/** Everything the person measures on the mill. An empty field works with a guess and says so. */
-export function SetupScreen({ state: { job, change }, settled, catalog, camera }: Props) {
-  const { suggested, asked, mill } = settled;
-  const asks = measurementsFor(mill);
-  const { x, y } = mill.centre;
-  const notes: Partial<Record<Measurement, string>> = { ...t.notes, tableOffset: sourceOf(mill, mill.tableOffset).title };
-  const done = asked.all - asked.guessed;
+/** Steps that belong together, tools apart from each other. */
+function grouped(steps: SetupStep[]): SetupStep[][] {
+  const groups: SetupStep[][] = [];
+  const toolOf = (s: SetupStep) => ('tool' in s ? s.tool : null);
+  for (const step of steps) {
+    const last = groups.at(-1)?.[0];
+    if (last && last.group === step.group && toolOf(last) === toolOf(step)) groups.at(-1)!.push(step);
+    else groups.push([step]);
+  }
+  return groups;
+}
+
+/** The whole setup at a glance: where to go on, and every number to look over or change. */
+export function SetupScreen({ steps, settled, camera, plan, units }: Props) {
+  const { asked, mill, tools } = settled;
+  const open = steps.filter((s) => !s.done);
   const checked = camera.practised ? null : comparisonsOf(camera, settled); // practice says nothing about this blank
   const differs = checked?.filter((c) => c.verdict === 'differs') ?? [];
+  const title = ([first]: SetupStep[]) => {
+    const own = 'tool' in first! ? tools[first.tool]! : null;
+    return fill(t.groups[first!.group], own ? { number: String(own.number), tool: own.tool.name } : {});
+  };
+  const state = (step: SetupStep) => {
+    const value = valueOf(step, settled);
+    if (value === null) return step.done ? t.state.done : t.state.open;
+    return step.done ? showIn(units, step, value) : fill(t.state.guess, { value: showIn(units, step, value) });
+  };
   return (
     <>
       <h1>{text.steps.setup}</h1>
-      <p role="status">{done === asked.all ? <strong className="good">{t.all}</strong> : fill(t.count, { n: String(done), all: String(asked.all) })}</p>
-      <p className="soft">{x.value || y.value ? fill(t.keepOffset, { x: showNumber(x.value, 3), y: showNumber(y.value, 3) }) : t.keep}</p>
+      {open.length === steps.length && <p>{t.intro}</p>}
+      <p role="status">
+        {open.length ? fill(open.length === 1 ? t.left.one : t.left.other, { n: String(open.length) }) : <strong className="good">{t.finished}</strong>}{' '}
+        {asked.guessed ? fill(t.count, { n: String(asked.all - asked.guessed), all: String(asked.all) }) : t.all}
+      </p>
+      {open[0] && (
+        <p>
+          <a className="main button" href={`#setup/${open[0].id}`}>
+            {open.length === steps.length ? t.start : t.continue}
+          </a>
+        </p>
+      )}
+      <p className="soft">{t.saved}</p>
+      {!open.length && (
+        <section>
+          <h2>{text.plan.result}</h2>
+          <PlanResult plan={plan} settled={settled} />
+        </section>
+      )}
       {mill.cameraAngles && (
         <p>
           <a className="button" href="#camera">
@@ -47,86 +76,21 @@ export function SetupScreen({ state: { job, change }, settled, catalog, camera }
       )}
       {differs.length > 0 && <p className="bad">{fill(t.camera.differs, { names: namesOf(differs) })}</p>}
       {checked?.every((c) => c.verdict === 'agrees') && <p className="good">{t.camera.agrees}</p>}
-      {GROUPS.map(({ id, values }) => ({ id, values: values.filter((k) => asks.includes(k)) }))
-        .filter(({ values }) => values.length)
-        .map(({ id, values }) => (
-        <section key={id}>
-          <h2>{t.groups[id]}</h2>
-          {values.map((key) => (
-            <NumberField
-              key={key}
-              label={t.values[key]}
-              value={job.measured[key]}
-              suggested={suggested.measured[key]}
-              unit="mm"
-              measure
-              mayBeNegative={MAY_BE_NEGATIVE.includes(key)}
-              {...(notes[key] && { note: notes[key] })}
-              onChange={(value) => change((j) => ({ ...j, measured: { ...j.measured, [key]: value } }))}
-            />
-          ))}
+      {grouped(steps).map((group) => (
+        <section key={group[0]!.id}>
+          <h2>{title(group)}</h2>
+          <ul className="todo">
+            {group.map((step) => (
+              <li key={step.id}>
+                <a href={`#setup/${step.id}`} className={step.done ? 'done' : undefined}>
+                  <span>{nameOf(step)}</span>
+                  <span>{state(step)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       ))}
-      {settled.tools.map((_, at) => (
-        <ToolSection
-          key={at}
-          own={job.tools[at]!}
-          at={at}
-          settled={settled}
-          catalog={catalog}
-          onChange={(edit) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? edit(own) : own)) }))}
-        />
-      ))}
     </>
-  );
-}
-
-interface ToolProps {
-  own: JobTool;
-  at: number;
-  settled: SettledJob;
-  catalog: Catalog;
-  onChange: (edit: (tool: JobTool) => JobTool) => void;
-}
-
-/** One tool in its holder. */
-function ToolSection({ own, at, settled: { mill, tools }, catalog, onChange }: ToolProps) {
-  const { tool, holder, number, measured, suggested } = tools[at]!;
-  const { title, values, notes, ...w } = t.tool;
-  const away = Math.abs(measured.offset - suggested.measured.offset);
-  const { probe } = mill;
-  const noProbe = probe && (tool.diameter.value > probe.maxDiameter.value || measured.stickOut > probe.maxStickOut.value);
-  return (
-    <section>
-      <h2>{fill(title, { number: String(number), tool: tool.name })}</h2>
-      <label className="pick">
-        {w.holder}
-        <select value={holder.id} onChange={(e) => onChange((j) => ({ ...j, holderId: e.target.value, measured: { ...j.measured, offset: null } }))}>
-          {catalog.holders
-            .filter((h) => mill.holders.includes(h.id))
-            .map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name}
-              </option>
-            ))}
-        </select>
-      </label>
-      {toolMeasurements.map((key) => (
-        <NumberField
-          key={key}
-          label={values[key]}
-          value={own.measured[key]}
-          suggested={suggested.measured[key]}
-          unit="mm"
-          measure
-          mayBeNegative={key === 'offset'}
-          note={notes[key]}
-          onChange={(value) => onChange((j) => ({ ...j, measured: { ...j.measured, [key]: value } }))}
-        />
-      ))}
-      {away > settings.offsetTolerance && <p className="warn">{fill(w.offsetFar, { n: showNumber(away, 1) })}</p>}
-      {noProbe && <p className="warn">{fill(w.noProbe, { diameter: showNumber(probe.maxDiameter.value, 2), stickOut: showNumber(probe.maxStickOut.value, 1) })}</p>}
-      <NumberField label={w.number} value={own.number} suggested={suggested.number} unit="count" whole onChange={(n) => onChange((j) => ({ ...j, number: n }))} />
-    </section>
   );
 }

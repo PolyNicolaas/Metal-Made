@@ -95,6 +95,27 @@ const program = z.strictObject({
 });
 export type Program = z.infer<typeof program>;
 
+/** Things for the person to do, in order. */
+const steps = z.strictObject({ steps: z.array(text).min(1), from });
+const shownIn = z.enum(['mm', 'in']);
+
+/** How a person sets this mill up, in words. */
+const guide = z.strictObject({
+  /** How to turn the table for measuring on it, and which way is front and right. */
+  facing: steps,
+  ready: steps,
+  fitTool: steps,
+  mountVise: steps,
+  /** How the mill measures a tool by itself. Null without a probe. */
+  probe: steps.nullable(),
+  /** How to touch a block of a known height on the table with the tool. */
+  touchBlock: steps,
+  /** Where the owner finds the height of the centre of rotation, and its unit there. Null if nothing turns. */
+  tableOffset: z.strictObject({ steps: z.array(text).min(1), unit: shownIn, from }).nullable(),
+  /** The unit in which the mill shows positions and tool lengths. */
+  shows: shownIn,
+});
+
 const millShape = z.strictObject({
   kind: z.literal('mill'),
   ...entry,
@@ -142,6 +163,7 @@ const millShape = z.strictObject({
   /** The mill's own tool probe, and what fits in it. */
   probe: z.strictObject({ maxDiameter: positive('length'), maxStickOut: positive('length') }).nullable(),
   holders: z.array(id).min(1),
+  guide,
   /** Another simulator for this mill, for a second opinion. */
   simulator: z.strictObject({ name: text, url: z.url({ protocol: /^https$/ }), from }).nullable(),
   controller: z.strictObject({
@@ -173,6 +195,8 @@ export const millSchema = millShape.superRefine((mill, context) => {
   for (const kind of ['blank', 'part'] as const) mill.cameraAngles?.[kind].forEach((a, i) => a.length === letters.length || wrong(['cameraAngles', kind, i], count));
   if (mill.cameraAngles && letters.length < 2) wrong(['cameraAngles'], 'must be null, because finding the camera takes two turning axes');
   if (mill.lies.x.reduce((sum, v, i) => sum + v * mill.lies.z[i]!, 0) !== 0) wrong(['lies'], 'x and z must be square to each other');
+  if (!mill.probe !== !mill.guide.probe) wrong(['guide', 'probe'], 'must be null when the mill has no probe, and only then');
+  if (!mill.turning.length !== !mill.guide.tableOffset) wrong(['guide', 'tableOffset'], 'must be null when nothing turns, and only then');
   const { turnTable } = mill.controller.program;
   const asked = turnTable.flatMap((l) => [...l.matchAll(/\{(\w*)\}/g)].map((m) => m[1]!));
   if (letters.some((l) => !asked.includes(l)) || asked.some((a) => !letters.includes(a))) wrong(['controller', 'program', 'turnTable'], `must fill in each turning axis by its letter (${letters.map((l) => `{${l}}`).join(' ') || 'none'})`);
