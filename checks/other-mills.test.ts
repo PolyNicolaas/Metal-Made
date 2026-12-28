@@ -42,8 +42,9 @@ describe.each(madeUpMills.map((mill) => [mill.name, mill] as const))('%s', (_, m
     for (const { id } of mill.sides) expect(cut.has(id) || why.includes(id), id).toBe(true);
     expect(cut.size).toBeGreaterThan(Math.min(1, mill.turning.length));
     const { issues, seconds } = simulate(gcode, input);
-    // these tools leave a bit of the sample standing on every mill, and the last test compares how much
-    expect(issues.map((i) => i.code).filter((c) => c !== 'not-to-size')).toEqual(['unfinished']);
+    // these tools leave a bit of the sample standing on every mill, and the last test compares how much.
+    // without a post, the holder only just clears the vise
+    expect(issues.map((i) => i.code).filter((c) => c !== 'not-to-size' && c !== 'passes-close')).toEqual(['unfinished']);
     expect(seconds / made.seconds).toBeGreaterThan(0.85);
     expect(seconds / made.seconds).toBeLessThan(1.15);
   });
@@ -80,7 +81,7 @@ it('leaves the same part on every mill that cuts the same sides', () => {
   const [mill] = catalog.mills;
   const left = (m: Mill) => {
     const { made, gcode, input } = run(m, sides);
-    const { issues } = simulate(gcode, input);
+    const issues = simulate(gcode, input).issues.filter((i) => i.code !== 'passes-close');
     const { positions, indices } = stockMesh(made.stock, made.sides.map((s) => ({ pose: s.view, heights: s.heights })), 60);
     let sum = 0;
     for (let i = 0; i < indices.length; i += 3) {

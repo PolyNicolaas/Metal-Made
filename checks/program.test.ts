@@ -82,7 +82,8 @@ describe('the sample job', () => {
       const run = simulate(gcode, input);
       // the planner says too that this part can't be finished from these sides
       expect(made.findings.map((f) => f.code)).toContain('material-left');
-      expect(run.issues.map((i) => i.code)).toEqual(['unfinished']);
+      // without a post the holder comes near the vise, which is only just clear of it
+      expect(run.issues.map((i) => [i.code, i.moving, i.obstacle])).toEqual([['passes-close', 'holder', 'vise'], ['unfinished', undefined, undefined]]);
       expect(run.seconds / made.seconds).toBeGreaterThan(0.9);
       expect(run.seconds / made.seconds).toBeLessThan(1.1);
     });

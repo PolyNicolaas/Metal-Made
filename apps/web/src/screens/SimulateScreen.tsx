@@ -27,7 +27,7 @@ function axesOf({ carriedBy, turning }: Mill): string {
   return [...say(t.axes.tool, by('spindle')), ...say(t.axes.part, by('table')), ...say(t.axes.turns, turning.map((a) => a.letter)), t.axes.arrows].join(' ');
 }
 const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
-  fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : t.obstacle[obstacle], detail, value: showNumber(value, 2) });
+  fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[obstacle], { n: detail }), detail, value: showNumber(value, 2) });
 
 export function SimulateScreen({ plan: { answer, busy, failed, simulated }, playback, settled, comparison: before }: { plan: PlanState; playback: Playback; settled: SettledJob; comparison: ComparisonState }) {
   const head = (

@@ -88,7 +88,7 @@ function pictureOf(props: Props) {
   const { step } = props;
   if (step.kind === 'fit' || (step.kind === 'measure-tool' && step.key === 'stickOut')) return <ToolPicture {...props} at={step.tool} />;
   if (step.kind === 'measure-tool') return !props.touching ? <ToolPicture {...props} at={step.tool} /> : <TouchPicture {...props} at={step.tool} />;
-  if (step.kind === 'task') return step.task === 'mount' || step.task === 'level' ? <FromAbove {...props} /> : <FromFront {...props} />;
+  if (step.kind === 'task') return step.task !== 'ready' && step.task !== 'clamp' ? <FromAbove {...props} /> : <FromFront {...props} />;
   return ['tableOffset', 'stockZ', 'jawTop', 'stockTop'].includes(step.key) ? <FromFront {...props} /> : <FromAbove {...props} />;
 }
 
@@ -106,7 +106,9 @@ function FromAbove(props: Props) {
   const vise: Frame = [m.viseCentreX - m.viseX / 2, m.viseCentreY - m.viseY / 2, m.viseCentreX + m.viseX / 2, m.viseCentreY + m.viseY / 2];
   const [cx, cy] = alone ? [0, 0] : [m.centreX, m.centreY];
   const blank: Frame = [cx - m.stockX / 2, cy - m.stockY / 2, cx + m.stockX / 2, cy + m.stockY / 2];
-  const shown = alone ? [blank] : [top, vise, ...(step.kind === 'task' ? [] : [blank])];
+  const bare = step.kind === 'task' && step.task !== 'extras';
+  const pieces = job.clamps.map(({ x, y, centreX, centreY }): Frame | null => (x === null || y === null || centreX === null || centreY === null ? null : [centreX - x / 2, centreY - y / 2, centreX + x / 2, centreY + y / 2]));
+  const shown = alone ? [blank] : [top, vise, ...(bare ? [] : [blank]), ...pieces.filter((p) => p !== null)];
   const frame = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...shown.map((f) => f[i]!))) as unknown as Frame;
   const say = (value: number | null) => label(props, readFrom(step), value);
   const r = job.readings;
@@ -129,7 +131,8 @@ function FromAbove(props: Props) {
           <>
             {!alone && (round ? <circle className="shape table" r={top[2]} /> : <Box of={top} kind="table" />)}
             {!alone && <Box of={vise} kind="vise" />}
-            {step.kind !== 'task' && <Box of={blank} kind="blank" />}
+            {!bare && <Box of={blank} kind="blank" />}
+            {!alone && pieces.map((p, i) => p && <g key={i}><Box of={p} kind="vise" /><Word at={[(p[0] + p[2]) / 2, (p[1] + p[3]) / 2]}>{String(i + 1)}</Word></g>)}
             {!alone && (
               <>
                 <Line from={[top[0], 0]} to={[top[2], 0]} kind="centre" />

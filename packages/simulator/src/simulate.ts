@@ -1,4 +1,4 @@
-import { apply, boxOf, gridFor, HeightMap, move, partTops, type Box, type Point } from '@metal-made/toolpath';
+import { apply, boxOf, gridFor, HeightMap, move, partTops, trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
 import { Collider, type Pose } from './collide';
 import { bend } from './bend';
 import { compare } from './compare';
@@ -6,7 +6,7 @@ import { poseOf } from './pose';
 import { rub } from './rub';
 import { cornersOf, inBox } from './solids';
 import { readWords, UnreadableSum } from './sums';
-import type { Issue, Simulation, SimulatorInput, Step, View } from './types';
+import type { Issue, Moving, Simulation, SimulatorInput, Step, View } from './types';
 
 /** What this reader understands. A code must also be one that the mill knows. */
 const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 94]);
@@ -21,13 +21,15 @@ const FEED_STEP = 1.5;
 const RAPID_STEP = 0.75;
 const MAX_LOAD = 1.3; // the grid makes a full-width cut look up to a tenth heavier than it is
 const MAX_LEFT = 0.5;
-const NEAR = 2; // about as far off as a hand measurement and a simple shape can be together
+/** How near each piece may pass, in mm. About as far off as a hand measurement and a simple shape can be together. The tip works closer to the jaws than the rest. */
+const NEAR: { of: Moving[]; gap: number }[] = [
+  { of: ['tool', 'shank'], gap: 1 },
+  { of: ['holder', 'spindle'], gap: 2 },
+];
+const FAR_BENT = 2; // times the most it may bend. The estimate is rough, so a little more only warns
 const MAX_THICK = 0.1; // share of the surface
 const FINE_CELL = 0.1;
 const MOST_FINE_CELLS = 4e6;
-
-/** Whether the table is neither square to the tool nor level with it. */
-const isTilted = ({ matrix }: Pose) => matrix[8] !== 0 && Math.abs(matrix[8]) !== 1;
 
 interface Axes {
   x: number;
@@ -84,9 +86,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const steps: Step[] = [];
   const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; fine: HeightMap; cut: boolean })[] = [];
   const colliders = tools.map((tool) => new Collider(input, tool, views, cell));
-  // the same tools with a wider holder and a bigger vise, to find what only just misses when the table is tilted
-  const wideVise = input.vise.box.map((v, k) => v + (k < 3 ? -NEAR : NEAR)) as Box;
-  const wide = tools.map((tool) => new Collider({ ...input, vise: { ...input.vise, box: wideVise } }, { ...tool, holder: { ...tool.holder, radius: tool.holder.radius + NEAR } }, views, cell));
+  // the same tools with every piece a little bigger, to find what only just misses
+  const near = NEAR.map(({ of, gap }) => ({ gap, colliders: tools.map((tool) => new Collider(input, tool, views, cell, { of, gap })) }));
   const issues = new Map<string, Issue>();
 
   let time = 0;
@@ -160,7 +161,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     if (stretch.length < diameter) return;
     const share = ((stretch.volume / stretch.seconds) * 60) / (diameter * advised.depthPerPass * advised.feed);
     if (share > load.share) Object.assign(load, { share, time });
-    if (share > MAX_LOAD) report('warning', 'overloaded', { value: share });
+    if (share > MAX_LOAD) report('problem', 'overloaded', { value: share });
     stretch = { volume: 0, length: 0, seconds: 0 };
   };
 
@@ -182,10 +183,10 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       hit.add(moving + obstacle);
       report(guessed ? 'warning' : 'problem', guessed ? 'hits-guessed-vise' : 'hits', { moving, obstacle, ...(detail && { detail }) }, when);
     });
-    if (kind !== 'turn' && isTilted(pose))
-      wide[using]!.contacts(pose, tip, (moving, obstacle, detail) => {
-        if (obstacle === 'stock' || moving === 'tool' || moving === 'shank' || hit.has(moving + obstacle)) return;
-        report('warning', 'passes-close', { moving, obstacle, value: NEAR, ...(detail && { detail }) }, when);
+    for (const { gap, colliders } of near)
+      colliders[using]!.contacts(pose, tip, (moving, obstacle, detail) => {
+        if (hit.has(moving + obstacle)) return;
+        report('warning', 'passes-close', { moving, obstacle, value: gap, ...(detail && { detail }) }, when);
       });
     if (kind === 'feed' && spinning) return;
     if (!collider.isClear(pose, tip) && collider.tipInStock(pose, tip))
@@ -220,7 +221,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     }
     record(kind);
     const v = views[view]!;
-    if (!collider.isClear(v.at, a) || !collider.isClear(v.at, b)) {
+    if ([collider, ...near.map((n) => n.colliders[using]!)].some((c) => !c.isClear(v.at, a) || !c.isClear(v.at, b))) {
       const n = Math.max(1, Math.ceil(distance / (kind === 'feed' ? FEED_STEP : RAPID_STEP)));
       for (let i = 0; i <= n; i++) feel(v.at, between(i / n), kind, time - seconds * (1 - i / n));
     }
@@ -234,13 +235,13 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
         if (removed > 0) {
           const { bite, plunge } = tools[using]!.advised;
           const harder = [rate / Math.max(speed, 1) / bite, (((a[2] - b[2]) / seconds) * 60) / plunge] as const;
-          if (harder[0] > MAX_LOAD) report('warning', 'bites-too-much', { value: harder[0] });
-          if (harder[1] > MAX_LOAD) report('warning', 'plunges-too-fast', { value: harder[1] });
+          if (harder[0] > MAX_LOAD) report('problem', 'bites-too-much', { value: harder[0] });
+          if (harder[1] > MAX_LOAD) report('problem', 'plunges-too-fast', { value: harder[1] });
         }
       }
       const { cuttingLength, shankDiameter, diameter } = tools[using]!;
       const rubbed = shankDiameter <= diameter ? rub(v.heights, a, b, shankDiameter / 2, cuttingLength, standsFor(v)) : 0;
-      if (rubbed) report('warning', 'shank-rubs', { value: rubbed });
+      if (rubbed) report('problem', 'shank-rubs', { value: rubbed });
       v.slack.cut(...a, ...b, radius - FACET_SLACK);
       v.fine.cut(...a, ...b, radius);
     }
@@ -345,8 +346,11 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   lineNumber = 0;
   for (const v of views) {
     if (!v.cut) continue;
-    const deep = partTops(move(input.part, v.pose), v.slack).reduce((worst, z, i) => Math.max(worst, z - v.slack.h[i]!), 0);
+    const deepIn = (solid: Triangles) => partTops(move(solid, v.pose), v.slack).reduce((worst, z, i) => Math.max(worst, z - v.slack.h[i]!), 0);
+    const deep = deepIn(input.part);
     if (deep > MAX_GOUGE) report('problem', 'cuts-into-part', { value: deep, detail: v.id });
+    const intoPost = input.post ? deepIn(trianglesOf(input.post)) : 0;
+    if (intoPost > MAX_GOUGE) report('problem', 'cuts-into-post', { value: intoPost, detail: v.id });
   }
   const comparison = compare(input.part, stock, views.filter((v) => v.cut), cell);
   // a program that only tests the mill leaves the blank as it was
@@ -356,7 +360,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   }
   const bent = bend(input, views.filter((v) => v.cut), cell);
   if (bent === Infinity) report('problem', 'cut-loose');
-  else if (bent > input.mostBend) report('warning', 'bends', { value: bent });
+  else if (bent > input.mostBend) report(bent > input.mostBend * FAR_BENT ? 'problem' : 'warning', 'bends', { value: bent });
   return {
     steps,
     views: views.map(({ pose, box }) => ({ pose, box })),
