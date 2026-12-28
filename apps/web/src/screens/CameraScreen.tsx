@@ -124,10 +124,12 @@ const COMPARED = ['stockX', 'stockY', 'stockTop', 'centreX', 'centreY', 'jawTop'
 function Blank({ state, settled }: { state: CameraState; settled: SettledJob }) {
   const { source, shots, busy, result, practised, still } = state;
   const b = t.blank;
+  const spin = { axis: state.mill.turning.at(-1)?.letter ?? '' }; // turns the table round
   const [start, setStart] = useState<number>(0);
   const list = comparisonsOf(state, settled);
   const taken = shots.filter((s) => s.taken);
   const noStill = source?.kind === 'camera' && taken.length > 0 && !state.stillSeen;
+  if (!state.mill.cameraAngles) return <p className="warn">{b.noAngles}</p>;
   return (
     <section>
       <h2>{b.title}</h2>
@@ -145,13 +147,13 @@ function Blank({ state, settled }: { state: CameraState; settled: SettledJob }) 
           {b.unclear}
         </p>
       ) : (
-        <Steps steps={b.steps} />
+        <Steps steps={b.steps.map((s) => fill(s, spin))} />
       )}
       {!list && source?.kind === 'camera' && (
         <label className="angle">
-          {b.startAngle}
+          {fill(b.startAngle, spin)}
           <AngleField
-            label={b.startAngle}
+            label={fill(b.startAngle, spin)}
             value={start}
             disabled={busy}
             onChange={(v) => {
@@ -165,8 +167,11 @@ function Blank({ state, settled }: { state: CameraState; settled: SettledJob }) 
         <thead>
           <tr>
             <td />
-            <th scope="col">A</th>
-            <th scope="col">B</th>
+            {state.mill.turning.map(({ letter }) => (
+              <th key={letter} scope="col">
+                {letter}
+              </th>
+            ))}
             <td />
           </tr>
         </thead>
@@ -178,12 +183,11 @@ function Blank({ state, settled }: { state: CameraState; settled: SettledJob }) 
                 <th scope="row" aria-label={fill(b.picture, { n })}>
                   {n}
                 </th>
-                <td>
-                  <AngleField label={fill(b.tilt, { n })} value={s.tilt} disabled={busy} onChange={(tilt) => state.setAngle(i, { tilt })} />
-                </td>
-                <td>
-                  <AngleField label={fill(b.turn, { n })} value={s.turn} disabled={busy} onChange={(turn) => state.setAngle(i, { turn })} />
-                </td>
+                {state.mill.turning.map(({ letter }, axis) => (
+                  <td key={letter}>
+                    <AngleField label={fill(b.angle, { axis: letter, n })} value={s.angles[axis]!} disabled={busy} onChange={(v) => state.setAngle(i, axis, v)} />
+                  </td>
+                ))}
                 <td>
                   <span className="buttons">
                     <button type="button" disabled={busy || !source} onClick={() => state.takeShot(i)}>

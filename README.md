@@ -1,6 +1,6 @@
 # Metal Made
 
-Turns a part designed in Shapr3D into checked gcode for a Pocket NC desktop mill. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
+Turns a part designed in Shapr3D into checked gcode for a desktop mill, starting with the Pocket NC V2-10. The web version comes first. A desktop app that talks to the mill directly will reuse the same modules.
 
 **Status:** opens STEP, 3MF and STL files, checks the part's size against the mill, plans the cut for one or more tools, writes them into one gcode file and runs it in a simulator. A job without problems can be saved. A camera can check the blank against the hand measurements. Nothing has been cut on a real mill yet.
 
@@ -52,7 +52,23 @@ Under Setup, "Check with a camera" has a practice mode with a pretend camera and
 
 ## Add a mill, tool or material
 
-Copy a file in `catalog/`, change its values and name it after its `id`. The app picks it up by itself, and `npm test` says what is missing or wrong.
+Copy a file in `catalog/`, change its values and name it after its `id`. The app picks it up by itself, and `npm test` says what is missing or wrong. With more than one mill, the workshop lets you choose, and each mill keeps its own measurements. `apps/web/src/config/job.json` names the one a new visitor starts with.
+
+**A mill's file holds** everything the app knows about that mill:
+
+- `travel`, `maxFeed`, `spindle` and `maxTableLoad`: its limits.
+- `turning`: the axes that turn the part, from the frame to the part. Each has its letter, its limits, its speed and the line it turns about. A positive angle turns counterclockwise when that line points at you. A mill that turns nothing has an empty list.
+- `lies`: which way the part's X and Z point when every angle is zero. `centre` is the machine position over the point where the axes cross.
+- `sides`: the angles that bring each side of the part to the tool.
+- `carriedBy` and `shapes`: what each straight axis moves, and simple shapes for collisions and the picture.
+- `cameraAngles` and `probe`: `null` if the mill has no use for them.
+- `controller`: the codes it knows, the file extension, and every line of gcode the app writes.
+
+**What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a side that faces down, and a controller without tool length offsets (G43). The camera check needs two turning axes.
+
+**A tool's file holds** its diameter, cutting length, shank and flutes. Flat end mills are the only shape so far. Another shape, such as a ball end, also needs code in `packages/toolpath` and `packages/simulator`. Feeds and speeds follow from the material's file.
+
+`checks/made-up-mills.ts` has two mills that don't exist, one with other turning axes and one with none. `checks/other-mills.test.ts` plans, writes and simulates the sample on both.
 
 ## STEP files
 

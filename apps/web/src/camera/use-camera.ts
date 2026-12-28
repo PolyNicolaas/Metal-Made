@@ -3,18 +3,18 @@ import {
   type BlankPicture, type Calibration, type Markers, type MeasuredBlank, type Pixel, type SheetView,
 } from '@metal-made/camera';
 import { CameraError, type CameraConnection, type CameraFeed, type Focus, type Frame, type Storage } from '@metal-made/connections';
+import type { Mill } from '@metal-made/catalog';
 import type { SettledJob } from '@metal-made/job';
+import { poseAt } from '@metal-made/toolpath';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import settings from '../config/camera.json';
 import { cameraWorker } from './ask-worker';
 
-const angles = settings.angles as [tilt: number, turn: number][];
 const keyOf = (feed: CameraFeed) => `lens ${feed.key}`;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export interface Shot {
-  tilt: number;
-  turn: number;
+  angles: number[];
   taken: (Pick<BlankPicture, 'gray' | 'card'> & { frame: Frame; markers: Markers }) | null;
   /** Top corners put in place by hand. */
   placed: Partial<Record<number, Pixel>>;
@@ -35,7 +35,12 @@ function readKept(text: string | null): Kept | null {
   }
 }
 
-const freshShots = (start = 0): Shot[] => angles.map(([tilt, turn]) => ({ tilt, turn: turn + start, taken: null, placed: {} }));
+/** `start` turns the last axis, which spins the table, so that the card faces the camera. */
+const freshShots = (mill: Mill, start = 0): Shot[] =>
+  (mill.cameraAngles?.blank ?? []).map((angles) => ({ angles: angles.map((v, i) => (i === angles.length - 1 ? v + start : v)), taken: null, placed: {} }));
+/** How the table stands in the first picture. A mill without angles for the camera can still take pictures of a cut. */
+export const firstStand = (mill: Mill) => poseAt(mill, mill.cameraAngles?.blank[0] ?? mill.sides[0]!.angles);
+
 class CameraMoved extends Error {
   constructor(readonly pixels: number) {
     super();
@@ -50,7 +55,7 @@ const troubleFrom = (e: unknown): Trouble => {
 };
 
 /** The camera, its lens and the pictures of the blank. `open` says whether a screen that uses it is showing. */
-export function useCamera(connection: CameraConnection, storage: Storage, settled: SettledJob | null, open: boolean) {
+export function useCamera(connection: CameraConnection, storage: Storage, mill: Mill, settled: SettledJob | null, open: boolean) {
   const ask = useMemo(cameraWorker, []);
   const [source, setSource] = useState<Source | null>(null);
   const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
@@ -58,7 +63,7 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
   const [lines, setLines] = useState<[number | null, number | null]>([null, null]);
   const [sheet, setSheet] = useState<Markers[]>([]);
   const [sheetView, setSheetView] = useState<{ view: SheetView; markers: Markers } | null>(null);
-  const [shots, setShots] = useState<Shot[]>(freshShots);
+  const [shots, setShots] = useState<Shot[]>(() => freshShots(mill));
   const [selected, setSelected] = useState<number | null>(null);
   const [still, setStill] = useState<Frame | null>(null);
   const [result, setResult] = useState<MeasuredBlank | null>(null);
@@ -70,11 +75,12 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
   const watching = useRef(0); // a new number ends the loop that looks for the sheet
 
   const forgetBlank = useCallback(() => {
-    setShots(freshShots());
+    setShots(freshShots(mill));
     setSelected(null);
     setStill(null);
     setResult(null);
-  }, []);
+  }, [mill]);
+  useEffect(forgetBlank, [forgetBlank]); // pictures of one mill say nothing about another
   const forgetSheet = () => {
     setSheet([]);
     setSheetView(null);
@@ -136,7 +142,7 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
     run(async () => {
       close();
       used.current = '';
-      const { width, height, line } = await ask('practise', settled!.measured);
+      const { width, height, line } = await ask('practise', settled!.measured, firstStand(mill));
       setPractised(true);
       if (!(practised && result)) {
         // otherwise carry on where the practice was
@@ -210,12 +216,12 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
         setSheet([...taken]);
       }
       await solve(taken);
-      setStill(await ask('practiceBlank', ...angles[0]!));
+      setStill(await ask('practiceBlank', firstStand(mill)));
     });
 
   const take = async (i: number, now: Shot[]): Promise<Shot[]> => {
-    const { tilt, turn } = now[i]!;
-    const frame = source!.kind === 'camera' ? await source!.feed.grab() : await ask('practiceBlank', tilt, turn);
+    const { angles } = now[i]!;
+    const frame = source!.kind === 'camera' ? await source!.feed.grab() : await ask('practiceBlank', poseAt(mill, angles));
     const seen = await ask('read', frame, lens!.print);
     setStill(frame);
     setSelected(null);
@@ -223,14 +229,14 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
     const other = now.find((s, j) => j !== i && s.taken && movedBetween(s.taken.markers, seen.markers) !== null);
     const moved = other && movedBetween(other.taken!.markers, seen.markers)!;
     if (moved && isBumped(moved, frame.width)) throw new CameraMoved(moved);
-    const next = now.map((s, j) => (j === i ? { tilt, turn, taken: { frame, ...seen }, placed: {} } : s));
+    const next = now.map((s, j) => (j === i ? { angles, taken: { frame, ...seen }, placed: {} } : s));
     setShots(next);
     setSelected(i);
     setResult(null);
     return next;
   };
   const measureFrom = async (now: Shot[]) => {
-    const pictures = now.flatMap(({ tilt, turn, taken, placed }): BlankPicture[] => (taken ? [{ tilt, turn, gray: taken.gray, card: taken.card, placed }] : []));
+    const pictures = now.flatMap(({ angles, taken, placed }): BlankPicture[] => (taken ? [{ angles, table: poseAt(mill, angles), gray: taken.gray, card: taken.card, placed }] : []));
     try {
       setResult(await ask('measure', lens!.lens, pictures, settled!.measured));
     } catch (e) {
@@ -251,7 +257,7 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
   };
 
   return {
-    ask, run, picture, bumpedSince, setStill,
+    mill, ask, run, picture, bumpedSince, setStill,
     source, cameras, lens, lines, sheet, sheetView, shots, selected, still, result, practised, trouble, busy,
     connect, practise, refocus, watchSheet, practiseSheet, setLines,
     /** Whether the marker that never moves shows in a picture. */
@@ -272,12 +278,12 @@ export function useCamera(connection: CameraConnection, storage: Storage, settle
       }),
     measure: () => run(() => measureFrom(shots)),
     /** Changing an angle makes its picture useless only if it was typed wrong, so the picture stays. */
-    setAngle: (i: number, angle: Partial<Pick<Shot, 'tilt' | 'turn'>>) => {
-      setShots((now) => now.map((s, j) => (j === i ? { ...s, ...angle } : s)));
+    setAngle: (i: number, axis: number, angle: number) => {
+      setShots((now) => now.map((s, j) => (j === i ? { ...s, angles: s.angles.with(axis, angle) } : s)));
       setResult(null);
     },
     /** Turns every picture that is still to be taken along with the card. */
-    startAt: (turn: number) => setShots((now) => freshShots(turn).map((s, i) => (now[i]!.taken ? now[i]! : s))),
+    startAt: (turn: number) => setShots((now) => freshShots(mill, turn).map((s, i) => (now[i]!.taken ? now[i]! : s))),
     show: (i: number) => {
       setSelected(i);
       setStill(shots[i]!.taken!.frame);

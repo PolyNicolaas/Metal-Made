@@ -7,6 +7,7 @@ import { useCamera } from './camera/use-camera';
 import { useCutPictures } from './camera/use-cut-pictures';
 import { usePartCheck } from './camera/use-part-check';
 import app from './config/app.json';
+import preferred from './config/job.json';
 import text from './config/text.json';
 import { useJob } from './job/use-job';
 import { useChangeTested } from './job/use-change-tested';
@@ -52,11 +53,11 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
     // a browser that blocks storage still gets a working page
     storage.read(MILL_KEY).then(setMillId, () => {});
   }, [storage]);
-  const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills[0]!;
+  const mill = catalog.mills.find((m) => m.id === millId) ?? catalog.mills.find((m) => m.id === preferred.mill) ?? catalog.mills[0]!;
 
   const job = useJob(storage, catalog, mill, part.part);
   const change = useChangeTested(storage, mill);
-  const camera = useCamera(cameras, storage, job.settled, place === CAMERA || place === PICTURES);
+  const camera = useCamera(cameras, storage, mill, job.settled, place === CAMERA || place === PICTURES);
   opened.current = () => {
     job.newPart();
     camera.forgetBlank();
@@ -64,7 +65,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP && place !== CAMERA);
   const cutPictures = useCutPictures(camera, pictures);
-  const partCheck = usePartCheck(camera, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));
+  const partCheck = usePartCheck(camera, mill, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));
   const playback = usePlayback(plan.simulated, place === 'simulate');
   const shown = useMemo<Shown | null>(() => {
     if (place !== 'part' && plan.answer) return { bodies: [plan.answer.plan.placed], plan: plan.answer.plan };

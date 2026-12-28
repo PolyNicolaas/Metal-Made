@@ -1,7 +1,7 @@
 import type { Catalog, Holder, Material, Mill, Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
-import { apply, boxOf, move, poseAt, type Plan, type PlanInput, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, move, poseAt, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
 
@@ -54,7 +54,11 @@ const choose = <T extends { id: string }>(list: T[], id: string | null, fallback
 const prefer = <K extends string>(chosen: Record<K, number | null>, suggested: Record<K, number>) =>
   Object.fromEntries(Object.entries(suggested).map(([k, v]) => [k, chosen[k as K] ?? v])) as Record<K, number>;
 
-export const looksDown = ({ tilt, turn }: Mill['sides'][number]) => apply(poseAt(tilt, turn), 0, 0, 1)[2] === 1;
+/** Whether the tool comes from above on this side. */
+export const looksDown = (mill: Mill, side: Mill['sides'][number]) => apply(poseAt(mill, side.angles), 0, 0, 1)[2] === 1;
+export const sideFor = (mill: Mill, { id, angles }: Mill['sides'][number]): Side => ({ id, angles, pose: poseAt(mill, angles) });
+/** What the person has to measure on this mill. */
+export const measurementsFor = (mill: Mill) => measurements.filter((k) => k !== 'tableOffset' || mill.turning.length > 0);
 
 function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog, preferred?: string): SettledTool[] {
   const holders = mill.holders.map((id) => catalog.holders.find((h) => h.id === id)!);
@@ -102,7 +106,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
       viseCentreY: 0,
     },
   };
-  const guesses = measurements.filter((k) => m[k] === null);
+  const asks = measurementsFor(mill);
+  const guesses = asks.filter((k) => m[k] === null);
   return {
     mill,
     material,
@@ -111,21 +116,22 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     suggested,
     guesses,
     asked: {
-      all: measurements.length + job.tools.length * toolMeasurements.length,
+      all: asks.length + job.tools.length * toolMeasurements.length,
       guessed: guesses.length + job.tools.reduce((n, t) => n + toolMeasurements.filter((k) => t.measured[k] === null).length, 0),
     },
-    sides: mill.sides.filter((s) => looksDown(s) || job.sideIds.includes(s.id)),
+    sides: mill.sides.filter((s) => looksDown(mill, s) || job.sideIds.includes(s.id)),
     finish: job.finish,
   };
 }
 
 export function planInput(job: Job, settled: SettledJob, triangles: Triangles): PlanInput {
   const { mill, material, measured: m } = settled;
+  const from = ({ min, max }: { min: number; max: number }, centre: number) => ({ min: min - centre, max: max - centre });
   return {
     triangles: move(triangles, job.turned),
     stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop, jawTop: m.jawTop },
     part: { shift: [0, 0], below: start.abovePart },
-    mill: { travel: mill.travel, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
+    mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
     tools: settled.tools.map(({ tool, holder, number, measured, cutting }) => {
       const small = tool.diameter.value / material.cutting.referenceDiameter.value < start.finish.smallToolShare;
       const finish = { leave: small ? start.finish.leaveSmallTool : start.finish.leave, depth: Math.min(start.finish.depth, cutting.depthPerPass) };
@@ -134,7 +140,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
         cutting: { ...cutting, finish: settled.finish ? finish : null },
       };
     }),
-    sides: settled.sides.map(({ id, tilt, turn }) => ({ id, tilt, turn })),
+    sides: settled.sides.map((s) => sideFor(mill, s)),
   };
 }
 

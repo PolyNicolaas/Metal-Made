@@ -17,9 +17,7 @@ export function stepAt(steps: Step[], time: number): number {
   return low;
 }
 
-export type Axis = 'x' | 'y' | 'z' | 'a' | 'b';
-
-type Moment = Pick<Step, 'tip' | 'tilt' | 'turn' | 'tool'>;
+export type Moment = Pick<Step, 'tip' | 'angles' | 'tool'>;
 
 /** How the mill stands at a moment. */
 export function momentAt({ steps }: SimulatedJob['result'], time: number): Moment {
@@ -28,20 +26,27 @@ export function momentAt({ steps }: SimulatedJob['result'], time: number): Momen
   const a = steps[i - 1] ?? b;
   const f = b.time > a.time ? Math.min(1, Math.max(0, (time - a.time) / (b.time - a.time))) : 1;
   const mix = (p: number, q: number) => p + (q - p) * f;
-  return { tip: [mix(a.tip[0], b.tip[0]), mix(a.tip[1], b.tip[1]), mix(a.tip[2], b.tip[2])], tilt: mix(a.tilt, b.tilt), turn: mix(a.turn, b.turn), tool: b.tool };
+  return { tip: [mix(a.tip[0], b.tip[0]), mix(a.tip[1], b.tip[1]), mix(a.tip[2], b.tip[2])], angles: b.angles.map((v, k) => mix(a.angles[k]!, v)), tool: b.tool };
 }
 
-/** The position of each axis in machine coordinates, and whether it is within the mill's travel. */
-export function positionAt({ input, result }: SimulatedJob, time: number): { axis: Axis; value: number; inside: boolean }[] {
-  const { tip, tilt, turn, tool } = momentAt(result, time);
-  const { travel, tilt: tilts, turn: turns } = input.mill;
-  const read = (axis: Axis, value: number, { min, max }: { min: number; max: number }) => ({ axis, value, inside: value >= min - ROUNDING && value <= max + ROUNDING });
+export interface AxisPosition {
+  letter: string;
+  value: number;
+  turns: boolean;
+  /** Whether it is within the mill's travel. */
+  inside: boolean;
+}
+
+/** The position of each axis in machine coordinates, the straight ones first. */
+export function positionAt({ input, result }: SimulatedJob, time: number): AxisPosition[] {
+  const { tip, angles, tool } = momentAt(result, time);
+  const { travel, turning, centre } = input.mill;
+  const read = (letter: string, value: number, { min, max }: { min: number; max: number }, turns = false) => ({ letter, value, turns, inside: value >= min - ROUNDING && value <= max + ROUNDING });
   return [
-    read('x', tip[0], travel.x),
-    read('y', tip[1], travel.y),
-    read('z', tip[2] + input.tools[tool]!.offset, travel.z),
-    read('a', tilt, tilts),
-    read('b', turn, turns),
+    read('X', tip[0] + centre.x.value, travel.x),
+    read('Y', tip[1] + centre.y.value, travel.y),
+    read('Z', tip[2] + input.tools[tool]!.offset, travel.z),
+    ...turning.map((t, i) => read(t.letter, angles[i]!, t, true)),
   ];
 }
 

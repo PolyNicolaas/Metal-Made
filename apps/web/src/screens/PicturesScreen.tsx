@@ -170,8 +170,11 @@ function FinishedPart({ camera, part, settled }: { camera: CameraState; part: Pa
         <thead>
           <tr>
             <td />
-            <th scope="col">A</th>
-            <th scope="col">B</th>
+            {camera.mill.turning.map(({ letter }) => (
+              <th key={letter} scope="col">
+                {letter}
+              </th>
+            ))}
             <td />
           </tr>
         </thead>
@@ -184,12 +187,11 @@ function FinishedPart({ camera, part, settled }: { camera: CameraState; part: Pa
                 <th scope="row" aria-label={fill(b.picture, { n })}>
                   {n}
                 </th>
-                <td>
-                  <AngleField label={fill(b.tilt, { n })} value={s.tilt} disabled={busy} onChange={(tilt) => part.setAngle(i, { tilt })} />
-                </td>
-                <td>
-                  <AngleField label={fill(b.turn, { n })} value={s.turn} disabled={busy} onChange={(turn) => part.setAngle(i, { turn })} />
-                </td>
+                {camera.mill.turning.map(({ letter }, axis) => (
+                  <td key={letter}>
+                    <AngleField label={fill(b.angle, { axis: letter, n })} value={s.angles[axis]!} disabled={busy} onChange={(v) => part.setAngle(i, axis, v)} />
+                  </td>
+                ))}
                 <td>
                   <span className="buttons">
                     <button type="button" disabled={busy || !source} onClick={() => part.take(i)}>

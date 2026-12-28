@@ -5,6 +5,7 @@ import { poseOf } from './pose';
 import { cornersOf, inBox } from './solids';
 import type { Issue, Simulation, SimulatorInput, Step, View } from './types';
 
+/** What this reader understands. A code must also be one that the mill knows. */
 const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 94]);
 const KNOWN_M = new Set([0, 1, 2, 3, 5, 6, 30]);
 const MM_PER_INCH = 25.4;
@@ -21,10 +22,10 @@ interface Axes {
   x: number;
   y: number;
   z: number;
-  a: number;
-  b: number;
+  angles: number[];
 }
-const AXES = ['x', 'y', 'z', 'a', 'b'] as const;
+const STRAIGHT = ['x', 'y', 'z'] as const;
+const TURNING_LETTERS = ['A', 'B', 'C', 'U', 'V', 'W'];
 const WORD = /([A-Z])([-+]?(?:\d+\.?\d*|\.\d+))/g;
 
 interface Line {
@@ -54,12 +55,16 @@ function readLine(raw: string): Line | null {
 /**
  * Runs finished gcode on a simple copy of the mill. It reads only the text of the program and knows
  * nothing of the plan behind it, so a mistake in planning or writing shows up here.
- * Work offsets are taken as zero, as the program asks for.
+ * The work offset is taken as the mill's centre, as the program asks for.
  */
 export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const { mill, tools, stock } = input;
   const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]]);
-  const limits = { x: mill.travel.x, y: mill.travel.y, z: mill.travel.z, a: mill.tilt, b: mill.turn };
+  const { turning } = mill;
+  const known = new Set(mill.controller.codes);
+  const letters = turning.map((t) => t.letter);
+  const strangers = TURNING_LETTERS.filter((l) => !letters.includes(l));
+  const centre = { x: mill.centre.x.value, y: mill.centre.y.value };
   const maxFeed = mill.maxFeed.value;
   const steps: Step[] = [];
   const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; cut: boolean })[] = [];
@@ -75,11 +80,11 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     else issues.set(key, { level, code, line: lineNumber, time: when, count: 1, ...more });
   };
 
-  const viewAt = (tilt: number, turn: number): number => {
-    const id = `${tilt}|${turn}`;
-    const known = views.findIndex((v) => v.id === id);
-    if (known >= 0) return known;
-    const pose = poseOf(tilt, turn);
+  const viewAt = (angles: number[]): number => {
+    const id = angles.join('|');
+    const seen = views.findIndex((v) => v.id === id);
+    if (seen >= 0) return seen;
+    const pose = poseOf(mill, angles);
     const box: Box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (const c of cornersOf(stock)) {
       const [x, y, z] = [0, 3, 6].map((r) => pose[r]! * c[0] + pose[r + 1]! * c[1] + pose[r + 2]! * c[2]) as Point;
@@ -88,12 +93,12 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
         box[k + 3] = Math.max(box[k + 3]!, v);
       });
     }
-    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, tilt), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), cut: false }) - 1;
+    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, angles), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), cut: false }) - 1;
   };
 
   // what the controller remembers from line to line
-  let at: Axes = { x: 0, y: 0, z: 0, a: 0, b: 0 };
-  let view = viewAt(0, 0);
+  let at: Axes = { x: 0, y: 0, z: 0, angles: turning.map(() => 0) };
+  let view = viewAt(at.angles);
   let cutting = false; // G1 rather than G0
   let unit: number | null = null;
   let lengthOf: number | null = null; // tool whose length is applied
@@ -138,8 +143,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   };
 
   const offsetOf = (number: number | null) => tools.find((t) => t.number === number)?.offset ?? 0;
-  const tipOf = (p: Axes): Point => [p.x, p.y, p.z - tools[using]!.offset];
-  const record = (kind: Step['kind']) => steps.push({ time, kind, line: lineNumber, tip: tipOf(at), tilt: at.a, turn: at.b, tool: using, view });
+  const tipOf = (p: Axes): Point => [p.x - centre.x, p.y - centre.y, p.z - tools[using]!.offset];
+  const record = (kind: Step['kind']) => steps.push({ time, kind, line: lineNumber, tip: tipOf(at), angles: at.angles, tool: using, view });
 
   const meets = (collider: Collider, pose: Pose, tip: Point) => {
     let found = collider.tipInStock(pose, tip);
@@ -149,9 +154,9 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   /** What the tool in the spindle runs into. */
   const feel = (pose: Pose, tip: Point, kind: 'turn' | 'rapid' | 'feed', when: number) => {
     const collider = colliders[using]!;
-    collider.contacts(pose, tip, (moving, obstacle) => {
+    collider.contacts(pose, tip, (moving, obstacle, detail) => {
       const guessed = obstacle === 'vise' && input.vise.guessed;
-      report(guessed ? 'warning' : 'problem', guessed ? 'hits-guessed-vise' : 'hits', { moving, obstacle }, when);
+      report(guessed ? 'warning' : 'problem', guessed ? 'hits-guessed-vise' : 'hits', { moving, obstacle, ...(detail && { detail }) }, when);
     });
     if (kind === 'feed' && spinning) return;
     if (!collider.isClear(pose, tip) && collider.tipInStock(pose, tip))
@@ -166,20 +171,21 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     const b = tipOf(to);
     const between = (f: number): Point => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
     const distance = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const angle = Math.max(Math.abs(to.a - from.a), Math.abs(to.b - from.b));
+    const swings = to.angles.map((v, i) => Math.abs(v - from.angles[i]!));
+    const angle = Math.max(0, ...swings);
     const kind = angle > 0 ? 'turn' : cutting ? 'feed' : 'rapid';
     const rate = kind === 'feed' ? Math.max(1, Math.min(feed, maxFeed)) : maxFeed;
-    const seconds = Math.max((distance / rate) * 60, angle / mill.maxTurnRate.value);
+    const seconds = Math.max((distance / rate) * 60, ...swings.map((v, i) => v / turning[i]!.maxRate.value));
     at = to;
     time += seconds;
     if (kind === 'turn') {
       const n = Math.ceil(angle / TURN_STEP);
       for (let i = 1; i <= n; i++) {
         const f = i / n;
-        const tilt = from.a + (to.a - from.a) * f;
-        feel(collider.poseFor(poseOf(tilt, from.b + (to.b - from.b) * f), tilt), between(f), kind, time - seconds * (1 - f));
+        const angles = to.angles.map((v, k) => from.angles[k]! + (v - from.angles[k]!) * f);
+        feel(collider.poseFor(poseOf(mill, angles), angles), between(f), kind, time - seconds * (1 - f));
       }
-      view = viewAt(to.a, to.b);
+      view = viewAt(to.angles);
       record(kind);
       return;
     }
@@ -208,8 +214,9 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       continue;
     }
     const { g, m, values } = line;
-    for (const c of g) if (!KNOWN_G.has(c)) report('problem', 'unknown-code', { detail: `G${c}` });
-    for (const c of m) if (!KNOWN_M.has(c)) report('problem', 'unknown-code', { detail: `M${c}` });
+    for (const c of g) if (!KNOWN_G.has(c) || !known.has(`G${c}`)) report('problem', 'unknown-code', { detail: `G${c}` });
+    for (const c of m) if (!KNOWN_M.has(c) || !known.has(`M${c}`)) report('problem', 'unknown-code', { detail: `M${c}` });
+    for (const l of strangers) if (values[l] !== undefined) report('problem', 'unknown-code', { detail: l });
     if (g.includes(20)) unit = MM_PER_INCH;
     if (g.includes(21)) unit = 1;
     if (g.includes(0)) cutting = false;
@@ -226,7 +233,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       waited = false;
       // the person needs room to put any of the tools in
       const v = views[view]!;
-      if (tools.some((t, i) => at.z - t.offset < v.box[5] || meets(colliders[i]!, v.at, [at.x, at.y, at.z - t.offset]))) report('problem', 'change-too-low');
+      if (tools.some((t, i) => at.z - t.offset < v.box[5] || meets(colliders[i]!, v.at, [at.x - centre.x, at.y - centre.y, at.z - t.offset]))) report('problem', 'change-too-low');
       record('change');
     }
     if (m.includes(3)) {
@@ -241,7 +248,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       if (lengthOf !== loaded) report('problem', 'wrong-tool');
     }
     if (g.includes(4)) {
-      time += values.P ?? 0;
+      time += (values.P ?? 0) / (mill.controller.waitsIn === 'seconds' ? 1 : 1000);
       continue;
     }
     if (m.includes(0) || m.includes(1)) {
@@ -249,8 +256,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       waited = true;
       if (spinning) report('warning', 'pause-while-turning');
     }
-    const moved = AXES.filter((k) => values[k.toUpperCase()] !== undefined);
-    if (moved.length) {
+    const moved = STRAIGHT.filter((k) => values[k.toUpperCase()] !== undefined);
+    if (moved.length || letters.some((l) => values[l] !== undefined)) {
       if (unit === null) {
         report('problem', 'no-units');
         unit = 1;
@@ -259,12 +266,16 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       const to = { ...at };
       for (const k of moved) {
         const v = values[k.toUpperCase()]!;
-        const linear = k !== 'a' && k !== 'b';
-        to[k] = linear ? v * unit + (k === 'z' && !machine ? offsetOf(lengthOf) : 0) : v;
+        to[k] = v * unit + (machine ? 0 : k === 'z' ? offsetOf(lengthOf) : centre[k]);
       }
+      to.angles = at.angles.map((v, i) => values[letters[i]!] ?? v);
       // the length of the tool before stays in force until the next G43
       if (!machine && (lengthOf === null || lengthOf !== loaded) && values.Z !== undefined) report('problem', 'no-tool-length');
-      for (const k of AXES) if (Math.max(limits[k].min - to[k], to[k] - limits[k].max) > TRAVEL_SLACK) report('problem', 'past-travel', { detail: k.toUpperCase() });
+      const within = (letter: string, v: number, { min, max }: { min: number; max: number }) => {
+        if (Math.max(min - v, v - max) > TRAVEL_SLACK) report('problem', 'past-travel', { detail: letter });
+      };
+      for (const k of STRAIGHT) within(k.toUpperCase(), to[k], mill.travel[k]);
+      turning.forEach((t, i) => within(t.letter, to.angles[i]!, t));
       if (cutting && !(feed > 0)) report('problem', 'no-feed');
       if (cutting && feed > maxFeed + 0.5) report('problem', 'feed-too-fast', { value: feed });
       go(to);

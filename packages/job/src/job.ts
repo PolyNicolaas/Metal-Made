@@ -87,6 +87,14 @@ export const forNewPart = (job: Job): Job => ({
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
 });
 
+/** Another mill has its own sides, table and tool lengths. What belongs to the part and the cut stays. */
+export const forNewMill = (job: Job): Job => ({
+  ...job,
+  sideIds: [],
+  measured: { ...emptyJob.measured, stockX: job.measured.stockX, stockY: job.measured.stockY, stockZ: job.measured.stockZ },
+  tools: job.tools.map((t) => ({ ...emptyTool, toolId: t.toolId })),
+});
+
 /** Before a job could have several tools, its one tool was spread over the job. */
 function withTools(job: Record<string, unknown>): unknown {
   if (!('toolId' in job)) return job;

@@ -1,4 +1,4 @@
-import { apply, multiply, type Matrix } from '@metal-made/toolpath';
+import { apply, multiply, poseAt, type Matrix } from '@metal-made/toolpath';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   boardMarkers, calibrate, cardIn, CameraProblem, compareWithHand, findMarkers, isBumped, judgeSheet, measureBlank, movedBetween, readCalibration, sheetsPdf, toGray,
@@ -9,6 +9,7 @@ import { practiceCamera, type PracticeOptions } from './practice';
 
 const HAND = { stockX: 45, stockY: 32, stockZ: 25, stockTop: 41, jawTop: 26, centreX: 0, centreY: 0, tableOffset: 21.3, viseX: 60, viseY: 40, viseCentreX: 0, viseCentreY: 0 };
 const ANGLES = [[0, 0], [0, 30], [0, 60], [25, 30], [45, 20], [45, 50]] as const;
+const tableAt = (tilt: number, turned: number) => poseAt({ lies: { x: [1, 0, 0], z: [0, 1, 0] }, turning: [{ about: [1, 0, 0] }, { about: [0, 1, 0] }] }, [tilt, turned]);
 const problemOf = (work: () => unknown) => {
   try {
     work();
@@ -24,9 +25,10 @@ let known: Calibration;
 const shoot = (options: PracticeOptions = {}, angles: readonly (readonly [number, number])[] = ANGLES): BlankPicture[] => {
   const camera = practiceCamera(HAND, options);
   return angles.map(([tilt, turned]) => {
-    const picture = camera.blank(tilt, turned);
+    const table = tableAt(tilt, turned);
+    const picture = camera.blank(table);
     const gray = toGray(picture);
-    return { tilt, turn: turned, gray, card: cardIn(findMarkers(picture, gray), known.print) };
+    return { angles: [tilt, turned], table, gray, card: cardIn(findMarkers(picture, gray), known.print) };
   });
 };
 beforeAll(() => {
@@ -95,7 +97,7 @@ describe('the blank', () => {
 
   it('points at the picture whose angle was mistyped', () => {
     const pictures = shoot();
-    pictures[2] = { ...pictures[2]!, turn: 50 };
+    pictures[2] = { ...pictures[2]!, angles: [0, 50], table: tableAt(0, 50) };
     expect(problemOf(() => measureBlank(known.lens, pictures, HAND))).toEqual(['angles-disagree', 2]);
   }, 60_000);
 
@@ -122,8 +124,8 @@ describe('the blank', () => {
 
   it('notices a bumped camera by the marker that never moves', () => {
     const camera = practiceCamera(HAND);
-    const [a, b] = [findMarkers(camera.blank(0, 0)), findMarkers(camera.blank(45, 20))];
-    const bumped = findMarkers(practiceCamera(HAND, { eye: [76, 105, 215] }).blank(0, 0));
+    const [a, b] = [findMarkers(camera.blank(tableAt(0, 0))), findMarkers(camera.blank(tableAt(45, 20)))];
+    const bumped = findMarkers(practiceCamera(HAND, { eye: [76, 105, 215] }).blank(tableAt(0, 0)));
     expect(isBumped(movedBetween(a, b)!, camera.width)).toBe(false);
     expect(isBumped(movedBetween(a, bumped)!, camera.width)).toBe(true);
     expect(movedBetween(a, {})).toBeNull();

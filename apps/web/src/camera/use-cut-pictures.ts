@@ -2,7 +2,7 @@ import type { CutPicture, PictureStore } from '@metal-made/connections';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import settings from '../config/camera.json';
 import { fromJpeg, toJpeg } from './jpeg';
-import type { CameraState } from './use-camera';
+import { firstStand, type CameraState } from './use-camera';
 
 const { cut } = settings;
 
@@ -25,9 +25,9 @@ export function useCutPictures(camera: CameraState, store: PictureStore) {
   count.current = pictures.length;
   const take = useCallback(
     async (reason: CutPicture['reason']) => {
-      const { source, picture, ask, bumpedSince } = latest.current;
+      const { source, mill, picture, ask, bumpedSince } = latest.current;
       if (!source) return;
-      const frame = await picture(() => ask('practiceBlank', ...(settings.angles[0] as [number, number])));
+      const frame = await picture(() => ask('practiceBlank', firstStand(mill)));
       const bumped = await bumpedSince(frame);
       const made: CutPicture = { takenAt: frame.takenAt, reason, jpeg: await toJpeg(frame, cut.quality), bumped: bumped === 'yes' ? true : bumped === 'no' ? false : null };
       setPictures((now) => [...now, made].slice(-cut.keep));

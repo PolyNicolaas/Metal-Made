@@ -1,5 +1,5 @@
 import { writeChangeTest } from '@metal-made/gcode';
-import { gcodeJob, looksDown, simulatorInput, type SettledJob } from '@metal-made/job';
+import { gcodeJob, looksDown, sideFor, simulatorInput, type SettledJob } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
 import type { Plan } from '@metal-made/toolpath';
 import { useMemo } from 'react';
@@ -24,7 +24,7 @@ export function ChangeTest({ settled, plan, change }: Props) {
   const { mill, measured } = settled;
   const height = measured.stockTop + clearance;
   const gcode = useMemo(() => {
-    const written = writeChangeTest(gcodeJob(settled, ''), { side: mill.sides.find(looksDown)!, height, approach, feed });
+    const written = writeChangeTest(gcodeJob(settled, ''), { side: sideFor(mill, mill.sides.find((s) => looksDown(mill, s))!), height, approach, feed });
     const { issues } = simulate(written, simulatorInput(settled, plan));
     return issues.some((i) => i.level === 'problem') ? null : written;
   }, [settled, plan]);

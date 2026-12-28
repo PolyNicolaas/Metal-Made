@@ -18,6 +18,8 @@ const DIFFERENCE = [
   ['held', { at: 0, colour: settings.colours.blank }],
 ] as const;
 
+const COLOURS = [...settings.axes.straight, ...settings.axes.turning];
+
 interface Props {
   shown: Shown | null;
   /** A simulated job to show instead, and the moment in it. */
@@ -94,12 +96,12 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
             </ul>
           ) : (
             <dl className="axes" aria-label={text.viewer.position}>
-              {positionAt(job, time).map(({ axis, value, inside }) => (
-                <div key={axis} className={inside ? '' : 'bad'} style={{ '--colour': settings.axes[axis] } as CSSProperties}>
-                  <dt>{text.viewer.axes[axis]}</dt>
+              {positionAt(job, time).map(({ letter, value, turns, inside }, i) => (
+                <div key={letter} className={inside ? '' : 'bad'} style={{ '--colour': COLOURS[i] } as CSSProperties}>
+                  <dt>{letter}</dt>
                   <dd>
                     {showSteady(value, 1)}
-                    {(axis === 'a' || axis === 'b') && text.units.deg}
+                    {turns && text.units.deg}
                   </dd>
                 </div>
               ))}

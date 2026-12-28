@@ -7,8 +7,9 @@ const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]
  * The largest block the mill can pass over with the part in the middle of the table. It leaves out the
  * tool, the vise and the stock around the part, so a part must be smaller than this to have a chance.
  */
-export function reachOf({ travel: { x, y, z } }: Mill): Size {
-  return [2 * Math.min(-x.min, x.max), 2 * Math.min(-y.min, y.max), z.max - z.min];
+export function reachOf({ travel: { x, y, z }, centre }: Mill): Size {
+  const around = ({ min, max }: { min: number; max: number }, middle: number) => 2 * Math.max(0, Math.min(middle - min, max - middle));
+  return [around(x, centre.x.value), around(y, centre.y.value), z.max - z.min];
 }
 
 /** Whether a part of this size is within reach in at least one way of laying it down. */
