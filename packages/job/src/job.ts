@@ -4,6 +4,7 @@ import { z } from 'zod';
 const above = z.number().positive().finite();
 const spot = z.number().finite();
 const id = z.string().min(1).nullable();
+const nothing = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, null])) as Record<K, null>;
 const matrix = z
   .array(z.number().finite())
   .length(9)
@@ -25,6 +26,22 @@ const measured = z.strictObject({
   viseCentreX: spot.nullable().default(null),
   viseCentreY: spot.nullable().default(null),
 });
+/** What the person reads off to work out a number that can't be measured in one go. Null when they entered that number itself. */
+const readings = z.strictObject({
+  /** Gaps from the edges of the table to the vise. */
+  tableLeft: spot.nullable(),
+  tableRight: spot.nullable(),
+  tableFront: spot.nullable(),
+  tableBack: spot.nullable(),
+  /** Gaps from the vise's sides to the blank. */
+  blankLeft: spot.nullable(),
+  blankFront: spot.nullable(),
+});
+/** The same for the length of a tool: a block of a known height, and the Z the mill shows when the tip touches it. */
+const toolReadings = z.strictObject({ block: above.nullable(), touch: spot.nullable() });
+/** Tasks of the setup that the person says are done. */
+const done = z.strictObject({ ready: z.boolean(), mount: z.boolean(), level: z.boolean(), clamp: z.boolean() });
+
 /** Cutting values the person changed. Null follows the material and tool. */
 const cutting = z.strictObject({
   spindle: above.nullable(),
@@ -41,6 +58,10 @@ const cutting = z.strictObject({
   finishStep: above.max(1).nullable().default(null),
 });
 
+const noReadings = nothing(Object.keys(readings.shape) as Reading[]);
+const noToolReadings = nothing(Object.keys(toolReadings.shape) as ToolReading[]);
+const nothingDone: z.infer<typeof done> = { ready: false, mount: false, level: false, clamp: false };
+
 /** One tool of the job. Null follows the app's suggestion. */
 const jobTool = z.strictObject({
   toolId: id,
@@ -49,7 +70,14 @@ const jobTool = z.strictObject({
   number: z.number().int().positive().nullable(),
   measured: z.strictObject({ stickOut: above.nullable(), offset: spot.nullable() }),
   cutting,
+  // added later, so jobs kept before then still open
+  readings: toolReadings.default(noToolReadings),
+  /** Whether the person says it is in its holder, and the holder in the mill. */
+  fitted: z.boolean().default(false),
 });
+export type Reading = keyof z.infer<typeof readings>;
+export type ToolReading = keyof z.infer<typeof toolReadings>;
+export type SetupTask = keyof z.infer<typeof done>;
 export type JobTool = z.infer<typeof jobTool>;
 export type ToolMeasurement = keyof JobTool['measured'];
 
@@ -85,19 +113,20 @@ export const jobSchema = z.strictObject({
   improve: improve.default(noImprovement),
   /** Whether the app still has to look at the part, and turn on what gives it a safer and cleaner cut. */
   asAdvised: z.boolean().default(true),
+  readings: readings.default(noReadings),
+  done: done.default(nothingDone),
 });
 export type Job = z.infer<typeof jobSchema>;
 export type Measurement = keyof Job['measured'];
 export type CuttingValue = keyof JobTool['cutting'];
 
-const nothing = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, null])) as Record<K, null>;
 export const measurements = Object.keys(measured.shape) as Measurement[];
 export const toolMeasurements = Object.keys(jobTool.shape.measured.shape) as ToolMeasurement[];
 export const cuttingValues = Object.keys(cutting.shape) as CuttingValue[];
 /** Those that only matter with a finishing pass. */
 export const finishingValues: CuttingValue[] = ['leaveWalls', 'leaveFlats', 'finishDepth', 'finishStep'];
 
-export const emptyTool: JobTool = { toolId: null, holderId: null, number: null, measured: nothing(toolMeasurements), cutting: nothing(cuttingValues) };
+export const emptyTool: JobTool = { toolId: null, holderId: null, number: null, measured: nothing(toolMeasurements), cutting: nothing(cuttingValues), readings: noToolReadings, fitted: false };
 
 export const emptyJob: Job = {
   materialId: null,
@@ -108,13 +137,35 @@ export const emptyJob: Job = {
   measured: nothing(measurements),
   improve: noImprovement,
   asAdvised: true,
+  readings: noReadings,
+  done: nothingDone,
 };
 
 /** The same job without what the improvements change about the cut. */
 export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details } });
 
 /** The same job with the part turned. The blank's sizes were for the way it lay before. */
-export const laid = (job: Job, turned: Matrix): Job => ({ ...job, turned, measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null } });
+export const laid = (job: Job, turned: Matrix): Job => ({
+  ...job,
+  turned,
+  measured: {
+    ...job.measured,
+    stockX: null,
+    stockY: null,
+    stockZ: null,
+    stockTop: null,
+    // worked out from the old sizes
+    ...(job.readings.blankLeft !== null && { centreX: null }),
+    ...(job.readings.blankFront !== null && { centreY: null }),
+  },
+  readings: { ...job.readings, blankLeft: null, blankFront: null },
+  done: { ...job.done, clamp: false },
+});
+
+/** The same place in the job for another tool. The old one's length and speeds would be wrong for it. */
+export const otherTool = (own: JobTool, toolId: string): JobTool => (toolId === own.toolId ? own : { ...emptyTool, toolId, holderId: own.holderId, number: own.number });
+/** The same tool in another holder, which gives it another length. */
+export const otherHolder = (own: JobTool, holderId: string): JobTool => (holderId === own.holderId ? own : { ...emptyTool, toolId: own.toolId, holderId, number: own.number, cutting: own.cutting });
 
 /** Another part needs another blank. What belongs to the mill and tools stays. */
 export const forNewPart = (job: Job): Job => ({
@@ -124,6 +175,8 @@ export const forNewPart = (job: Job): Job => ({
   improve: plainCut(job).improve,
   asAdvised: true,
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
+  readings: { ...job.readings, blankLeft: null, blankFront: null },
+  done: { ...job.done, ready: false, level: false, clamp: false },
 });
 
 /** Another mill has its own sides, table and tool lengths. What belongs to the part and the cut stays. */
@@ -133,6 +186,8 @@ export const forNewMill = (job: Job): Job => ({
   asAdvised: true,
   measured: { ...emptyJob.measured, stockX: job.measured.stockX, stockY: job.measured.stockY, stockZ: job.measured.stockZ },
   tools: job.tools.map((t) => ({ ...emptyTool, toolId: t.toolId })),
+  readings: noReadings,
+  done: nothingDone,
 });
 
 /** Before a job could have several tools, its one tool was spread over the job. */

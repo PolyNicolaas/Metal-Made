@@ -13,7 +13,7 @@ export const showSteady = (value: number, decimals: number) =>
   new Intl.NumberFormat('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, signDisplay: 'negative' }).format(value);
 export const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
-export const unitLabel = (unit: Unit) => labels[unit] ?? unit;
+export const unitLabel = (unit: Unit | 'in') => (unit === 'in' ? unit : (labels[unit] ?? unit));
 
 function withUnit(shown: string, unit: Unit) {
   const label = unitLabel(unit);

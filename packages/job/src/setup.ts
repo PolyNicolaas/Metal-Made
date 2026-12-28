@@ -1,0 +1,143 @@
+import type { Mill } from '@metal-made/catalog';
+import { toolMeasurements, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
+import type { SettledJob } from './settle';
+import start from './starting-values.json';
+
+/** What each number that can't be measured in one go is worked out from. */
+export const readingsFor = {
+  viseCentreX: ['tableLeft', 'tableRight'],
+  viseCentreY: ['tableFront', 'tableBack'],
+  centreX: ['blankLeft'],
+  centreY: ['blankFront'],
+} as const satisfies Partial<Record<Measurement, readonly Reading[]>>;
+export type WorkedOut = keyof typeof readingsFor;
+export const isWorkedOut = (key: Measurement): key is WorkedOut => key in readingsFor;
+export const toolReadings: readonly ToolReading[] = ['block', 'touch'];
+
+/** Other measurements that a worked out number needs. */
+export const alsoNeeds: Record<WorkedOut, readonly Measurement[]> = {
+  viseCentreX: [],
+  viseCentreY: [],
+  centreX: ['viseX', 'viseCentreX', 'stockX'],
+  centreY: ['viseY', 'viseCentreY', 'stockY'],
+};
+
+const round = (n: number) => Number(n.toFixed(4));
+/** Null when one of the numbers is missing, so a guess never passes for a measurement. */
+const from = (values: (number | null)[], work: (...all: number[]) => number) => (values.includes(null) ? null : round(work(...(values as number[]))));
+
+const halfApart = (low: number, high: number) => (low - high) / 2;
+const besideVise = (gap: number, vise: number, centre: number, blank: number) => centre - vise / 2 + gap + blank / 2;
+
+/** Works out every number that has readings again. The vise comes first, because the blank is measured from it. */
+function workOut(job: Job, mill: Mill): Job {
+  const m = { ...job.measured };
+  const r = job.readings;
+  const used = (key: WorkedOut) => readingsFor[key].some((k) => r[k] !== null);
+  if (used('viseCentreX')) m.viseCentreX = from([r.tableLeft, r.tableRight], halfApart);
+  if (used('viseCentreY')) m.viseCentreY = from([r.tableFront, r.tableBack], halfApart);
+  if (used('centreX')) m.centreX = from([r.blankLeft, m.viseX, m.viseCentreX, m.stockX], besideVise);
+  if (used('centreY')) m.centreY = from([r.blankFront, m.viseY, m.viseCentreY, m.stockY], besideVise);
+  const table = mill.turning.length ? m.tableOffset : 0;
+  const tools = job.tools.map((own): JobTool => {
+    const { block, touch } = own.readings;
+    if (block === null && touch === null) return own;
+    // the tip touches at the block's height above the table, and zero is the centre of rotation
+    return { ...own, measured: { ...own.measured, offset: from([touch, block, table], (z, height, centre) => z - height + centre) } };
+  });
+  return { ...job, measured: m, tools };
+}
+
+/** Enters a number itself. Readings it was worked out from no longer count. */
+export function enterMeasured(job: Job, mill: Mill, key: Measurement, value: number | null): Job {
+  const cleared = isWorkedOut(key) ? Object.fromEntries(readingsFor[key].map((k) => [k, null])) : {};
+  return workOut({ ...job, measured: { ...job.measured, [key]: value }, readings: { ...job.readings, ...cleared } }, mill);
+}
+
+/** Enters what a number is worked out from. */
+export function enterReading(job: Job, mill: Mill, key: Reading, value: number | null): Job {
+  const readings = { ...job.readings, [key]: value };
+  const measured = { ...job.measured };
+  for (const [of, needs] of Object.entries(readingsFor)) if (needs.some((k) => k === key)) measured[of as WorkedOut] = null;
+  return workOut({ ...job, measured, readings }, mill);
+}
+
+const editTool = (job: Job, at: number, edit: (own: JobTool) => JobTool): Job => ({ ...job, tools: job.tools.map((own, i) => (i === at ? edit(own) : own)) });
+
+/** Enters a number of a tool. A tool that sticks out differently has another length, so that has to be measured again. */
+export const enterToolMeasured = (job: Job, at: number, key: ToolMeasurement, value: number | null): Job =>
+  editTool(job, at, (own) => {
+    if (value === own.measured[key]) return own;
+    const noReadings = { block: null, touch: null };
+    return key === 'stickOut' ? { ...own, measured: { stickOut: value, offset: null }, readings: noReadings } : { ...own, measured: { ...own.measured, offset: value }, readings: noReadings };
+  });
+
+export const enterToolReading = (job: Job, mill: Mill, at: number, key: ToolReading, value: number | null): Job =>
+  workOut(editTool(job, at, (own) => ({ ...own, measured: { ...own.measured, offset: null }, readings: { ...own.readings, [key]: value } })), mill);
+
+export const setFitted = (job: Job, at: number, fitted: boolean): Job => editTool(job, at, (own) => ({ ...own, fitted }));
+export const setDone = (job: Job, task: SetupTask, done: boolean): Job => ({ ...job, done: { ...job.done, [task]: done } });
+
+export type SetupGroup = 'mill' | 'tool' | 'blank' | 'mount' | 'vise' | 'place';
+/** One small thing to do or measure. A tool is named by its place in the job. */
+export type SetupStep = { id: string; group: SetupGroup; done: boolean } & (
+  | { kind: 'task'; task: SetupTask }
+  | { kind: 'fit'; tool: number }
+  | { kind: 'measure'; key: Measurement }
+  | { kind: 'measure-tool'; key: ToolMeasurement; tool: number }
+);
+
+/**
+ * The whole setup in the order it is done on the mill. The tools come before the vise, because measuring one by hand
+ * takes an empty table. The vise is measured with the blank in it, because its jaws move.
+ */
+export function setupSteps(job: Job, asks: Measurement[]): SetupStep[] {
+  const task = (group: SetupGroup, name: SetupTask): SetupStep => ({ id: name, group, done: job.done[name], kind: 'task', task: name });
+  const measure = (group: SetupGroup, ...keys: Measurement[]) =>
+    keys.filter((k) => asks.includes(k)).map((key): SetupStep => ({ id: key, group, done: job.measured[key] !== null, kind: 'measure', key }));
+  return [
+    task('mill', 'ready'),
+    ...measure('mill', 'tableOffset'),
+    ...job.tools.flatMap((own, tool): SetupStep[] => [
+      { id: `fit-${tool + 1}`, group: 'tool', done: own.fitted, kind: 'fit', tool },
+      ...toolMeasurements.map((key): SetupStep => ({ id: `${key}-${tool + 1}`, group: 'tool', done: own.measured[key] !== null, kind: 'measure-tool', key, tool })),
+    ]),
+    ...measure('blank', 'stockX', 'stockY', 'stockZ'),
+    task('mount', 'mount'),
+    task('mount', 'level'),
+    task('mount', 'clamp'),
+    ...measure('vise', 'viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'jawTop'),
+    ...measure('place', 'stockTop', 'centreX', 'centreY'),
+  ];
+}
+
+const MM_PER_INCH = 25.4;
+/** Whether a number looks like it was entered in the other unit. */
+export function unitSlip(value: number, guess: number): 'inches' | 'millimetres' | null {
+  if (!guess) return null;
+  const near = (v: number) => Math.abs(v / guess - 1) < start.unitSlip;
+  return near(value) ? null : near(value * MM_PER_INCH) ? 'inches' : near(value / MM_PER_INCH) ? 'millimetres' : null;
+}
+
+export type Doubt = { code: 'inches' | 'millimetres' | 'too-small' | 'below-table' | 'not-held' | 'jaws-above'; value?: number };
+const SIZES: Measurement[] = ['stockX', 'stockY', 'stockZ'];
+const HEIGHTS: Measurement[] = ['stockZ', 'stockTop', 'jawTop'];
+
+/** What can't be right about a number that was just entered, given the others. */
+export function doubtsAbout(key: Measurement, { measured: m, suggested, guesses, partSize }: SettledJob): Doubt[] {
+  if (guesses.includes(key)) return [];
+  const slip = unitSlip(m[key], suggested.measured[key]);
+  if (slip) return [{ code: slip }];
+  const doubts: Doubt[] = [];
+  const size = partSize[SIZES.indexOf(key)];
+  if (size !== undefined && m[key] < size) doubts.push({ code: 'too-small', value: size });
+  const known = (...keys: Measurement[]) => keys.includes(key) && !keys.some((k) => guesses.includes(k));
+  if (known('stockTop', 'jawTop') && m.jawTop >= m.stockTop) doubts.push({ code: 'jaws-above' });
+  const underside = m.stockTop - m.stockZ;
+  if (known('stockTop', 'stockZ') && underside < 0) doubts.push({ code: 'below-table', value: -underside });
+  if (known(...HEIGHTS) && underside >= m.jawTop) doubts.push({ code: 'not-held', value: underside - m.jawTop });
+  return doubts;
+}
+
+/** How much of the blank's height is between the jaws, once that is measured. */
+export const heldBy = ({ measured: m, guesses }: SettledJob): number | null => (HEIGHTS.some((k) => guesses.includes(k)) ? null : m.jawTop - Math.max(0, m.stockTop - m.stockZ));

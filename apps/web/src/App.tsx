@@ -1,4 +1,5 @@
 import type { Catalog } from '@metal-made/catalog';
+import { measurementsFor, setupSteps } from '@metal-made/job';
 import type { Connections } from '@metal-made/connections';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CameraView } from './camera/CameraView';
@@ -12,6 +13,7 @@ import text from './config/text.json';
 import { useAdvice } from './job/use-advice';
 import { useComparison } from './job/use-comparison';
 import { useJob } from './job/use-job';
+import { useUnits } from './job/use-units';
 import { useChangeTested } from './job/use-change-tested';
 import { usePlan } from './job/use-plan';
 import { usePlayback } from './job/use-playback';
@@ -22,6 +24,7 @@ import { PartScreen } from './screens/PartScreen';
 import { PicturesScreen } from './screens/PicturesScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { SetupStepScreen } from './screens/SetupStepScreen';
 import { SimulateScreen } from './screens/SimulateScreen';
 import { StepScreen } from './screens/StepScreen';
 import { Workshop } from './screens/Workshop';
@@ -46,7 +49,7 @@ const places = [...steps, CAMERA, PICTURES, WORKSHOP] as const;
 type Props = { catalog: Catalog } & Connections;
 
 export function App({ catalog, storage, part: keptPart, mill: millLink, camera: cameras, pictures }: Props) {
-  const place = usePlace(places, 'part');
+  const [place, spot] = usePlace(places, 'part');
   useCatchDrops();
   const opened = useRef(() => {});
   const part = usePart(keptPart, useCallback(() => opened.current(), []));
@@ -59,6 +62,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
 
   const job = useJob(storage, catalog, mill, part.part);
   const change = useChangeTested(storage, mill);
+  const units = useUnits(storage, mill);
   const camera = useCamera(cameras, storage, mill, job.settled, place === CAMERA || place === PICTURES);
   opened.current = () => {
     job.newPart();
@@ -66,7 +70,10 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const planned = place !== 'part' && place !== WORKSHOP && place !== CAMERA;
-  const plan = usePlan(job, partName, planned && !job.job.asAdvised);
+  const setup = place === 'setup' && job.settled ? setupSteps(job.job, measurementsFor(mill)) : null;
+  const setupStep = setup?.find((s) => s.id === spot);
+  // a toolpath for every number on the way would only keep a phone busy
+  const plan = usePlan(job, partName, planned && !setupStep && !job.job.asAdvised);
   const advice = useAdvice(job, catalog, place === 'plan' || (planned && job.job.asAdvised));
   const comparison = useComparison(job);
   const cutPictures = useCutPictures(camera, pictures);
@@ -116,6 +123,8 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             <PicturesScreen camera={camera} cut={cutPictures} part={partCheck} settled={job.settled} />
           </section>
         </main>
+      ) : setup && setupStep && job.settled ? (
+        <SetupStepScreen key={setupStep.id} step={setupStep} steps={setup} state={job} settled={job.settled} catalog={catalog} units={units} />
       ) : (
         <main className="job">
           <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} />
@@ -130,7 +139,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             ) : place === 'plan' ? (
               <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} advice={advice} />
             ) : place === 'setup' ? (
-              <SetupScreen state={job} settled={job.settled} catalog={catalog} camera={camera} />
+              <SetupScreen steps={setup ?? []} settled={job.settled} camera={camera} plan={plan} units={units} />
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} playback={playback} settled={job.settled} comparison={comparison} />
             ) : (
@@ -138,7 +147,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             )}
             {next && part.part && (
               <p className="next">
-                <a className="main button" href={`#${next}`}>
+                <a className={setup?.some((s) => !s.done) ? 'button' : 'main button'} href={`#${next}`}>
                   {fill(text.next, { step: text.steps[next] })}
                 </a>
               </p>

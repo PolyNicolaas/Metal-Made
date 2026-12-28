@@ -11,6 +11,9 @@
     "probe": { "basis": "published", "title": "Penta’s tool length page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507844/V2+Series+Tool+Length+Offset" },
     "model": { "basis": "published", "title": "V2-10 model in Penta’s simulator", "url": "https://sim.pentamachine.com" },
     "docs": { "basis": "published", "title": "Penta’s user documentation" },
+    "tool-length": { "basis": "published", "title": "Penta’s tool length page for Kinetic Control", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1730707465/V2+Series+Tool+Length+Offsets+Kinetic+Control" },
+    "workholding": { "basis": "published", "title": "Penta’s workholding page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/369131655/V2+Series+Workholding" },
+    "quick-start": { "basis": "published", "title": "Penta’s V2-10 Quick Start Guide", "url": "https://pentamachine.atlassian.net/wiki/download/attachments/1329201205/Penta_QuickStartGuide_V2-10_Booklet.pdf?api=v2" },
     "typical": { "basis": "guess", "title": "Typical value. Yours is on the back of the Quick Start Guide." }
   },
   "travel": {
@@ -111,6 +114,64 @@
   "probe": {
     "maxDiameter": { "value": 6.35, "unit": "mm", "from": "probe" },
     "maxStickOut": { "value": 38.1, "unit": "mm", "from": "probe" }
+  },
+  "guide": {
+    "facing": {
+      "steps": [
+        "Send A and B to 0, so that the table lies flat. Leave it there until everything on it is measured.",
+        "Keep the spindle off, and move it back so that you can reach the table.",
+        "The front is the side that faces the tool. Left and right are as the tool sees them."
+      ],
+      "from": "model"
+    },
+    "ready": {
+      "steps": [
+        "Check that nothing on the table can touch the tool or the mill when it moves.",
+        "Turn the mill on, open its page on your computer and home it."
+      ],
+      "from": "quick-start"
+    },
+    "fitTool": {
+      "steps": [
+        "Turn the spindle off. Loosen its three set screws with the 3 mm driver before you take a holder out.",
+        "Take the nut off the holder, snap in the collet that fits the tool, and thread the nut back on lightly.",
+        "Line up the notches on the holder with the tabs on the collar. Tighten the three set screws a little at a time, in turn.",
+        "Slide the tool in. Hold the spindle with the driver in a set screw, and tighten the nut with the wrench."
+      ],
+      "from": "quick-start"
+    },
+    "mountVise": {
+      "steps": [
+        "Clean the table and the underside of the vise. If the vise sits on an adapter plate, clean and mount that first, in the same way.",
+        "Put the two 1/8 inch dowel pins in, and push the vise down until it is flush.",
+        "Tighten the M4 x 10 screw only until the 3 mm wrench starts to flex. Tighter destroys the threads."
+      ],
+      "from": "workholding"
+    },
+    "probe": {
+      "steps": [
+        "Home the mill. Under Setup, open Tool offsets.",
+        "Click the probe icon in the row of this tool’s number. The mill moves to where you load a tool, and its front button blinks.",
+        "Check that the tool is tight, then press the front button. The mill touches the tool to its probe.",
+        "Read the new number in that row."
+      ],
+      "from": "tool-length"
+    },
+    "touchBlock": {
+      "steps": [
+        "Take the vise off the table. Home the mill, clear its work offsets and keep the spindle off.",
+        "Send A to 90, so that the table faces the tool. Clean the table.",
+        "Hold a 1-2-3 block flat against the middle of the table, with its long edge along the tool.",
+        "Jog Z down until the block no longer fits under the tip. Then jog up in steps of 0.01 inch or less until it just slides in."
+      ],
+      "from": "tool-length"
+    },
+    "tableOffset": {
+      "steps": ["Look on the back of your Quick Start Guide for “Measured B-table offset”. It is about 0.8 to 0.9 inch.", "No guide? Penta can look it up for your machine."],
+      "unit": "in",
+      "from": "quick-start"
+    },
+    "shows": "in"
   },
   "holders": ["v2-extended", "v2-standard"],
   "simulator": { "name": "Penta’s simulator", "url": "https://sim.pentamachine.com", "from": "model" },

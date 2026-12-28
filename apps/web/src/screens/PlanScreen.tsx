@@ -1,5 +1,5 @@
 import type { Catalog, Tool, Unit } from '@metal-made/catalog';
-import { emptyTool, finishingValues, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
+import { emptyTool, otherTool, finishingValues, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
@@ -76,7 +76,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
         const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
         return (
           <div key={at} className="tool">
-            {pick(name, catalog.tools, tool.id, (toolId) => changeTool(at, (own) => ({ ...own, toolId, cutting: emptyTool.cutting })))}
+            {pick(name, catalog.tools, tool.id, (toolId) => changeTool(at, (own) => otherTool({ ...own, toolId: tool.id }, toolId)))}
             {settled.tools.length > 1 && (
               <button type="button" className="link" aria-label={`${t.removeTool} ${name}`} onClick={() => change((j) => ({ ...j, tools: j.tools.filter((_, i) => i !== at) }))}>
                 {t.removeTool}

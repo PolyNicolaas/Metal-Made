@@ -59,6 +59,17 @@ Under each tool, Plan has settings for how much each rough and finishing pass cu
 
 Simulate can run the job again without the post and steps, and shows both results side by side.
 
+## Setup, step by step
+
+Setup asks for one small thing per screen, in the order it is done on the mill: the mill, the tools, the blank, the vise, and where the blank sits. The list of all steps shows what is still a guess, and lets the person go back to any number.
+
+- Each screen has a drawing made from the job's own numbers, so a wrong one looks wrong.
+- Numbers that are hard to measure, such as the middle of the blank, are worked out from gaps that calipers can reach. They follow when a number they depend on is corrected, and are never worked out from a guess.
+- Every length can be entered in mm or inch. The job keeps millimetres. Setup warns when a number looks like the other unit, when the part doesn't fit in the blank and when the jaws don't hold it.
+- What to do on a certain mill, such as mounting the vise or measuring a tool, comes from `guide` in the mill's file.
+
+The steps and the sums are in `packages/job/src/setup.ts`.
+
 ## Camera check
 
 Under Setup, "Check with a camera" has a practice mode with a pretend camera and mill. The camera only says when to measure again. It never changes a number in the job. Under Make, the same camera keeps pictures during the cut and compares the finished part with its design, which is a rough check that can miss a millimetre. Pictures stay in the browser. It has been tested on simulated pictures, not yet with a real camera.
@@ -76,6 +87,7 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 - `lies`: which way the part's X and Z point when every angle is zero. `centre` is the machine position over the point where the axes cross.
 - `sides`: the angles that bring each side of the part to the tool.
 - `carriedBy` and `shapes`: what each straight axis moves, and simple shapes for collisions and the picture.
+- `guide`: how a person sets it up, in words, and the units its papers and screen use.
 - `cameraAngles` and `probe`: `null` if the mill has no use for them.
 - `controller`: the codes it knows, the file extension, and every line of gcode the app writes.
 

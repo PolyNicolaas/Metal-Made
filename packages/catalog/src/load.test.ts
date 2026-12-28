@@ -5,6 +5,7 @@ const mm = (value: number) => ({ value, unit: 'mm', from: 'made-up' });
 const sources = { 'made-up': { basis: 'guess', title: 'Made up for this test' } };
 const holder = { kind: 'holder', id: 'test-holder', name: 'Test holder', sources, length: mm(20), nutRadius: mm(8) };
 const range = (min: number, max: number, unit: string) => ({ min, max, unit, from: 'made-up' });
+const say = { steps: ['Do it.'], from: 'made-up' };
 const mill = {
   kind: 'mill',
   id: 'test-mill',
@@ -28,6 +29,7 @@ const mill = {
   safePosition: { x: mm(0), y: mm(0), z: mm(0) },
   probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
   holders: ['test-holder'],
+  guide: { facing: say, ready: say, fitTool: say, mountVise: say, probe: say, touchBlock: say, tableOffset: { ...say, unit: 'mm' }, shows: 'mm' },
   simulator: null,
   controller: {
     fileExtension: '.nc',
@@ -80,6 +82,8 @@ describe('loadCatalog', () => {
     ['a side without an angle for every turning axis', { sides: [{ ...mill.sides[0]!, angles: [0, 0] }] }, 'one angle for each turning axis (C)'],
     ['gcode that turns an axis it doesn’t have', { controller: { ...mill.controller, program: { ...mill.controller.program, turnTable: ['G0 B{B}'] } } }, 'turnTable'],
     ['camera angles on a table that turns one way', { cameraAngles: { blank: [[0], [1], [2], [3]], part: [[0]] } }, 'cameraAngles'],
+    ['a probe without words for it', { probe: null }, 'guide.probe'],
+    ['words for a centre of rotation it doesn’t have', { turning: [] }, 'guide.tableOffset'],
     ['a part that lies askew', { lies: { ...mill.lies, x: [1, 0, 1] } }, 'square to each other'],
   ])('rejects %s', (_, change, message) => {
     expect(problems({ 'a.json': { ...mill, ...change }, 'b.json': holder })).toContain(message);

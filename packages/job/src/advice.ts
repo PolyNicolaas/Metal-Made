@@ -2,7 +2,7 @@ import type { Advice, AdviceInput } from '@metal-made/advice';
 import { reachOf } from '@metal-made/advice';
 import type { Catalog, Tool } from '@metal-made/catalog';
 import { move, multiply, type Triangles } from '@metal-made/toolpath';
-import { emptyTool, laid, type Job } from './job';
+import { laid, otherTool, type Job } from './job';
 import { sideFor, type SettledJob } from './settle';
 import start from './starting-values.json';
 import { levelSides, lookOf } from './turns';
@@ -44,7 +44,7 @@ export const startAdvised = (job: Job, advice: Advice | null): Job => ({
 });
 export const layAdvised = (job: Job, { turn, sides }: NonNullable<Advice['lie']>): Job => ({ ...laid(job, multiply(turn, job.turned)), sideIds: sides });
 /** Changed cutting values belong to the tool they were set for. */
-export const toolAdvised = (job: Job, toolId: string): Job => ({ ...job, tools: job.tools.map((own, i) => (i ? own : { ...own, toolId, cutting: emptyTool.cutting })) });
+export const toolAdvised = (job: Job, toolId: string): Job => ({ ...job, tools: job.tools.map((own, i) => (i ? own : otherTool(own, toolId))) });
 
 /** Follows everything in the advice. With another tool or another way to lie, the app looks at the part once more. */
 export function followAdvice(job: Job, advice: Advice): Job {

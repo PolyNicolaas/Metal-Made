@@ -78,7 +78,7 @@ it('opens a job kept before it could have several tools', () => {
   const old = { ...rest, toolId: 't3', holderId: 'h', toolNumber: 4, cutting: { ...cutting, feed: 300 }, measured: { ...rest.measured, stockX: 40, stickOut: 31, toolOffset: -70 } };
   const job = readJob(JSON.stringify(old))!;
   expect(job.measured.stockX).toBe(40);
-  expect(job.tools).toEqual([{ toolId: 't3', holderId: 'h', number: 4, measured: { stickOut: 31, offset: -70 }, cutting: { ...cutting, feed: 300 } }]);
+  expect(job.tools).toEqual([{ toolId: 't3', holderId: 'h', number: 4, measured: { stickOut: 31, offset: -70 }, cutting: { ...cutting, feed: 300 }, readings: emptyTool.readings, fitted: false }]);
 });
 
 const spots = { points: new Float32Array(), volume: 0, count: 0 };
