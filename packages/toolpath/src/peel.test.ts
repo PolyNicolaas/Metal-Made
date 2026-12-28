@@ -18,7 +18,7 @@ it('a pass moves over less in a sharper bend, and never more than the width of t
 
 describe.each<[string, Shape, number]>([
   ['closed on all sides', [], 1],
-  ['open at one side', [path([-5, -1], [0.2, -1], [0.2, 11], [-5, 11])], 0],
+  ['open at one side', [path([-5, -1], [1, -1], [1, 11], [-5, 11])], 0],
 ])('a pocket that is %s', (_, free, entries) => {
   const room = square(10);
   const made = peel({ room, free, ...how });

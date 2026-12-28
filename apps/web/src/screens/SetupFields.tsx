@@ -1,7 +1,10 @@
 import { sourceOf, type Catalog } from '@metal-made/catalog';
 import {
+  addClamp,
   alsoNeeds,
+  clampMeasurements,
   doubtsAbout,
+  enterClamp,
   enterMeasured,
   enterReading,
   enterToolMeasured,
@@ -12,6 +15,7 @@ import {
   isLooselyHeld,
   otherHolder,
   readingsFor,
+  removeClamp,
   toolReadings,
   unitSlip,
   type Measurement,
@@ -63,6 +67,7 @@ export function useToolWay(step: SetupStep, { job }: JobState, settled: SettledJ
 /** What a step asks for: its instructions, its numbers and what can't be right about them. */
 export function StepFields({ way, onWay, ...props }: Props & { way: ToolWay; onWay: (way: ToolWay) => void }) {
   const { step } = props;
+  if (step.kind === 'task' && step.task === 'extras') return <Extras {...props} />;
   if (step.kind === 'task') return <Task {...props} task={step.task} />;
   if (step.kind === 'fit') return <Fit {...props} at={step.tool} />;
   if (step.kind === 'measure') return <Measure {...props} measure={step.key} />;
@@ -105,6 +110,37 @@ function Task({ task, state: { job }, settled }: Props & { task: SetupTask }) {
     <>
       <How steps={t.clamp.map((s) => fill(s, known))} />
       {!job.done.clamp && !guesses.includes('viseX') && <p className="warn">{t.clampAgain}</p>}
+    </>
+  );
+}
+
+/** What the vise's own box leaves out. The person adds each piece as a box around it. */
+function Extras({ step, state: { job, change }, units }: Props) {
+  const from = readFrom(step);
+  const notes = { centreX: t.numberNotes.x, centreY: t.numberNotes.y } as const;
+  return (
+    <>
+      <How steps={t.extras.how} />
+      {job.clamps.length > 0 && <OwnUnit units={units} from={from} />}
+      {job.clamps.map((clamp, i) => (
+        <fieldset key={clamp.id}>
+          <legend>{fill(t.extras.name, { n: String(i + 1) })}</legend>
+          {clampMeasurements.map((key) => {
+            const side = key === 'centreX' || key === 'centreY';
+            return <NumberField key={key} label={t.extras.values[key]} value={clamp[key]} suggested={null} {...units.field(from)} mayBeNegative={side} note={side ? notes[key] : undefined} onChange={(v) => change((j) => enterClamp(j, clamp.id, key, v))} />;
+          })}
+          <button type="button" className="link" onClick={() => change((j) => removeClamp(j, clamp.id))}>
+            {fill(t.extras.remove, { n: String(i + 1) })}
+          </button>
+        </fieldset>
+      ))}
+      <p>
+        <button type="button" onClick={() => change(addClamp)}>
+          {t.extras.add}
+        </button>
+      </p>
+      {job.done.extras && !step.done && <p className="warn">{t.extras.open}</p>}
+      <p className="soft">{t.extras.around}</p>
     </>
   );
 }

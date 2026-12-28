@@ -1,30 +1,25 @@
-import { readFileSync } from 'node:fs';
 import { loadCatalog, type Mill } from '@metal-made/catalog';
 import { writeFiles, writeGcode } from '@metal-made/gcode';
-import { importPart } from '@metal-made/import';
 import { emptyJob, emptyTool, gcodeJob, planInput, settle, simulatorInput, type Job } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
 import { plan } from '@metal-made/toolpath';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { catalogFiles, root } from './project';
+import { catalogFiles } from './project';
+import { slopedPocket } from './shapes';
 
 const catalog = loadCatalog(catalogFiles());
 const mill = catalog.mills[0]!;
 const FIRST = { material: 'machinable-wax', tool: 'flat-1-8in' };
 const codes = ({ issues }: ReturnType<typeof simulate>) => issues.map((i) => i.code);
-let triangles: Float32Array;
+/** A small block with a closed square pocket, cut from above. */
+const triangles = slopedPocket({ size: [12, 12, 6], angle: 0, pocket: 7, depth: 3 });
 
 function prepare(change: Partial<Job> = {}) {
-  const job: Job = { ...emptyJob, materialId: 'aluminium-6061', sideIds: ['front'], ...change };
+  const job: Job = { ...emptyJob, materialId: 'aluminium-6061', sideIds: [], ...change };
   const settled = settle(job, triangles, mill, catalog, FIRST);
   const made = plan(planInput(job, settled, triangles));
   return { settled, made, input: simulatorInput(settled, made) };
 }
-
-beforeAll(async () => {
-  const file = new Uint8Array(readFileSync(`${root}apps/web/public/sample-bracket.stl`));
-  triangles = (await importPart('sample.stl', file, { stepReader: async () => null, maxTriangles: 1e6 })).bodies[0]!.triangles;
-});
 
 describe('a job in aluminium', () => {
   let job: ReturnType<typeof prepare>;
@@ -83,6 +78,7 @@ it('a step far past the advice is planned, but the simulator stops it', () => {
   expect(codes(simulate(writeGcode(made, gcodeJob(settled, 'x')), input))).toContain('cuts-too-wide');
 }, 180_000);
 it('the table stays square and still in aluminium', () => {
-  const { settled } = prepare({ improve: { ...emptyJob.improve, angled: true, around: true, steps: true } });
+  const job: Job = { ...emptyJob, materialId: 'aluminium-6061', improve: { ...emptyJob.improve, angled: true, around: true, steps: true } };
+  const settled = settle(job, triangles, mill, catalog, FIRST);
   expect([settled.angled, settled.around, settled.canTilt, settled.canTurnAround]).toEqual([null, null, false, false]);
-}, 180_000);
+});

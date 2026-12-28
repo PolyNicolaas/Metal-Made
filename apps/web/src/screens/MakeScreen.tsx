@@ -45,7 +45,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
   const { guessed, all } = settled.asked;
   const doubtful = hasDoubts(settled);
   const checked = gcode !== null && simulated !== null && !noPlan && !blocked && !locked;
-  const ready = checked && !guessed && !doubtful;
+  const ready = checked && !guessed && !doubtful && settled.extrasChecked;
   return (
     <>
       <h1>{text.steps.make}</h1>
@@ -71,6 +71,11 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         {(guessed > 0 || doubtful) && (
           <p className="bad">
             {doubtful ? t.doubts : fill(t.guesses, { n: String(guessed), all: String(all) })} <a href="#setup">{text.steps.setup}</a>
+          </p>
+        )}
+        {!settled.extrasChecked && (
+          <p className="bad">
+            {t.extras} <a href="#setup/extras">{text.setup.tasks.extras}</a>
           </p>
         )}
         {ready && <p>{t.first}</p>}

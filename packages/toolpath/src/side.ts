@@ -18,7 +18,7 @@ const MAX_RINGS = 2000;
 const LOOK_DOWN = 0.1;
 const TOP_STEP = 0.1;
 const SAME_AREA = 0.3;
-const SHANK_FEEL = 0.8; // share of its gap that a shank looks into, so walls cut at the full gap stay reachable
+const SHANK_FEEL = 0.95; // share of its gap that a shank looks into, so walls cut at the full gap stay reachable
 const WALL_FEEL = 0.3; // of a cell: nearer, the coarse maps see the wall itself as stock
 const OPPOSITE = 0.9999;
 
@@ -45,7 +45,7 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
   const findings: Finding[] = [];
   const top = stock[5];
   const byTravel = mill.travel.z.min - tool.offset + rules.travelMargin;
-  const byStickOut = top - tool.stickOut + rules.holderGap;
+  const byStickOut = top - tool.stickOut + rules.blankGap;
   let floor = fromAbove ? Math.max(layout.part[2], layout.aboveJaws) : stock[2];
   if (fromAbove && floor > layout.part[2] + NOTHING_TO_DO) findings.push({ level: 'note', code: 'bottom-gripped', side: side.id, values: { height: floor - layout.part[2] } });
   let limit: 'limited-by-travel' | 'limited-by-stick-out' | null = null;
@@ -61,7 +61,7 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
 }
 
 /** Depths to cut at: every flat face, with even steps between them. */
-function levels(stops: number[], top: number, { depthPerPass, finish, narrow }: ToolUse['cutting']) {
+function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse['cutting']) {
   const allowance = finish ? Math.min(finish.leaveFlats, depthPerPass / 2) : 0;
   const rough: { z: number; cut: number }[] = [];
   const fine: number[] = [];
@@ -76,8 +76,10 @@ function levels(stops: number[], top: number, { depthPerPass, finish, narrow }: 
       rough.push({ z, cut: i === n && height > allowance * 1.5 ? stop + allowance : z });
     }
     if (finish) {
-      const m = narrow ? n * passes(height / n, finish.depth) : Math.max(n, passes(height, finish.depth)); // narrow cuts finish the wall of each rough pass, so never a deeper one
-      for (let i = 1; i <= m; i++) fine.push(i === m ? stop : narrow && i % (m / n) === 0 ? from - (height * (i / (m / n))) / n : from - (height * i) / m);
+      // whole finishing passes in each rough one, because on an upright wall only those that end with a rough pass are cut
+      const m = n * passes(height / n, finish.depth);
+      const each = m / n;
+      for (let i = 1; i <= m; i++) fine.push(i === m ? stop : i % each === 0 ? from - (height * (i / each)) / n : from - (height * i) / m);
     }
     from = stop;
   }
@@ -263,11 +265,11 @@ function lowestOf(layout: Layout, tool: ToolUse['tool']) {
   return { lowestCut: layout.post ? layout.aboveJaws : Math.max(layout.part[2], layout.aboveJaws), cutterAbove: tool.diameter / 2 + wider };
 }
 /** How near to the table the middle of the tool may come from a level side. */
-export function levelReach(layout: Layout, tool: ToolUse['tool'], holderGap = rules.holderGap): number {
+export function levelReach(layout: Layout, tool: ToolUse['tool']): number {
   const { lowestCut, cutterAbove } = lowestOf(layout, tool);
   // over a post there is room to pass the holder above the jaws, wherever the vise ends
   const lowestHolder = layout.post ? layout.aboveJaws - rules.gripGap : layout.table;
-  return Math.max(lowestCut + cutterAbove, lowestHolder + tool.holderRadius + holderGap);
+  return Math.max(lowestCut + cutterAbove, lowestHolder + tool.holderRadius + rules.holderGap);
 }
 
 /** Plans everything the tool cuts while the table stands still. */
@@ -298,7 +300,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const [up, towards] = [pose[5], pose[8]]; // how much of up from the table is up in the view, and towards the tool
   // tilted, the whole end of the tool and of the holder stays over the jaws, wherever the vise ends
   const tiltedY = (z: number) =>
-    Math.max((lowestCut - towards * z) / up + cutterAbove, (layout.aboveJaws - rules.gripGap + rules.angledHolderGap - towards * (z + tool.stickOut)) / up + tool.holderRadius);
+    Math.max((lowestCut - towards * z) / up + cutterAbove, (layout.aboveJaws - rules.gripGap + rules.holderGap - towards * (z + tool.stickOut)) / up + tool.holderRadius);
   const minY = fromAbove ? () => -Infinity : side.angled ? tiltedY : () => levelY;
   const flats = flatFaces(layout.post ? move(layout.triangles, pose) : triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);

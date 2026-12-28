@@ -24,9 +24,13 @@ export function rub(heights: HeightMap, a: Point, b: Point, radius: number, cutt
       if (top - from < Math.max(LEAST_HEIGHT, most)) continue;
       const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell];
       const t = length2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / length2)) : 0;
-      if (Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) > reach) continue;
+      const [ax, ay] = [x - a[0] - dx * t, y - a[1] - dy * t];
+      const away = Math.hypot(ax, ay);
+      if (away > reach) continue;
+      // a wall also stands one cell further out. A sliver thinner than that may only be there because of the grid
+      const [bx, by] = away ? [x + (ax / away) * cell, y + (ay / away) * cell] : [x, y];
       let height = 0;
-      for (let z = from + cell / 2; z < top; z += cell) if (stands(x, y, z)) height += cell;
+      for (let z = from + cell / 2; z < top; z += cell) if (stands(x, y, z) && stands(bx, by, z)) height += cell;
       if (height >= LEAST_HEIGHT) most = Math.max(most, height);
     }
   return most;

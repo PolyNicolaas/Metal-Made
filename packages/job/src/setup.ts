@@ -1,6 +1,6 @@
 import type { Mill } from '@metal-made/catalog';
-import { toolMeasurements, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
-import type { SettledJob, SettledTool } from './settle';
+import { toolMeasurements, type Clamp, type ClampMeasurement, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
+import { extrasChecked, type SettledJob, type SettledTool } from './settle';
 import start from './starting-values.json';
 
 /** What each number that can't be measured in one go is worked out from. */
@@ -78,6 +78,17 @@ export const enterToolReading = (job: Job, mill: Mill, at: number, key: ToolRead
 export const setFitted = (job: Job, at: number, fitted: boolean): Job => editTool(job, at, (own) => ({ ...own, fitted }));
 export const setDone = (job: Job, task: SetupTask, done: boolean): Job => ({ ...job, done: { ...job.done, [task]: done } });
 
+/** Adds something else that is fixed to the table, with nothing measured yet. */
+export function addClamp(job: Job): Job {
+  const taken = new Set(job.clamps.map((c) => c.id));
+  let n = 1;
+  while (taken.has(String(n))) n++;
+  const added: Clamp = { id: String(n), x: null, y: null, top: null, centreX: null, centreY: null };
+  return { ...job, clamps: [...job.clamps, added] };
+}
+export const removeClamp = (job: Job, id: string): Job => ({ ...job, clamps: job.clamps.filter((c) => c.id !== id) });
+export const enterClamp = (job: Job, id: string, key: ClampMeasurement, value: number | null): Job => ({ ...job, clamps: job.clamps.map((c) => (c.id === id ? { ...c, [key]: value } : c)) });
+
 export type SetupGroup = 'mill' | 'tool' | 'blank' | 'mount' | 'vise' | 'place';
 /** One small thing to do or measure. A tool is named by its place in the job. */
 export type SetupStep = { id: string; group: SetupGroup; done: boolean } & (
@@ -107,6 +118,7 @@ export function setupSteps(job: Job, asks: Measurement[]): SetupStep[] {
     task('mount', 'level'),
     task('mount', 'clamp'),
     ...measure('vise', 'viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'jawTop'),
+    { ...task('vise', 'extras'), done: extrasChecked(job) },
     ...measure('place', 'stockTop', 'centreX', 'centreY'),
   ];
 }
