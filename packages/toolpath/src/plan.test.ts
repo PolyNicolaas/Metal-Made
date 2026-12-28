@@ -130,6 +130,13 @@ describe('a second tool', () => {
     expect(middle(wide)).toBeLessThan(wide.part[5] - 1);
   });
 
+  it('keeps a shank as wide as the cutter from rubbing on a tall wall', () => {
+    const off = (p: ReturnType<typeof plan>) => p.findings.find((f) => f.code === 'kept-off-walls')?.values?.gap ?? 0;
+    const short = change((i) => (i.tools[0]!.tool.cuttingLength = 4));
+    expect(off(short)).toBeGreaterThan(0);
+    expect(off(change((i) => (i.tools[0]!.tool.cuttingLength = 25)))).toBe(0);
+  });
+
   it('is reported when it has nothing to do, or the number of another tool', () => {
     expect(codes(change((i) => i.tools.push({ ...small, tool: { ...i.tools[0]!.tool, number: 2 } })))).toContain('tool-not-needed');
     const same = slot((i) => (i.tools[1]!.tool.number = 1));

@@ -66,8 +66,8 @@ export type Problem =
   | 'past-travel'
   | 'nothing-to-cut'
   | 'same-tool-number';
-export type Warning = 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'shank-may-rub' | 'material-left' | 'tool-not-needed';
-export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out';
+export type Warning = 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'material-left' | 'tool-not-needed';
+export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out' | 'kept-off-walls';
 
 /** Something to tell the person. The app that shows it chooses the words. */
 export interface Finding {

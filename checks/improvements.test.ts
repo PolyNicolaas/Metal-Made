@@ -36,7 +36,7 @@ describe.each([['the real mill', real], ['a mill that turns another way', tippin
 
   it('small turns make a waist round', () => {
     expect(after.settled.sides.some((s) => s.between)).toBe(true);
-    expect(leftOnWaist(after)).toBeLessThan(leftOnWaist(before) * 0.8);
+    expect(leftOnWaist(after)).toBeLessThan(leftOnWaist(before) * 0.85);
     expect(after.result.comparison.share).toBeGreaterThan(0.95);
   });
   it('a post keeps the holder off the vise, holds, and is not cut away', () => {

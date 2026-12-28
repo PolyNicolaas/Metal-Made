@@ -1,7 +1,6 @@
 import type { Spots } from '@metal-made/advice';
 import type { Catalog } from '@metal-made/catalog';
-import { emptyTool, type Improvement, type Job, type SettledJob } from '@metal-made/job';
-import { multiply } from '@metal-made/toolpath';
+import { followAdvice, hasMore, layAdvised, toolAdvised, type Improvement, type Job, type SettledJob } from '@metal-made/job';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
@@ -14,9 +13,6 @@ const plural = new Intl.PluralRules('en');
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 const mm3 = (volume: number) => showNumber(volume, 0);
 const spotsIn = ({ count }: Spots) => fill(plural.select(count) === 'one' ? t.spots.one : t.spots.other, { n: String(count) });
-
-/** The blank's sizes were for the way the part lay before. */
-export const laid = (job: Job, turned: Job['turned']): Job => ({ ...job, turned, measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null } });
 
 interface Props {
   state: JobState;
@@ -54,6 +50,13 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
     <fieldset>
       <legend>{t.title}</legend>
       <small>{t.note}</small>
+      {on.advice && advice && hasMore(job, advice) && (
+        <p>
+          <button type="button" onClick={() => change((j) => followAdvice(j, advice))}>
+            {t.useAll}
+          </button>
+        </p>
+      )}
       {toggle(
         'post',
         <>
@@ -81,15 +84,12 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           <ul className="findings" role="status">
             {busy && <li className="soft">{t.busy}</li>}
             {lie &&
-              tip(fill(t.lie, { left: mm3(lie.left), now: mm3(lie.leftNow) }), t.useLie, (j) => ({ ...laid(j, multiply(lie.turn, j.turned)), sideIds: lie.sides }))}
+              tip(fill(t.lie, { left: mm3(lie.left), now: mm3(lie.leftNow) }), t.useLie, (j) => layAdvised(j, lie))}
             {!lie &&
               addSides.length > 0 &&
               tip(fill(t.sides, { sides: list.format(addSides.map((id) => mill.sides.find((s) => s.id === id)!.name)) }), t.useSides, (j) => ({ ...j, sideIds: [...j.sideIds, ...addSides] }))}
             {tool &&
-              tip(fill(t.tool, { tool: toolName(tool.id), left: mm3(tool.left), now: mm3(tool.leftNow) }), t.useTool, (j) => ({
-                ...j,
-                tools: j.tools.map((own, i) => (i ? own : { ...own, toolId: tool.id, cutting: emptyTool.cutting })),
-              }))}
+              tip(fill(t.tool, { tool: toolName(tool.id), left: mm3(tool.left), now: mm3(tool.leftNow) }), t.useTool, (j) => toolAdvised(j, tool.id))}
             {advice && !lie && !addSides.length && !tool && <li className="soft">{t.nothing}</li>}
           </ul>
         ),

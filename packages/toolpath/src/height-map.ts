@@ -39,6 +39,26 @@ export class HeightMap {
     return [this.x0 + ((cell % this.nx) + 0.5) * this.cell, this.y0 + (Math.floor(cell / this.nx) + 0.5) * this.cell];
   }
 
+  /** Whether something holds for any cell with its middle in the ring between two distances from a spot. */
+  someAround(x: number, y: number, inner: number, outer: number, test: (cell: number) => boolean): boolean {
+    const { cell, x0, y0, nx, ny } = this;
+    const column = (v: number) => (v - x0) / cell - 0.5;
+    for (let j = Math.max(0, Math.ceil((y - outer - y0) / cell - 0.5)); j < ny; j++) {
+      const dy = y0 + (j + 0.5) * cell - y;
+      if (dy > outer) break;
+      const far = Math.sqrt(outer * outer - dy * dy);
+      const near = Math.sqrt(Math.max(0, inner * inner - dy * dy));
+      const end = Math.min(nx - 1, Math.floor(column(x + far)));
+      const skipFrom = near > 0 ? column(x - near) : Infinity;
+      const skipTo = column(x + near);
+      for (let i = Math.max(0, Math.ceil(column(x - far))); i <= end; i++) {
+        if (i > skipFrom && i < skipTo) i = Math.ceil(skipTo);
+        if (i <= end && test(j * nx + i)) return true;
+      }
+    }
+    return false;
+  }
+
   /** The height between cell centres, blended. */
   smooth(x: number, y: number): number {
     const { nx, ny, h } = this;

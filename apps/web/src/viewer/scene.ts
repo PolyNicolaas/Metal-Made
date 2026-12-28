@@ -61,6 +61,8 @@ export interface PartScene {
   show(shown: Shown | null): void;
   /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
   setJob(job: SimulatedJob | null): void;
+  /** Whether the toolpath shows around the part. */
+  showPath(on: boolean): void;
   /** Whether a job shows on the whole mill, close up or finished. */
   lookAt(look: Look): void;
   /** Moves that job to a moment, in seconds. */
@@ -92,7 +94,9 @@ export function createScene(host: HTMLElement): PartScene {
   });
   const line = new LineBasicMaterial({ color: settings.colours.edge });
   const stockLine = new LineBasicMaterial({ color: settings.colours.stock });
-  const pathLine = { cut: new LineBasicMaterial({ color: settings.colours.cut }), rapid: new LineBasicMaterial({ color: settings.colours.rapid }) };
+  // see-through, so that the part shows where the lines are not many
+  const faint = (kind: 'cut' | 'rapid') => new LineBasicMaterial({ color: settings.colours[kind], transparent: true, opacity: settings.pathOpacity[kind], depthWrite: false });
+  const pathLine = { cut: faint('cut'), rapid: faint('rapid') };
   const spot = (color: string) => new PointsMaterial({ color, size: settings.markSize, sizeAttenuation: false, depthTest: false });
   const mark = { tight: spot(settings.colours.tight), hidden: spot(settings.colours.hidden) };
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -181,6 +185,10 @@ export function createScene(host: HTMLElement): PartScene {
         playing.machine.lookAt(look);
       }
       aim();
+      redraw();
+    },
+    showPath(on) {
+      for (const m of Object.values(pathLine)) m.visible = on;
       redraw();
     },
     lookAt(next) {
