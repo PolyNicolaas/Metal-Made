@@ -61,6 +61,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         )}
         {ready && <p>{t.first}</p>}
         {ready && answer?.plan.sides.some((s) => s.side.angled) && <p className="warn">{t.angled}</p>}
+        {ready && answer?.plan.around && <p className="warn">{t.around}</p>}
         {ready && settled.post && <p>{t.post}</p>}
       </div>
       {ready && settled.mill.simulator && <SecondOpinion simulator={settled.mill.simulator} tools={settled.tools} />}

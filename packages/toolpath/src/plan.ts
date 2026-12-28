@@ -1,9 +1,10 @@
+import { planAround } from './around';
 import { layOut, type Layout } from './layout';
 import { leftover } from './leftover';
 import rules from './rules.json';
 import { postHeight } from './post';
 import { planSide } from './side';
-import type { Finding, Plan, PlanInput, SidePlan, ToolUse } from './types';
+import type { AroundPlan, Finding, Move, Plan, PlanInput, SidePlan, ToolUse } from './types';
 
 const SLACK = 0.01;
 const TRAVEL_SLACK = 0.005;
@@ -57,8 +58,10 @@ export function plan(input: PlanInput): Plan {
   const layout = layOut(input, rules.gripGap);
   const findings = check(input, layout);
   const sides: SidePlan[] = [];
+  let around: AroundPlan | null = null;
   const result = (seconds: number): Plan => ({
     sides,
+    around,
     findings,
     usable: !findings.some((f) => f.level === 'problem'),
     seconds,
@@ -75,6 +78,14 @@ export function plan(input: PlanInput): Plan {
   // a later tool has nothing to add when an earlier one met the same limit, or left nothing
   const said = (f: Finding) =>
     findings.some((g) => g.code === f.code && g.side === f.side && JSON.stringify(g.values) === JSON.stringify(f.values)) || (f.code === 'nothing-left' && sides.some((s) => s.side.id === f.side));
+  const checkTravel = (moves: Move[], tool: ToolUse['tool']) => {
+    for (const axis of AXES) {
+      const { min, max } = input.mill.travel[axis];
+      const lift = axis === 'z' ? tool.offset : 0;
+      const over = moves.reduce((worst, m) => Math.max(worst, min - (m[axis] + lift), m[axis] + lift - max), 0);
+      if (over > TRAVEL_SLACK) findings.push({ level: 'problem', code: 'past-travel', axis, tool: tool.number, values: { distance: over } });
+    }
+  };
   input.tools.forEach((use) => {
     const { tool } = use;
     const own: SidePlan[] = [];
@@ -95,15 +106,18 @@ export function plan(input: PlanInput): Plan {
     if (offWalls) findings.push({ level: offWalls > rules.offWallsWarning ? 'warning' : 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
     if (!own.length && input.tools.length > 1) findings.push({ level: 'warning', code: 'tool-not-needed', tool: tool.number });
 
-    const moves = own.flatMap((s) => s.path).filter((m) => m.kind !== 'stage');
-    for (const axis of AXES) {
-      const { min, max } = input.mill.travel[axis];
-      const lift = axis === 'z' ? tool.offset : 0;
-      const over = moves.reduce((worst, m) => Math.max(worst, min - (m[axis] + lift), m[axis] + lift - max), 0);
-      if (over > TRAVEL_SLACK) findings.push({ level: 'problem', code: 'past-travel', axis, tool: tool.number, values: { distance: over } });
-    }
+    checkTravel(own.flatMap((s) => s.path).filter((m) => m.kind !== 'stage'), tool);
   });
   if (!sides.length) findings.push({ level: 'problem', code: 'nothing-to-cut' });
+  // the tool that is still in the spindle does it
+  const last = input.tools.find(({ tool }) => tool.number === sides.at(-1)?.tool);
+  if (input.around && last) {
+    around = planAround(input, layout, last, sides);
+    if (around) {
+      seconds += around.seconds + rules.secondsPerSide;
+      checkTravel(around.path, last.tool);
+    } else findings.push({ level: 'note', code: 'around-not-possible' });
+  }
   if (sides.length) {
     const volume = leftover(layout.triangles, layout.stock, layout.part[2], sides);
     if (volume > rules.leftoverReport) findings.push({ level: 'warning', code: 'material-left', values: { volume } });

@@ -1,4 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
+import type { Barrel } from './barrel';
 import type { StockMesh } from './stock-mesh';
 import type { Box, HeightMap, Matrix, Point, Triangles } from '@metal-made/toolpath';
 
@@ -94,7 +95,7 @@ export interface Issue {
 export interface Step {
   /** Seconds into the job when it ends. */
   time: number;
-  kind: 'start' | 'pause' | 'change' | 'turn' | 'rapid' | 'feed';
+  kind: 'start' | 'pause' | 'change' | 'turn' | 'rapid' | 'feed' | 'around';
   line: number;
   /** Tip of the tool in machine axes, measured from the centre of rotation. */
   tip: Point;
@@ -102,7 +103,7 @@ export interface Step {
   angles: number[];
   /** Which of the job's tools is in the spindle. */
   tool: number;
-  /** Which of `views` this step cuts in. */
+  /** Which of `views` this step cuts in. One of kind `around` turns the table as it cuts, and is in none. */
   view: number;
 }
 
@@ -110,6 +111,12 @@ export interface Step {
 export interface View {
   pose: Matrix;
   heights: HeightMap;
+}
+
+/** Everything taken from the blank: from views that stand still, and while the table turned. */
+export interface Cuts {
+  views: View[];
+  barrels: Barrel[];
 }
 
 /** The blank as the program leaves it, held against the design. */

@@ -1,5 +1,5 @@
 import type { Box } from '@metal-made/toolpath';
-import type { View } from './types';
+import type { Cuts } from './types';
 
 export interface StockMesh {
   positions: Float32Array;
@@ -8,7 +8,7 @@ export interface StockMesh {
 const EPSILON = 1e-4;
 
 /** The surface of what is left of the blank, with about `across` cells along its longest side (surface nets). */
-export function stockMesh(stock: Box, views: View[], across: number): StockMesh {
+export function stockMesh(stock: Box, { views, barrels }: Cuts, across: number): StockMesh {
   const cell = Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / across;
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((stock[i + 3]! - stock[i]!) / cell) + 3) as [number, number, number];
   const [ox, oy, oz] = [stock[0] - cell, stock[1] - cell, stock[2] - cell];
@@ -26,6 +26,7 @@ export function stockMesh(stock: Box, views: View[], across: number): StockMesh 
             const above = m[6] * x + m[7] * y + m[8] * z;
             d = Math.min(d, heights.smooth(m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z) - above);
           }
+          for (const barrel of barrels) if (d > -cell) d = Math.min(d, barrel.over(x, y, z));
         }
         depth[q] = Math.max(-cell, d);
       }

@@ -10,6 +10,7 @@ const mill = {
   tableOffset: v(20),
   spindleFace: v(150),
   holders: ['h'],
+  controller: { program: { turnWhileCutting: null } },
   centre: { x: v(0), y: v(0) },
   lies: { x: [1, 0, 0], z: [0, 1, 0] },
   turning: [{ about: [1, 0, 0] }, { about: [0, 1, 0] }],

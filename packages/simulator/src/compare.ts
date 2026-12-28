@@ -1,7 +1,7 @@
 import { apply, boxOf, type Box, type HeightMap, type Point, type Triangles } from '@metal-made/toolpath';
 import { inBox } from './solids';
 import { stockMesh } from './stock-mesh';
-import type { Comparison, View } from './types';
+import type { Comparison, Cuts, View } from './types';
 
 const CLOSE = 0.2;
 const TOO_THICK = 0.15;
@@ -92,17 +92,18 @@ class Surface {
 }
 
 /** Holds what is left of the blank against the design. What lies below the part is still in the vise and is left out. */
-export function compare(part: Triangles, stock: Box, views: (View & { fine?: HeightMap })[], cell: number): Comparison {
-  const mesh = stockMesh(stock, views, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / cell);
+export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> & { views: (View & { fine?: HeightMap })[] }, cell: number): Comparison {
+  const mesh = stockMesh(stock, cuts, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / cell);
   const { positions: p, indices } = mesh;
   const surface = new Surface(part);
   const bottom = boxOf(part)[2] + HELD;
   const stands = (x: number, y: number, z: number) =>
     inBox(stock, x, y, z) &&
-    views.every(({ pose, heights, fine = heights }) => {
+    cuts.views.every(({ pose, heights, fine = heights }) => {
       const q = apply(pose, x, y, z);
       return fine.at(q[0], q[1]) > q[2];
-    });
+    }) &&
+    cuts.barrels.every((b) => b.over(x, y, z) > 0);
   /** The mesh is only as good as its cells, so the edge of the cut is looked up again, straight out from the part. */
   const measure = (at: Point): number => {
     const { distance, out } = surface.nearest(at);

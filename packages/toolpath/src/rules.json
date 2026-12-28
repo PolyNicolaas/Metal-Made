@@ -25,5 +25,9 @@
   "postSlender": 0.5,
   "thinnestPost": 4,
   "postInMiddle": 0.7,
-  "mostBend": 0.1
+  "mostBend": 0.1,
+  "aroundStep": 0.25,
+  "aroundLayer": 0.5,
+  "aroundLayers": 4,
+  "aroundRate": 0.8
 }
