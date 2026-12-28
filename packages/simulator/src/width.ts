@@ -5,6 +5,7 @@ const ALONG = 0.4; // mm between the spots it looks at
 const INSIDE = 0.01; // looks this far within the edge of the tool, so rounding in the program doesn't count
 const BEHIND = 0.05; // what the tool cut this far back is gone
 const SCRAPE = 0.1; // on its way down it may touch a wall this much, which is far less than a strip
+const FLAKE = 0.05; // stock thinner than twice this is a flake between two maps, not something a tool lands on
 const LAYER = 0.02;
 const BUCKET = 1;
 
@@ -70,11 +71,13 @@ export class WidthGauge {
 
   /** Whether a tool that goes straight down meets stock under it, which it then cuts with its whole end. */
   private landsOn([x, y, z]: Point, radius: number, shallow: number, stands: (x: number, y: number, z: number) => boolean): boolean {
+    const height = z + shallow + LAYER;
+    const holds = (px: number, py: number) => stands(px, py, height) && !this.cutBy(px, py, height, null);
     for (const share of [0, 0.25, 0.5, 0.75, 1])
       for (let angle = 0; angle < 360; angle += share ? EVERY : 360) {
         const r = share * (radius - SCRAPE);
         const [px, py] = [x + r * Math.cos((angle * Math.PI) / 180), y + r * Math.sin((angle * Math.PI) / 180)];
-        if (!this.cutBy(px, py, z + shallow + LAYER, null) && stands(px, py, z + shallow + LAYER)) return true;
+        if (holds(px, py) && holds(px - FLAKE, py) && holds(px + FLAKE, py) && holds(px, py - FLAKE) && holds(px, py + FLAKE)) return true;
       }
     return false;
   }

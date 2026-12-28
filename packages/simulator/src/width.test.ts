@@ -34,3 +34,9 @@ it('counts going straight down into stock as cutting with the whole tool', () =>
   gauge.add([5, 0, -1], [5, 10, -1], RADIUS);
   expect(widest(gauge, [5, 5, 1], [5, 5, -1])).toBe(0);
 });
+
+it('coming down beside a wall may touch it, but not land on it', () => {
+  const down = (x: number) => widest(new WidthGauge(), [x - RADIUS, 5, 1], [x - RADIUS, 5, -1]);
+  expect(down(0.08)).toBe(0);
+  expect(down(0.4)).toBe(2 * RADIUS);
+});

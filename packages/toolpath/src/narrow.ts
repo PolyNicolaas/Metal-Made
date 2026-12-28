@@ -11,6 +11,8 @@ const LOOK_ALONG = 0.2;
 const TURNS_EVERY = 15; // degrees
 const ROUNDING = 0.05; // share of a strip's width
 const SLIDE_IN = [0.5, 0.25, 0.1, 0]; // shares of the radius
+const JOG = 0.03;
+const SIDEWAYS = 0.7; // about 45 degrees
 const RUN_IN = 1; // share of the radius over which a closed pass moves into the stock
 
 export interface Layer {
@@ -152,7 +154,7 @@ class NarrowWriter {
   pass(pass: Pass, z: number, from: number, free: (a: XY, b: XY) => boolean): void {
     const points = pass.closed ? this.runIn(pass) : pass.points;
     // a thin strip leaves less room for rounding
-    const line = simplify(points, Math.min(rules.narrow.tolerance, pass.step * ROUNDING));
+    const line = withoutJogs(simplify(points, Math.min(rules.narrow.tolerance, pass.step * ROUNDING)));
     // from behind and beside, so it slides into the stock instead of pushing in sideways
     const [a, b] = [line[0]!, line[1]!];
     const back = (by: number): XY => aside(a, b, [a[0] - ((b[0] - a[0]) / distance(a, b)) * by, a[1] - ((b[1] - a[1]) / distance(a, b)) * by]);
@@ -185,6 +187,18 @@ class NarrowWriter {
     }
     return [...start, ...loop.slice(k + 1), ...loop.slice(1, k + 2)];
   }
+}
+
+/** Leaves out tiny steps sideways to the right, where the stock is. The line then gets there little by little. */
+function withoutJogs(line: XY[]): XY[] {
+  const out = line.slice(0, 1);
+  line.forEach((p, i) => {
+    if (!i) return;
+    const [a, b] = [out.at(-2), out.at(-1)!];
+    const right = a ? ((b[1] - a[1]) * (p[0] - b[0]) - (b[0] - a[0]) * (p[1] - b[1])) / distance(a, b) : 0;
+    if (i === line.length - 1 || distance(b, p) > JOG || right < distance(b, p) * SIDEWAYS) out.push(p);
+  });
+  return out;
 }
 
 /** A spot beside a line from a to b, on its left, where the stock is already gone. */

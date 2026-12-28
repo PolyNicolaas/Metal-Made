@@ -75,6 +75,11 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       {pick(t.material, catalog.materials, settled.material.id, (materialId) =>
         change((j) => inMaterial(j, materialId)),
       )}
+      {settled.material.beta && (
+        <p className="warn">
+          <strong>{t.beta}</strong> {settled.material.beta.why}
+        </p>
+      )}
       {settled.material.care && (
         <p>
           <strong>{t.care}</strong> {settled.material.care.text}

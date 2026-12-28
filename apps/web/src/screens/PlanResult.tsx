@@ -42,11 +42,6 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
         <strong className={plan.usable && !tooLarge ? 'good' : 'bad'}>{plan.usable && !tooLarge ? t.ready : t.notReady}</strong>{' '}
         {plan.usable && fill(t.time, { minutes: showTime(plan.seconds) })}
       </p>
-      {settled.material.beta && (
-        <p className="warn">
-          <strong>{t.beta}</strong> {settled.material.beta.why}
-        </p>
-      )}
       <ul className="findings">
         {files.length > 1 && !tooLarge && <li className="soft">{fill(t.inFiles, { n: String(files.length), size: showAmount(maxFileSize) })}</li>}
         {tooLarge && <li className="bad">{fill(t.tooLarge, { size: showAmount(maxFileSize) })}</li>}
