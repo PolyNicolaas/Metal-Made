@@ -98,3 +98,12 @@ it('looks at the part once more when the advice changes the tool or how it lies'
   expect([job.asAdvised, job.turned, job.sideIds, job.tools[0]!.toolId]).toEqual([true, [...turn], ['near'], 't1']);
   expect(followAdvice(emptyJob, advice)).toEqual(startAdvised(emptyJob, advice));
 });
+it('names the cutting values that go past the advice', () => {
+  const catalog = { materials: [material], tools: [tool(3)], holders: [{ id: 'h', length: v(20), nutRadius: v(5) }] } as unknown as Catalog;
+  const past = (cutting: Partial<Job['tools'][number]['cutting']>, finish = true) =>
+    settle({ ...emptyJob, finish, tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, ...cutting } }] }, new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 1]), mill, catalog).tools[0]!.past;
+  expect(past({})).toEqual([]);
+  expect(past({ depthPerPass: 0.5, feed: 100, spindle: 9000, sidewaysStep: 0.2 })).toEqual([]);
+  expect(past({ depthPerPass: 2, spindle: 5000, finishStep: 0.8 })).toEqual(['spindle', 'depthPerPass', 'finishStep']);
+  expect(past({ finishStep: 0.8 }, false)).toEqual([]);
+});

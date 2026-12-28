@@ -88,6 +88,7 @@ summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0
 .basis.inline { display: inline; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 2px 12px; align-items: center; border-top: 1px solid var(--line); padding: 10px 0; }
 .field small { grid-column: 1 / -1; }
+.field strong { display: block; font-weight: 500; }
 .entry { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 14px; }
 .entry input { font: inherit; font-size: 16px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 5px; min-height: 44px; width: 90px; padding: 8px 10px; font-variant-numeric: tabular-nums; }
 .entry input::placeholder { color: var(--soft); opacity: 1; }

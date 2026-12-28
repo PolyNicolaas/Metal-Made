@@ -181,6 +181,10 @@ describe('a job with two tools', () => {
     expect(simulated(edit(gcode))).toContain(code);
   });
 
+  it.each([['bites-too-much', { bite: 0.5 }], ['plunges-too-fast', { plunge: 0.2 }]] as const)('notices when the program asks more of the tool than advised: %s', (code, share) => {
+    const less = (t: SimulatorInput['tools'][number]) => ({ ...t, advised: { ...t.advised, ...Object.fromEntries(Object.entries(share).map(([k, v]) => [k, t.advised[k as 'bite' | 'plunge'] * v])) } });
+    expect(simulate(gcode, { ...input, tools: input.tools.map(less) }).issues.map((i) => i.code)).toContain(code);
+  });
   it('notices a shank that rubs on what the cutter left', () => {
     const run = simulate(gcode, { ...input, tools: input.tools.map((t) => ({ ...t, cuttingLength: 2 })) });
     expect(run.issues.map((i) => i.code)).toContain('shank-rubs');

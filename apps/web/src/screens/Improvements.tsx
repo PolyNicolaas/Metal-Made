@@ -64,7 +64,8 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
             {t.notes.post}
             {suggested(!on.post && advice?.post === true)}
           </small>
-          {post && <NumberField label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} onChange={(postWidth) => set({ postWidth })} />}
+          {post && <NumberField label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} onChange={(postWidth) => set({ postWidth })} />}
+          {post && <NumberField label={t.postHeight} value={on.postHeight} suggested={post.suggestedHeight} unit="mm" min={post.leastHeight} note={t.postHeightNote} warning={post.height < post.suggestedHeight && t.postHeightWarning} onChange={(postHeight) => set({ postHeight })} />}
         </>,
       )}
       {toggle(
@@ -74,7 +75,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
             {canStep ? t.notes.steps : t.notes.noSteps}
             {suggested(!on.steps && canStep && advice?.step != null)}
           </small>
-          {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} onChange={(stepAngle) => set({ stepAngle })} />}
+          {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} warning={steps.angle > steps.suggested && t.stepWarning} onChange={(stepAngle) => set({ stepAngle })} />}
         </>,
         canStep,
       )}

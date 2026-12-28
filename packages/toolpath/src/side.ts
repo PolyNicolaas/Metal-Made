@@ -59,7 +59,7 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
 
 /** Depths to cut at: every flat face, with even steps between them. */
 function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse['cutting']) {
-  const allowance = finish ? Math.min(rules.flatAllowance, depthPerPass / 2) : 0;
+  const allowance = finish ? Math.min(finish.leaveFlats, depthPerPass / 2) : 0;
   const rough: { z: number; cut: number }[] = [];
   const fine: number[] = [];
   const passes = (height: number, depth: number) => Math.ceil(height / depth - 1e-6);
@@ -243,7 +243,8 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const back = inverse(pose);
 
   const radius = tool.diameter / 2;
-  const step = Math.max(rules.minSidewaysStep, cutting.sidewaysStep * tool.diameter);
+  const stepOf = (share: number) => Math.max(rules.minSidewaysStep, share * tool.diameter);
+  const step = stepOf(cutting.sidewaysStep);
   const triangles: Triangles = move(layout.solid, pose);
   const stock = turnBox(pose, layout.stock);
   const top = stock[5];
@@ -306,10 +307,10 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     highest,
     onMove: (a, b) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius),
   });
-  const leave = cutting.finish?.leave ?? 0;
-  const area = (z: number, from: number, probe: Probe) => {
+  const leave = cutting.finish?.leaveWalls ?? 0;
+  const area = (z: number, from: number, probe: Probe, across = step) => {
     const shadow = shadows.get(z)!;
-    clearArea(writer, rings(shadow, stock, radius, step, leave, probe), step, { z, from, probe, wall: grow(shadow, radius + leave - WALL_SLACK) });
+    clearArea(writer, rings(shadow, stock, radius, across, leave, probe), across, { z, from, probe, wall: grow(shadow, radius + leave - WALL_SLACK) });
   };
 
   writer.stage('rough');
@@ -325,10 +326,11 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     for (const face of flats) {
       const region = grow(union(face.shape), radius * 0.9);
       const probe = feel(feeler, face.z, cutting.depthPerPass);
-      area(face.z, face.z + allowance, (x, y) => {
+      const onFace: Probe = (x, y) => {
         const meets = probe(x, y);
         return meets === 'stock' && !covers(region, x, y) ? 'air' : meets;
-      });
+      };
+      area(face.z, face.z + allowance, onFace, stepOf(cutting.finish.sidewaysStep));
     }
     writer.lift();
 

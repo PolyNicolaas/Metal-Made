@@ -81,6 +81,21 @@ it('the simulator warns about a thin post, and stops a job that cuts the part lo
   const through = thin.gcode.replace('G49', `G53 G0 Z0.\nG0 A0. B0.\nS9000 M3\nG43 H1\nG0 X${(x0 - 20).toFixed(3)} Y${low.toFixed(3)}\nZ20.\nG1 Z${(-y1 - 10).toFixed(3)} F200\nX${(x1 + 20).toFixed(3)}\nG53 G0 Z0.\nG49`);
   expect(codes(simulate(through, thin.input))).toContain('cut-loose');
 });
+it('follows the chosen height of the post, and says when it is too low for the holder', () => {
+  const [normal, low, high] = [null, 6, 25].map((postHeight) => run(real, { post: true, postHeight })) as [ReturnType<typeof run>, ReturnType<typeof run>, ReturnType<typeof run>];
+  const tall = ({ made }: typeof normal) => made.post![5] - made.post![2];
+  expect(tall(low)).toBeLessThan(tall(normal));
+  expect(tall(high)).toBeGreaterThan(tall(normal));
+  expect(high.settled.measured.stockZ).toBeGreaterThan(normal.settled.measured.stockZ);
+  expect(low.made.findings.map((f) => f.code)).toContain('post-too-short');
+  expect(normal.made.findings.map((f) => f.code)).not.toContain('post-too-short');
+});
+it('the simulator checks the cutting values that were chosen', () => {
+  const cutting = { ...emptyTool.cutting, feed: 700, spindle: 5000, plunge: 700, depthPerPass: 3 };
+  const hard = run(real, {}, { tools: [{ ...emptyTool, cutting }] });
+  expect(codes(hard.result)).toEqual(expect.arrayContaining(['overloaded', 'bites-too-much', 'plunges-too-fast']));
+  expect(hard.settled.tools[0]!.past).toEqual(expect.arrayContaining(['spindle', 'plunge', 'depthPerPass']));
+});
 it('suggests a turn that follows from how round the part is', () => {
   const looks = levelSides(real.sides.map((s) => sideFor(real, s))).map((s) => [s.pose[6], s.pose[7], s.pose[8]] as [number, number, number]);
   const own = stepFor(spool, looks)!;

@@ -204,7 +204,16 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       v.cut = true;
       const { count, volume } = taken(v);
       v.heights.cut(...a, ...b, radius, count);
-      if (kind === 'feed') work(volume(), distance, seconds);
+      if (kind === 'feed') {
+        const removed = volume();
+        work(removed, distance, seconds);
+        if (removed > 0) {
+          const { bite, plunge } = tools[using]!.advised;
+          const harder = [rate / Math.max(speed, 1) / bite, (((a[2] - b[2]) / seconds) * 60) / plunge] as const;
+          if (harder[0] > MAX_LOAD) report('warning', 'bites-too-much', { value: harder[0] });
+          if (harder[1] > MAX_LOAD) report('warning', 'plunges-too-fast', { value: harder[1] });
+        }
+      }
       const { cuttingLength, shankDiameter, diameter } = tools[using]!;
       const rubbed = shankDiameter <= diameter ? rub(v.heights, a, b, shankDiameter / 2, cuttingLength, standsFor(v)) : 0;
       if (rubbed) report('warning', 'shank-rubs', { value: rubbed });

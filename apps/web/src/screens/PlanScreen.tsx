@@ -1,5 +1,5 @@
 import type { Catalog, Tool, Unit } from '@metal-made/catalog';
-import { cuttingValues, emptyTool, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
+import { emptyTool, finishingValues, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
@@ -24,7 +24,17 @@ const FIELDS: Record<CuttingValue, { unit: Unit; percent?: true; max?: number }>
   depthPerPass: { unit: 'mm' },
   sidewaysStep: { unit: 'ratio', percent: true, max: 100 },
   rampAngle: { unit: 'deg', max: 45 },
+  leaveWalls: { unit: 'mm' },
+  leaveFlats: { unit: 'mm' },
+  finishDepth: { unit: 'mm' },
+  finishStep: { unit: 'ratio', percent: true, max: 100 },
 };
+/** How the values are grouped on the screen. What a pass takes is in sight, the rest is folded away. */
+const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[]; open?: boolean }[] = [
+  { id: 'rough', values: ['depthPerPass', 'sidewaysStep', 'leaveWalls', 'leaveFlats'], open: true },
+  { id: 'finish', values: ['finishDepth', 'finishStep'], open: true },
+  { id: 'speeds', values: ['spindle', 'feed', 'plunge', 'rampAngle'] },
+];
 /** The next one down, because a thinner tool reaches what the last one left. */
 const nextTool = (tools: Tool[], last: Tool) =>
   tools.filter((o) => o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
@@ -62,7 +72,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       )}
 
       <h2>{t.tools}</h2>
-      {settled.tools.map(({ tool, cutting, suggested }, at) => {
+      {settled.tools.map(({ tool, cutting, past, suggested }, at) => {
         const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
         return (
           <div key={at} className="tool">
@@ -72,24 +82,37 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
                 {t.removeTool}
               </button>
             )}
-            <details>
-              <summary>{t.cutting}</summary>
-              {cuttingValues.map((key) => {
-                const { unit, percent, max } = FIELDS[key];
-                return (
-                  <NumberField
-                    key={`${key} ${settled.material.id} ${tool.id}`}
-                    label={t.values[key] + (percent ? ' (%)' : '')}
-                    value={job.tools[at]!.cutting[key] === null ? null : cutting[key]}
-                    suggested={suggested.cutting[key]}
-                    unit={unit}
-                    scale={percent ? 100 : 1}
-                    {...(max !== undefined && { max })}
-                    onChange={(value) => changeTool(at, (own) => ({ ...own, cutting: { ...own.cutting, [key]: value } }))}
-                  />
-                );
-              })}
-            </details>
+            {GROUPS.map(({ id, values, open }) => {
+              const used = values.filter((key) => job.finish || !finishingValues.includes(key));
+              return (
+                used.length > 0 && (
+                  <details key={id} open={open}>
+                    <summary>{t.groups[id]}</summary>
+                    {used.map((key) => {
+                      const { unit, percent, max } = FIELDS[key];
+                      return (
+                        <NumberField
+                          key={`${key} ${settled.material.id} ${tool.id}`}
+                          label={t.values[key] + (percent ? ' (%)' : '')}
+                          value={job.tools[at]!.cutting[key] === null ? null : cutting[key]}
+                          suggested={suggested.cutting[key]}
+                          unit={unit}
+                          scale={percent ? 100 : 1}
+                          {...(max !== undefined && { max })}
+                          warning={past.includes(key) && t.cautions[key]}
+                          onChange={(value) => changeTool(at, (own) => ({ ...own, cutting: { ...own.cutting, [key]: value } }))}
+                        />
+                      );
+                    })}
+                  </details>
+                )
+              );
+            })}
+            {Object.values(job.tools[at]!.cutting).some((v) => v !== null) && (
+              <button type="button" className="link" onClick={() => changeTool(at, (own) => ({ ...own, cutting: emptyTool.cutting }))}>
+                {t.resetAll}
+              </button>
+            )}
           </div>
         );
       })}

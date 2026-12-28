@@ -19,12 +19,14 @@ interface Props {
   max?: number;
   whole?: boolean;
   note?: string;
+  /** What to look out for with the value that is entered. */
+  warning?: string | false | undefined;
   /** Measured on the machine rather than chosen, so a suggestion is only a guess. */
   measure?: boolean;
   onChange: (value: number | null) => void;
 }
 
-export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNegative, min, max, whole, note, measure, onChange }: Props) {
+export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, onChange }: Props) {
   const id = useId();
   const shown = value === null ? '' : String(Number((value * scale).toFixed(DECIMALS)));
   const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
@@ -63,6 +65,20 @@ export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNeg
           {fill(state, { value: showNumber(suggested * scale, DECIMALS) })}
         </span>
         {note && ` ${note}`}
+        {!measure && value !== null && (
+          <button
+            type="button"
+            className="link"
+            aria-label={`${text.fields.reset} ${label}`}
+            onClick={() => {
+              setDraft(null);
+              onChange(null);
+            }}
+          >
+            {text.fields.reset}
+          </button>
+        )}
+        {warning && <strong className="warn">{warning}</strong>}
       </small>
     </div>
   );

@@ -5,6 +5,7 @@ import type { PlanState } from '../job/use-plan';
 import { fill, showAmount, showNumber } from '../ui/format';
 
 const t = text.plan;
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
 const LEVEL_CLASS = { problem: 'bad', warning: 'warn', note: 'soft' };
 
 function showTime(seconds: number): string {
@@ -38,6 +39,14 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
       </p>
       <ul className="findings">
         {tooLarge && <li className="bad">{fill(t.tooLarge, { size: showAmount(maxFileSize) })}</li>}
+        {settled.tools.map(({ number, past }) =>
+          past.length ? (
+            <li key={`past ${number}`} className="warn">
+              {settled.tools.length > 1 && `T${number}: `}
+              {fill(t.pastAdvice, { values: list.format(past.map((key) => t.values[key].toLowerCase())) })}
+            </li>
+          ) : null,
+        )}
         {plan.findings.map((f, i) => (
           <li key={i} className={LEVEL_CLASS[f.level]}>
             {words(f)}

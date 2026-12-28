@@ -12,7 +12,14 @@ export interface SimulatorTool {
   offset: number;
   holder: { radius: number; length: number };
   /** What is advised for this tool in this material, whatever the person chose. */
-  advised: { depthPerPass: number; feed: number };
+  advised: {
+    depthPerPass: number;
+    feed: number;
+    /** How fast it may go down into the blank, in mm/min. */
+    plunge: number;
+    /** How far it may move in one turn of the spindle, in mm. */
+    bite: number;
+  };
 }
 
 /** Everything but the gcode. Positions are measured from the centre of rotation, with Z up from the table. */
@@ -58,6 +65,8 @@ export type IssueCode =
   | 'rapid-through-stock'
   | 'cuts-into-part'
   | 'overloaded'
+  | 'bites-too-much'
+  | 'plunges-too-fast'
   | 'unfinished'
   | 'bends'
   | 'cut-loose';
