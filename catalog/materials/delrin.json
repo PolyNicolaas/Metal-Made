@@ -1,7 +1,8 @@
 {
   "kind": "material",
   "id": "delrin",
-  "name": "Delrin or similar plastic",
+  "name": "Delrin, acetal",
+  "family": "plastic",
   "sources": {
     "penta": {
       "basis": "published",
@@ -24,6 +25,16 @@
     "force": {
       "basis": "guess",
       "title": "Rough value, only used to estimate bending"
+    },
+    "stabler": {
+      "basis": "published",
+      "title": "Pocket NC group: feeds and speeds for the V2-50",
+      "url": "https://groups.google.com/g/pocket-nc/c/Of98_yqAAN4/m/8J4lFPByBgAJ"
+    },
+    "jason": {
+      "basis": "published",
+      "title": "Pocket NC group: feeds and speeds for the V2-50",
+      "url": "https://groups.google.com/g/pocket-nc/c/Of98_yqAAN4/m/8J4lFPByBgAJ"
     }
   },
   "density": {
@@ -72,5 +83,49 @@
       "unit": "deg",
       "from": "cautious"
     }
-  }
+  },
+  "reports": [
+    {
+      "by": "Graham Stabler",
+      "mill": "Pocket NC V2-50",
+      "diameter": 3,
+      "flutes": 1,
+      "spindle": 40000,
+      "feed": 1500,
+      "depth": 3,
+      "width": 0.5,
+      "units": "mm, rpm, mm/min",
+      "went": "well",
+      "note": "The V2-50 turns up to five times faster than the V2-10.",
+      "from": "stabler"
+    },
+    {
+      "by": "Jason",
+      "mill": "Pocket NC V2-50",
+      "diameter": 4,
+      "flutes": 1,
+      "spindle": 37000,
+      "feed": 1200,
+      "depth": 5,
+      "width": 0.5,
+      "units": "mm, rpm, mm/min",
+      "went": "well",
+      "note": "No pull-out in 4 to 5 hours, with narrow cuts.",
+      "from": "jason"
+    },
+    {
+      "by": "Jason",
+      "mill": "Pocket NC V2-50",
+      "diameter": 3.175,
+      "flutes": 1,
+      "spindle": 20000,
+      "feed": 508,
+      "depth": 4,
+      "width": 1,
+      "units": "mm, rpm, mm/min",
+      "went": "badly",
+      "note": "The tool pulled out of its collet within minutes.",
+      "from": "jason"
+    }
+  ]
 }

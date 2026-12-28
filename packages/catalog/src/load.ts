@@ -54,8 +54,8 @@ export function loadCatalog(files: Record<string, unknown>): Catalog {
       for (const holder of entry.holders)
         if (!catalog.holders.some((h) => h.id === holder)) problems.push(`${file}: holder "${holder}" does not exist`);
     if (entry.kind === 'tool')
-      for (const material of entry.cuts?.materials ?? [])
-        if (!catalog.materials.some((m) => m.id === material)) problems.push(`${file}: material "${material}" does not exist`);
+      for (const family of entry.cuts?.families ?? [])
+        if (!catalog.materials.some((m) => m.family === family)) problems.push(`${file}: no material belongs to family "${family}"`);
   }
 
   if (problems.length) throw new CatalogError(problems);

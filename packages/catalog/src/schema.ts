@@ -239,13 +239,37 @@ export const toolSchema = z.strictObject({
   /** How deep it gets along a wall, for a tool with a thinner neck above its cutting edges. */
   reach: positive('length').optional(),
   overallLength: positive('length').optional(),
-  /** Ids of the materials it is made for, when that is known. */
-  cuts: z.strictObject({ materials: z.array(id).min(1), from }).optional(),
+  /** Families of materials it is made for, when that is known. */
+  cuts: z.strictObject({ families: z.array(id).min(1), from }).optional(),
 });
+
+/** What someone else cut a material with. What they didn't say is null. */
+const report = z.strictObject({
+  by: text,
+  mill: text,
+  diameter: z.number().positive().nullable(),
+  flutes: z.number().int().positive().nullable(),
+  spindle: z.number().positive().nullable(),
+  feed: z.number().positive().nullable(),
+  depth: z.number().positive().nullable(),
+  width: z.number().positive().nullable(),
+  units: z.literal('mm, rpm, mm/min'),
+  /** How it went. Null for advice that isn't about one cut. */
+  went: z.enum(['well', 'mixed', 'badly']).nullable(),
+  note: z.string(),
+  from,
+});
+export type Report = z.infer<typeof report>;
 
 export const materialSchema = z.strictObject({
   kind: z.literal('material'),
   ...entry,
+  /** What kind of material it is, such as wood. Tools name the families they are made for. */
+  family: id,
+  /** What to look out for, for the person's health and the mill. */
+  care: z.strictObject({ text, from }).optional(),
+  /** Shown to compare with. Nothing is planned from them. */
+  reports: z.array(report).optional(),
   /** Why the app can't plan a safe cut in it yet. Left out when it can. */
   notReady: z.strictObject({ why: text, from }).optional(),
   density: positive('density'),

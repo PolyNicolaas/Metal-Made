@@ -43,7 +43,7 @@ const toolReadings = z.strictObject({ block: above.nullable(), touch: spot.nulla
 const done = z.strictObject({ ready: z.boolean(), mount: z.boolean(), level: z.boolean(), clamp: z.boolean() });
 
 /** Cutting values the person changed. Null follows the material and tool. */
-const cutting = z.strictObject({
+export const cutting = z.strictObject({
   spindle: above.nullable(),
   feed: above.nullable(),
   plunge: above.nullable(),

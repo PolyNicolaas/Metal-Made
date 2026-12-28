@@ -51,9 +51,10 @@
     "from": "maker"
   },
   "cuts": {
-    "materials": [
-      "machinable-wax",
-      "delrin"
+    "families": [
+      "wax",
+      "plastic",
+      "wood"
     ],
     "from": "cuts"
   }

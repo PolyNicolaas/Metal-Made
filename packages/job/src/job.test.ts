@@ -18,7 +18,7 @@ const mill = {
     { id: 'near', name: 'Near', angles: [0, 0] },
   ],
 } as unknown as Mill;
-const material = { id: 'm', cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;
+const material = { id: 'm', family: 'f', cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;
 const tool = (diameter: number) => ({ id: `t${diameter}`, shape: 'flat-end-mill', diameter: v(diameter), flutes: v(1), cuttingLength: v(10), shankDiameter: v(diameter), overallLength: v(50) }) as unknown as Tool;
 const catalog = { mills: [mill], materials: [material], tools: [tool(3), tool(6)], holders: [{ id: 'h', length: v(50), nutRadius: v(10), grip: v(10) }] } as unknown as Catalog;
 const flat = new Float32Array([0, 0, 0, 10, 0, 0, 10, 20, 5]);
@@ -121,8 +121,8 @@ it('suggests a careful depth where the material has one, and warns only past the
 
 it('never plans with or advises a tool the app can’t simulate, or one made for another material', () => {
   const ball = { ...tool(1), id: 'ball', shape: 'ball-end-mill' } as Tool;
-  const other = { ...tool(2), cuts: { materials: ['x'], from: 'made-up' } } as Tool;
-  const twin = { ...tool(6), id: 'twin', cuts: { materials: ['m'], from: 'made-up' } } as Tool;
+  const other = { ...tool(2), cuts: { families: ['x'], from: 'made-up' } } as Tool;
+  const twin = { ...tool(6), id: 'twin', cuts: { families: ['f'], from: 'made-up' } } as Tool;
   const more = { ...catalog, tools: [ball, other, tool(3), tool(6), twin] };
   const s = settle({ ...emptyJob, tools: [{ ...emptyTool, toolId: 'ball' }] }, flat, mill, more, { tool: 't3' });
   expect(s.tools[0]!.tool.id).toBe('t3');

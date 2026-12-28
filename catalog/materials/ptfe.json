@@ -1,0 +1,85 @@
+{
+  "kind": "material",
+  "id": "ptfe",
+  "name": "PTFE, Teflon",
+  "family": "plastic",
+  "sources": {
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s V2-10 speeds and feeds: soft plastic, with a 1/8 inch single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    },
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    },
+    "stiffness": {
+      "basis": "published",
+      "title": "Curbell’s plastics guide (flexural modulus)",
+      "url": "https://www.curbellplastics.com/wp-content/uploads/2023/02/Plastic-Material-Selection-Guide.pdf"
+    },
+    "force": {
+      "basis": "guess",
+      "title": "Rough value, only used to estimate bending"
+    },
+    "workshop": {
+      "basis": "guess",
+      "title": "General workshop advice. Read the safety sheet of your own material."
+    }
+  },
+  "care": {
+    "text": "Never let it get very hot: its fumes are poisonous. It is soft and slippery, so check that the vise holds it.",
+    "from": "workshop"
+  },
+  "density": {
+    "value": 2.16,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "stiffness": {
+    "value": 496,
+    "unit": "MPa",
+    "from": "stiffness"
+  },
+  "cuttingForce": {
+    "value": 70,
+    "unit": "N/mm2",
+    "from": "force"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "penta"
+    },
+    "spindle": {
+      "value": 8500,
+      "unit": "rpm",
+      "from": "penta"
+    },
+    "chipPerTooth": {
+      "value": 0.0381,
+      "unit": "mm/tooth",
+      "from": "penta"
+    },
+    "depthPerPass": {
+      "value": 0.8,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "sidewaysStep": {
+      "value": 0.4,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 5,
+      "unit": "deg",
+      "from": "cautious"
+    }
+  }
+}

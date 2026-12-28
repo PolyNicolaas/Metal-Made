@@ -27,4 +27,4 @@ export function notPlannedFor({ shape, reach }: Tool): 'shape' | 'neck' | null {
 export const toolsToPlanWith = (catalog: Catalog, mill: Mill) => toolsThatFit(catalog, mill).filter((tool) => notPlannedFor(tool) === null);
 
 /** Whether a tool is made for something else than this material. */
-export const madeForOther = ({ cuts }: Tool, material: Material) => cuts !== undefined && !cuts.materials.includes(material.id);
+export const madeForOther = ({ cuts }: Tool, material: Material) => cuts !== undefined && !cuts.families.includes(material.family);

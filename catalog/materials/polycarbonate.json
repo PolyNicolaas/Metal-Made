@@ -1,0 +1,106 @@
+{
+  "kind": "material",
+  "id": "polycarbonate",
+  "name": "Polycarbonate",
+  "family": "plastic",
+  "sources": {
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s V2-10 speeds and feeds: hard plastic, with a 1/8 inch single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    },
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    },
+    "stiffness": {
+      "basis": "published",
+      "title": "Curbell’s plastics guide (flexural modulus)",
+      "url": "https://www.curbellplastics.com/wp-content/uploads/2023/02/Plastic-Material-Selection-Guide.pdf"
+    },
+    "force": {
+      "basis": "guess",
+      "title": "Rough value, only used to estimate bending"
+    },
+    "bu": {
+      "basis": "published",
+      "title": "Boston University’s workshop page",
+      "url": "https://www.bu.edu/epic/lab-resources/"
+    },
+    "workshop": {
+      "basis": "guess",
+      "title": "General workshop advice. Read the safety sheet of your own material."
+    }
+  },
+  "care": {
+    "text": "Its chips melt back onto the tool when they stay in the cut. Clear them while you cut.",
+    "from": "workshop"
+  },
+  "density": {
+    "value": 1.2,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "stiffness": {
+    "value": 2379,
+    "unit": "MPa",
+    "from": "stiffness"
+  },
+  "cuttingForce": {
+    "value": 150,
+    "unit": "N/mm2",
+    "from": "force"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "penta"
+    },
+    "spindle": {
+      "value": 8500,
+      "unit": "rpm",
+      "from": "penta"
+    },
+    "chipPerTooth": {
+      "value": 0.0254,
+      "unit": "mm/tooth",
+      "from": "penta"
+    },
+    "depthPerPass": {
+      "value": 0.8,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "sidewaysStep": {
+      "value": 0.4,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 5,
+      "unit": "deg",
+      "from": "cautious"
+    }
+  },
+  "reports": [
+    {
+      "by": "Boston University EPIC",
+      "mill": "Workshop mill",
+      "diameter": 3.175,
+      "flutes": null,
+      "spindle": 5250,
+      "feed": 508,
+      "depth": 1.59,
+      "width": null,
+      "units": "mm, rpm, mm/min",
+      "went": null,
+      "note": "Starting values for its own machines, not a reported cut.",
+      "from": "bu"
+    }
+  ]
+}

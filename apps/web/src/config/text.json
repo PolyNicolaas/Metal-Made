@@ -13,7 +13,9 @@
     "mill": "Mill",
     "holders": "Tool holders",
     "tools": "Tools",
-    "materials": "Materials"
+    "materials": "Materials",
+    "materialsNote": "{n} materials, each with its suggested settings, what others report, and your own cuts.",
+    "openMaterials": "Open the materials table"
   },
   "groups": {
     "reach": "Reach",
@@ -52,7 +54,8 @@
     "reach": "Reach along a wall",
     "collet": "Collet",
     "overallLength": "Overall length",
-    "cuts": "Made for"
+    "cuts": "Made for",
+    "stiffness": "Stiffness"
   },
   "toolChange": {
     "tested": "In one gcode file",
@@ -582,7 +585,9 @@
           }
         ]
       }
-    }
+    },
+    "care": "Look out:",
+    "allMaterials": "Compare materials"
   },
   "setup": {
     "intro": "One small thing at a time, with a picture of what to measure. You need calipers, a ruler, the blank, the vise and the tools of this job.",
@@ -1128,5 +1133,71 @@
       "neck": "The app can’t plan with this long, thin neck yet."
     },
     "cutsUnknown": "Not known. Ask the maker."
+  },
+  "materials": {
+    "title": "Materials",
+    "intro": "What the app suggests for each material on your mill. Open one to see where each value comes from and what others report. These are places to start, not promises.",
+    "tool": "Show settings for",
+    "families": {
+      "wax": "Wax",
+      "plastic": "Plastic",
+      "wood": "Wood",
+      "aluminium": "Aluminium"
+    },
+    "columns": {
+      "name": "Material",
+      "spindle": "Spindle, rpm",
+      "feed": "Feed, mm/min",
+      "depth": "Pass depth, mm",
+      "reports": "Reports",
+      "yours": "Your cuts"
+    },
+    "chosen": "In use",
+    "notReady": "Not ready",
+    "otherTool": "Needs another tool",
+    "care": "Look out:",
+    "use": "Use this material",
+    "suggested": "Where the suggestions come from",
+    "suggestedNote": "For a 1/8 inch tool. The app scales the chip and depth to yours.",
+    "reports": "What others report",
+    "reportsNote": "To compare with. The app doesn’t plan with these: another mill, tool or spindle changes what works.",
+    "reported": {
+      "diameter": "{n} mm tool",
+      "flutes": "{n} flutes",
+      "spindle": "{n} rpm",
+      "feed": "{n} mm/min",
+      "depth": "{n} mm deep",
+      "width": "{n} mm wide"
+    },
+    "advice": "Advice",
+    "went": {
+      "well": "Went well",
+      "mixed": "Went so-so",
+      "badly": "Went badly"
+    },
+    "yours": "Your cuts",
+    "used": "{spindle} rpm, {feed} mm/min, {depth} mm per pass",
+    "useCut": "Use these settings",
+    "remove": "Remove",
+    "sure": "Remove this cut? It can’t be brought back.",
+    "noCuts": "None yet. After a cut, open Make and say how it went.",
+    "copyNote": "{n} kept in this browser. Copy them to keep them safe or share them.",
+    "copy": "Copy my cuts",
+    "copied": "Copied.",
+    "notCopied": "This browser didn’t allow copying."
+  },
+  "cuts": {
+    "title": "How did the cut go?",
+    "intro": "Keeps your answer with this job’s material, tool and speeds, so you can use them again.",
+    "went": {
+      "well": "Went well",
+      "mixed": "Went so-so",
+      "badly": "Went badly"
+    },
+    "note": "What did you notice?",
+    "example": "Such as: clean walls, a little squeal in the corners",
+    "save": "Keep this cut",
+    "saved": "Kept. See it under",
+    "failed": "This browser didn’t let the app keep it."
   }
 }

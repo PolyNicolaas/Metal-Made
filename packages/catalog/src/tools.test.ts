@@ -21,7 +21,7 @@ it('plans only with tools that fit the mill and that it knows the shape of', () 
 });
 
 it('says when a tool is made for something else, but not when nobody knows', () => {
-  const wax = { id: 'wax' } as Material;
-  const cuts = (...materials: string[]) => tool(3, { cuts: { materials, from: 'made-up' } });
+  const wax = { id: 'candle', family: 'wax' } as Material;
+  const cuts = (...families: string[]) => tool(3, { cuts: { families, from: 'made-up' } });
   expect([cuts('metal'), cuts('metal', 'wax'), tool(3)].map((t) => madeForOther(t, wax))).toEqual([true, false, false]);
 });

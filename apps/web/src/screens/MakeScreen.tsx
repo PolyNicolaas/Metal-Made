@@ -1,12 +1,14 @@
 import { hasDoubts, type SettledJob } from '@metal-made/job';
 import text from '../config/text.json';
 import type { ChangeTested } from '../job/use-change-tested';
+import type { CutsState } from '../job/use-cuts';
 import type { PlanState } from '../job/use-plan';
 import { fill, showNumber } from '../ui/format';
 import { saveFile } from '../ui/save-file';
 import { ChangeTest } from './ChangeTest';
 import { GcodeView } from './GcodeView';
 import { isTooLarge } from './PlanResult';
+import { RecordCut } from './RecordCut';
 
 const t = text.make;
 
@@ -15,6 +17,7 @@ interface Props {
   settled: SettledJob;
   partName: string;
   change: ChangeTested;
+  cuts: CutsState;
 }
 
 function SecondOpinion({ simulator: { name, url }, tools }: { simulator: NonNullable<SettledJob['mill']['simulator']>; tools: SettledJob['tools'] }) {
@@ -32,7 +35,7 @@ function SecondOpinion({ simulator: { name, url }, tools }: { simulator: NonNull
 }
 
 /** Hands over the gcode, but only when every number is measured and the simulator found no problem in exactly this text. */
-export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled, partName, change }: Props) {
+export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled, partName, change, cuts }: Props) {
   const gcode = busy ? null : (answer?.gcode ?? null);
   const noPlan = failed || (!busy && answer !== null && (gcode === null || isTooLarge(gcode, settled)));
   const blocked = simulated !== null && simulated.result.issues.some((i) => i.level === 'problem');
@@ -74,6 +77,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
           {t.pictures}
         </a>
       </p>
+      <RecordCut settled={settled} part={partName} cuts={cuts} />
       {gcode !== null && !locked && <GcodeView gcode={gcode} />}
     </>
   );

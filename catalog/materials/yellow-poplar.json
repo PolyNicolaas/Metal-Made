@@ -1,0 +1,85 @@
+{
+  "kind": "material",
+  "id": "yellow-poplar",
+  "name": "Yellow poplar",
+  "family": "wood",
+  "sources": {
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s V2-10 speeds and feeds: soft wood, with a 1/8 inch single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    },
+    "cautious": {
+      "basis": "guess",
+      "title": "Cautious starting value, not published"
+    },
+    "density": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    },
+    "stiffness": {
+      "basis": "guess",
+      "title": "One twentieth of the published stiffness along the grain, because the grain or layers may lie across the post",
+      "url": "https://www.engineeringtoolbox.com/timber-mechanical-properties-d_1789.html"
+    },
+    "force": {
+      "basis": "guess",
+      "title": "Rough value, only used to estimate bending"
+    },
+    "workshop": {
+      "basis": "guess",
+      "title": "General workshop advice. Read the safety sheet of your own material."
+    }
+  },
+  "care": {
+    "text": "Fine wood dust is bad to breathe and can catch fire. Vacuum it away while you cut, wear a dust mask, and never leave the mill alone.",
+    "from": "workshop"
+  },
+  "density": {
+    "value": 0.46,
+    "unit": "g/cm3",
+    "from": "density"
+  },
+  "stiffness": {
+    "value": 545,
+    "unit": "MPa",
+    "from": "stiffness"
+  },
+  "cuttingForce": {
+    "value": 50,
+    "unit": "N/mm2",
+    "from": "force"
+  },
+  "cutting": {
+    "referenceDiameter": {
+      "value": 3.175,
+      "unit": "mm",
+      "from": "penta"
+    },
+    "spindle": {
+      "value": 10000,
+      "unit": "rpm",
+      "from": "penta"
+    },
+    "chipPerTooth": {
+      "value": 0.0508,
+      "unit": "mm/tooth",
+      "from": "penta"
+    },
+    "depthPerPass": {
+      "value": 1,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "sidewaysStep": {
+      "value": 0.4,
+      "unit": "ratio",
+      "from": "cautious"
+    },
+    "rampAngle": {
+      "value": 3,
+      "unit": "deg",
+      "from": "cautious"
+    }
+  }
+}
