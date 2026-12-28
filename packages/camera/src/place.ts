@@ -1,4 +1,4 @@
-import { apply, inverse, multiply, poseAt, type Matrix } from '@metal-made/toolpath';
+import { apply, inverse, multiply, type Matrix } from '@metal-made/toolpath';
 import { missesOf } from './lens';
 import { add, axisOf, emptySquare, fit, leastStretched, middle, size, solve, squares } from './linear';
 import { nudge, poseOfFlat, type FlatPose } from './pose';
@@ -8,8 +8,10 @@ import { CameraProblem, type Lens, type Markers, type Matches, type Pose } from 
 
 /** The card in one picture, with the angles the mill stood at. */
 export interface Sighting {
-  tilt: number;
-  turn: number;
+  /** One per turning axis. */
+  angles: number[];
+  /** From the table to the machine at those angles. */
+  table: Matrix;
   card: Matches;
 }
 /** Where the camera and the card are. */
@@ -24,11 +26,11 @@ const DEGREES = 180 / Math.PI;
 export const nudgeStanding = ({ camera, card }: Standing, by: number[]): Standing => ({ camera: nudge(camera, by, 0), card: nudge(card, by, 6) });
 
 /** From the table to the camera, with the mill at these angles. */
-export const tableSeen = (camera: Pose, tilt: number, turn: number): Pose => ({ turn: multiply(camera.turn, poseAt(tilt, turn)), shift: camera.shift });
+export const tableSeen = (camera: Pose, table: Matrix): Pose => ({ turn: multiply(camera.turn, table), shift: camera.shift });
 
 export function cardMisses(l: Lens, { camera, card }: Standing, sightings: Sighting[], out: number[] = [], weight = 1): number[] {
   for (const s of sightings) {
-    const table = tableSeen(camera, s.tilt, s.turn);
+    const table = tableSeen(camera, s.table);
     missesOf(l, { turn: multiply(table.turn, card.turn), shift: add(apply(table.turn, ...card.shift), table.shift) }, s.card, out, weight);
   }
   return out;
@@ -47,12 +49,12 @@ export function findCamera(l: Lens, sightings: Sighting[]): Standing {
   const r = rules.blank;
   const unclear = sightings.findIndex((s) => !isCardClear(s.card));
   if (unclear >= 0) throw new CameraProblem('card-unclear', unclear);
-  const spread = (key: 'tilt' | 'turn') => Math.max(...sightings.map((s) => s[key])) - Math.min(...sightings.map((s) => s[key]));
-  if (sightings.length < r.minPictures || spread('tilt') < r.minTurn || spread('turn') < r.minTurn) throw new CameraProblem('too-few-angles', r.minPictures);
+  const spread = (_: number, axis: number) => Math.max(...sightings.map((s) => s.angles[axis]!)) - Math.min(...sightings.map((s) => s.angles[axis]!));
+  if (sightings.length < r.minPictures || sightings[0]!.angles.map(spread).filter((by) => by >= r.minTurn).length < 2) throw new CameraProblem('too-few-angles', r.minPictures);
 
   const seen = sightings.map((s) => poseOfFlat(l, s.card));
   const poses: FlatPose[] = [...seen];
-  const angles = sightings.map((s) => poseAt(s.tilt, s.turn));
+  const angles = sightings.map((s) => s.table);
   /** How far a picture's turn is from what the typed angles say, going by all the other pictures. */
   const disagreement = (m: Matrix, i: number) =>
     middle(

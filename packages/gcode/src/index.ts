@@ -69,7 +69,13 @@ function startProgram({ mill }: GcodeJob) {
       add(program.loadTool, { tool: tool.number });
       add([toolChange.stopCode]);
     },
-    turnTable: ({ tilt, turn }: Side) => add(program.turnTable, { tilt: number(tilt), turn: number(turn) }),
+    turnTable: ({ angles }: Side) => add(program.turnTable, Object.fromEntries(mill.turning.map(({ letter }, i) => [letter, number(angles[i]!)]))),
+    /** What the person must set on the mill, and where the program measures from. */
+    zero() {
+      const { x, y } = mill.centre;
+      const middle = mill.turning.length ? words.zero.turning : words.zero.still;
+      comment(x.value || y.value ? words.zero.offset : words.zero.none, { middle, x: number(x.value), y: number(y.value) });
+    },
     finish() {
       pullBack();
       add(program.end);
@@ -94,10 +100,11 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
   if (job.guesses) comment(words.guesses, { n: job.guesses });
   const [w, d, h] = stock.size.map(short) as [string, string, string];
   comment(words.stock, { x: w, y: d, z: h, material: job.materialName });
-  comment(words.heights, { underside: short(stock.top - stock.size[2]), top: short(stock.top), offset: short(job.tableOffset) });
+  comment(words.heights, { underside: short(stock.top - stock.size[2]), top: short(stock.top) });
+  if (mill.turning.length) comment(words.rotation, { offset: short(job.tableOffset) });
   comment(words.centre, { x: short(stock.centre[0]), y: short(stock.centre[1]) });
   for (const tool of tools) comment(words.tool, toolWords(tool));
-  comment(words.zero);
+  p.zero();
   p.begin();
 
   let loaded: number | null = null;
@@ -163,7 +170,7 @@ export function writeChangeTest(job: GcodeJob, { side, height, approach, feed }:
   comment(words.test.title, { mill: job.mill.name });
   comment(words.test.empty);
   for (const tool of job.tools) comment(words.tool, toolWords(tool));
-  comment(words.zero);
+  p.zero();
   p.begin();
   for (const tool of job.tools) {
     p.load(tool);

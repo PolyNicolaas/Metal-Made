@@ -1,4 +1,5 @@
 {
+  "mill": "pocket-nc-v2-10",
   "material": "machinable-wax",
   "tool": "flat-1-8in",
   "waitBeforePlanning": 400,

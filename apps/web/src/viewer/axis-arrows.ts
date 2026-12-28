@@ -1,9 +1,8 @@
 import type { Mill, Solid } from '@metal-made/catalog';
-import { CanvasTexture, ConeGeometry, CylinderGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3 } from 'three';
-import text from '../config/text.json';
+import { CanvasTexture, ConeGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3 } from 'three';
 import settings from '../config/viewer.json';
-import type { Axis } from './replay';
 
+const AXES = ['x', 'y', 'z'] as const;
 // millimetres on the mill
 const LENGTH = 62;
 const THICK = 2;
@@ -12,24 +11,29 @@ const LABEL = 26;
 const GAP = 12;
 const LABEL_PIXELS = 128;
 const SWEEP = MathUtils.degToRad(100);
-const BELOW = MathUtils.degToRad(25); // keeps the arrow of A clear of the one of B
+const BESIDE_NORMAL = 0.7; // how closely an axis must follow the table's own up to count as spinning the table
 const IN_FRONT = 10; // drawn after the mill, so a piece of it never hides an arrow
+
+interface Name {
+  letter: string;
+  colour: string;
+}
 
 const UP = new Vector3(0, 1, 0);
 
-function label(axis: Axis): Sprite {
+function label({ letter, colour }: Name): Sprite {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = LABEL_PIXELS;
   const pen = canvas.getContext('2d')!;
   const middle = LABEL_PIXELS / 2;
-  pen.fillStyle = settings.axes[axis];
+  pen.fillStyle = colour;
   pen.arc(middle, middle, middle - 2, 0, 2 * Math.PI);
   pen.fill();
   pen.fillStyle = '#fff';
   pen.font = `600 ${LABEL_PIXELS * 0.68}px Barlow, sans-serif`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  pen.fillText(text.viewer.axes[axis], middle, middle * 1.06);
+  pen.fillText(letter, middle, middle * 1.06);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   const sprite = new Sprite(new SpriteMaterial({ map, depthTest: false }));
@@ -38,7 +42,7 @@ function label(axis: Axis): Sprite {
   return sprite;
 }
 
-const paint = (axis: Axis) => new MeshBasicMaterial({ color: settings.axes[axis], depthTest: false, transparent: true });
+const paint = ({ colour }: Name) => new MeshBasicMaterial({ color: colour, depthTest: false, transparent: true });
 
 function add(to: Group, mesh: Mesh): void {
   mesh.renderOrder = IN_FRONT;
@@ -46,28 +50,28 @@ function add(to: Group, mesh: Mesh): void {
 }
 
 /** An arrow from a point, along one of the axes. */
-function straight(axis: Axis, from: Vector3, direction: Vector3): Group {
+function straight(name: Name, from: Vector3, direction: Vector3): Group {
   const g = new Group();
-  const m = paint(axis);
+  const m = paint(name);
   add(g, new Mesh(new CylinderGeometry(THICK, THICK, LENGTH).translate(0, LENGTH / 2, 0), m));
   add(g, new Mesh(new ConeGeometry(HEAD.radius, HEAD.length).translate(0, LENGTH + HEAD.length / 2, 0), m));
-  const name = label(axis);
-  name.position.y = -LABEL / 2;
-  g.add(name);
+  const sign = label(name);
+  sign.position.y = -LABEL / 2;
+  g.add(sign);
   g.quaternion.setFromUnitVectors(UP, direction);
   g.position.copy(from);
   return g;
 }
 
 /** A bent arrow around Z, that starts at an angle and goes the way a positive turn goes. */
-function bent(axis: Axis, radius: number, start: number): Group {
+function bent(name: Name, radius: number, start: number): Group {
   const g = new Group();
-  const m = paint(axis);
+  const m = paint(name);
   add(g, new Mesh(new TorusGeometry(radius, THICK, 8, 48, SWEEP), m));
   add(g, new Mesh(new ConeGeometry(HEAD.radius, HEAD.length).translate(0, HEAD.length / 2, 0).rotateZ(SWEEP).translate(Math.cos(SWEEP) * radius, Math.sin(SWEEP) * radius, 0), m));
-  const name = label(axis);
-  name.position.set(radius, -LABEL / 2, 0);
-  g.add(name);
+  const sign = label(name);
+  sign.position.set(radius, -LABEL / 2, 0);
+  g.add(sign);
   g.rotation.z = start;
   return g;
 }
@@ -91,37 +95,57 @@ function bounds(solids: Solid[]): { min: Vector3; max: Vector3 } {
   return { min, max };
 }
 
+/** The side of a box that a direction leads to, a little outside it. */
+const beside = ({ min, max }: { min: number; max: number }, way: number) => (way < 0 ? min - GAP : max + GAP);
+
 /**
- * One arrow per axis, to hang on the piece that the axis moves. B hangs on what carries the turning table,
- * so it stays in sight. Each points the way that piece goes when the number goes up.
+ * One arrow per axis. The straight ones hang on the spindle (measured from its face) or on the table's side,
+ * the others on what carries their axis, so they stay in sight. Each points the way its piece goes when the number goes up.
  */
-export function axisArrows(mill: Mill, table: number): Record<Axis, Group> {
-  const { shapes, carriedBy } = mill;
+export function axisArrows(mill: Mill, table: number): { straight: Group[]; turning: Group[] } {
+  const { shapes, carriedBy, turning, lies, view } = mill;
+  const from = new Vector3(...view.from);
+  const up = new Vector3(...view.up);
   const spindle = bounds(shapes.spindle);
-  const drive = bounds(shapes.drive);
-  const carriage = bounds(shapes.carriage.length ? shapes.carriage : shapes.spindle);
-  const platform = bounds(shapes.platform);
-  const along = (axis: 'x' | 'y' | 'z') => {
-    const v = new Vector3();
-    v[axis] = carriedBy[axis] === 'spindle' ? 1 : -1;
-    return v;
-  };
+  const tableUp = new Vector3(...lies.z).normalize();
+  const ownTable = bounds([shapes.table]);
+  const radius = Math.max(ownTable.max.x, ownTable.max.y);
+  const still = shapes.tableSide?.solids.length ? shapes.tableSide.solids : (turning.find((t) => t.shapes.length)?.shapes ?? []);
+  const tableSide = still.length ? bounds(still) : { min: new Vector3(-radius, -radius, table), max: new Vector3(radius, radius, table) };
 
-  const a = new Group();
-  a.position.x = platform.min.x - GAP;
-  a.rotation.y = Math.PI / 2; // around X instead of Z
-  a.add(bent('a', shapes.table.radius + 2 * GAP, Math.PI + BELOW));
+  const straightArrows = AXES.map((axis, i) => {
+    const bySpindle = carriedBy[axis] === 'spindle';
+    const box = bySpindle ? spindle : tableSide;
+    const way = new Vector3();
+    way[axis] = bySpindle ? 1 : -1;
+    const start = new Vector3();
+    for (const other of AXES) {
+      const [min, max] = [box.min[other], box.max[other]];
+      if (other === axis) start[other] = (min + max) / 2 - (way[axis] * LENGTH) / 2;
+      // near the part, and below the arrow along the spindle
+      else if (bySpindle && other === 'z') start.z = min;
+      else start[other] = beside({ min, max }, bySpindle && axis !== 'z' && up[other] !== 0 ? -up[other] : from[other]);
+    }
+    if (bySpindle && axis === 'z') start.z = spindle.min.z;
+    return straight({ letter: axis.toUpperCase(), colour: settings.axes.straight[i]! }, start, way);
+  });
 
-  const b = new Group();
-  b.position.y = table;
-  b.rotation.x = -Math.PI / 2; // around Y instead of Z
-  b.add(bent('b', shapes.table.radius + GAP, Math.PI));
-
-  return {
-    x: straight('x', new Vector3(carriage.min.x, carriage.min.y - GAP, carriage.min.z), along('x')),
-    y: straight('y', new Vector3(drive.min.x - GAP, drive.max.y, drive.max.z + GAP), along('y')),
-    z: straight('z', new Vector3(0, spindle.max.y + GAP, spindle.min.z), along('z')),
-    a,
-    b,
-  };
+  const turningArrows = turning.map(({ letter, about, shapes: own }, i) => {
+    const line = new Vector3(...about).normalize();
+    const spins = Math.abs(line.dot(tableUp)) > BESIDE_NORMAL;
+    // one that spins the table lies around it, open to the viewer. One that tips it stands beside it, under the part
+    const middle = (spins ? from.clone() : tableUp.clone().negate()).projectOnPlane(line).normalize();
+    const g = new Group();
+    g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(middle, line.clone().cross(middle), line));
+    if (spins) g.position.copy(tableUp).multiplyScalar(table);
+    else {
+      const box = own.length ? bounds(own) : { min: new Vector3(-radius, -radius, -radius), max: new Vector3(radius, radius, radius) };
+      const side = new Vector3();
+      for (const axis of AXES) side[axis] = beside({ min: box.min[axis], max: box.max[axis] }, from[axis]);
+      g.position.copy(line).multiplyScalar(side.dot(line));
+    }
+    g.add(bent({ letter, colour: settings.axes.turning[i % settings.axes.turning.length]! }, radius + (spins ? 1 : 2) * GAP, -SWEEP / 2));
+    return g;
+  });
+  return { straight: straightArrows, turning: turningArrows };
 }

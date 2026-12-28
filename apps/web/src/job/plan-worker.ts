@@ -24,7 +24,7 @@ const send = (message: WorkerMessage) => self.postMessage(message);
 self.onmessage = ({ data }: MessageEvent<PlanRequest>) => {
   const made = plan(data.input);
   const gcode = made.usable ? writeGcode(made, data.gcode) : null;
-  const sides = made.sides.map(({ tool, side, pose, path }) => ({ tool, side, pose, path }));
+  const sides = made.sides.map(({ tool, side, view, path }) => ({ tool, side, view, path }));
   send({ planned: { plan: { ...made, sides }, gcode } });
   if (gcode === null) return;
   // only the text goes in, so the simulator checks the plan instead of repeating it

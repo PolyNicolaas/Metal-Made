@@ -1,10 +1,11 @@
 import type { Solid } from '@metal-made/catalog';
-import { poseOf, type Step, type StockMesh } from '@metal-made/simulator';
+import { poseOf, type StockMesh } from '@metal-made/simulator';
 import type { Point } from '@metal-made/toolpath';
-import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Sprite, type Material } from 'three';
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Sprite, Vector3, type Material } from 'three';
 import settings from '../config/viewer.json';
 import type { SimulatedJob } from '../job/plan-worker';
 import { axisArrows } from './axis-arrows';
+import type { Moment } from './replay';
 
 const SIDES = 40;
 const SEE_THROUGH = 0.45;
@@ -26,8 +27,7 @@ function geometryOf(s: Solid): BufferGeometry {
 /** What to look at: the mill as it stands in the shop, or the part with the tool moving around it. */
 export type Look = 'mill' | 'part';
 
-/** Machine Y is up in the shop, and Z is up in the scene. */
-const UPRIGHT = new Matrix4().makeRotationX(Math.PI / 2);
+const UP = new Vector3(0, 0, 1); // in the scene
 
 /** The simulated job on its mill. Each piece hangs from the piece that carries it, as on the real machine. */
 export function buildMachine({ input }: SimulatedJob) {
@@ -45,6 +45,9 @@ export function buildMachine({ input }: SimulatedJob) {
     for (const s of solids) add(g, s, m);
     return g;
   };
+
+  // how the mill stands in the shop
+  const standing = new Matrix4().makeRotationFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(...mill.view.up).normalize(), UP));
 
   const group = new Group();
   group.matrixAutoUpdate = false;
@@ -72,33 +75,34 @@ export function buildMachine({ input }: SimulatedJob) {
 
   // the table's side, measured from the centre of rotation
   const tableSide = new Group();
-  const tilting = new Group();
-  const turning = new Group();
-  turning.matrixAutoUpdate = false;
+  // one inside the other, as each turning axis carries the next
+  const stages = mill.turning.map(({ about, shapes }) => ({ about: new Vector3(...about).normalize(), group: piece(shapes, colours.platform)}));
+  const onTable = new Group();
+  onTable.matrixAutoUpdate = false;
+  const lying = poseOf({ lies: mill.lies, turning: [] }, []);
+  onTable.matrix.set(lying[0], lying[1], lying[2], 0, lying[3], lying[4], lying[5], 0, lying[6], lying[7], lying[8], 0, 0, 0, 0, 1);
+  [...stages.map((s) => s.group), onTable].reduce((carrier, next) => (carrier.add(next), next), tableSide);
   const [x0, y0, z0, x1, y1, z1] = vise.box;
-  add(turning, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
-  add(turning, upright(shapes.table.radius, table - shapes.table.thickness, table), material(colours.table));
+  add(onTable, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
+  const board = new Mesh(geometryOf(shapes.table), material(colours.table));
+  board.position.z = table;
+  onTable.add(board);
   const blank = new Mesh(new BufferGeometry(), new MeshStandardMaterial({ color: colours.blank, roughness: 0.8, flatShading: true }));
-  turning.name = 'on-the-table';
-  turning.add(blank);
-  tilting.add(turning);
-  tableSide.add(tilting);
+  onTable.name = 'on-the-table';
+  onTable.add(blank);
 
   // the rest of the mill, which would only be in the way close up
-  const frame = piece(shapes.frame, colours.frame);
-  const carriage = piece(shapes.carriage, colours.carriage);
-  const drive = piece(shapes.drive, colours.drive);
-  const platform = piece(shapes.platform, colours.platform);
-  tableSide.add(drive);
-  tilting.add(platform);
+  const drawn = shapes.drawn.map(({ moves, solids }) => ({ moves, group: piece(solids, moves.length ? colours.carriage : colours.frame) }));
+  const housing = piece(shapes.tableSide?.solids ?? [], colours.drive);
+  tableSide.add(housing);
   const arrows = axisArrows(mill, table);
-  carriage.add(arrows.x);
-  spindle.add(arrows.z);
-  tableSide.add(arrows.y);
-  tilting.add(arrows.a);
-  tilting.add(arrows.b);
-  const wholeMillOnly = [frame, carriage, drive, platform, ...Object.values(arrows)];
-  group.add(frame, carriage, toolSide, tableSide);
+  const face = new Group(); // moves with the spindle, measured from its face
+  toolSide.add(face);
+  AXES.forEach((axis, i) => (carriedBy[axis] === 'spindle' ? face : tableSide).add(arrows.straight[i]!));
+  arrows.turning.forEach((arrow, i) => (stages[i - 1]?.group ?? tableSide).add(arrow));
+  group.add(...drawn.map((d) => d.group), toolSide, tableSide);
+  const turningPieces = stages.flatMap((s) => s.group.children.filter((o) => o instanceof Mesh));
+  const wholeMillOnly = [...drawn.map((d) => d.group), housing, ...turningPieces, ...arrows.straight, ...arrows.turning];
 
   let look: Look = 'part';
   const stand = () => {
@@ -108,17 +112,22 @@ export function buildMachine({ input }: SimulatedJob) {
       m.opacity = look === 'mill' ? 1 : SEE_THROUGH;
       m.depthWrite = look === 'mill';
     }
-    if (look === 'mill') group.matrix.copy(UPRIGHT);
+    if (look === 'mill') group.matrix.copy(standing);
     else {
-      tableSide.updateMatrix();
-      tilting.updateMatrix();
-      group.matrix.copy(tableSide.matrix).multiply(tilting.matrix).multiply(turning.matrix).invert();
+      group.matrix.identity();
+      for (const each of [tableSide, ...stages.map((s) => s.group)]) {
+        each.updateMatrix();
+        group.matrix.multiply(each.matrix);
+      }
+      group.matrix.multiply(onTable.matrix).invert();
     }
     group.matrixWorldNeedsUpdate = true;
   };
 
   return {
     group,
+    /** The side from which the part is easy to see. */
+    from: new Vector3(...mill.view.from).applyMatrix4(standing).normalize(),
     lookAt(next: Look) {
       look = next;
       stand();
@@ -127,22 +136,20 @@ export function buildMachine({ input }: SimulatedJob) {
     middle(): Box3 {
       group.updateMatrixWorld(true);
       const box = new Box3();
-      for (const each of [drive, platform]) box.expandByObject(each);
+      for (const each of [housing, board, ...turningPieces]) box.expandByObject(each);
       return box;
     },
-    moveTo({ tip, tilt, turn, tool }: Pick<Step, 'tip' | 'tilt' | 'turn' | 'tool'>) {
+    moveTo({ tip, angles, tool }: Moment) {
       held.forEach(({ each }, i) => (each.visible = i === tool));
-      spindle.position.z = held[tool]!.face;
+      spindle.position.z = face.position.z = held[tool]!.face;
+      const pushed = new Vector3(tip[0], tip[1], tip[2] + held[tool]!.face - mill.spindleFace.value); // of each axis from its 0
+      for (const d of drawn) for (const axis of d.moves) d.group.position[axis] = carriedBy[axis] === 'spindle' ? pushed[axis] : -pushed[axis];
       AXES.forEach((axis, i) => {
         const bySpindle = carriedBy[axis] === 'spindle';
         toolSide.position[axis] = bySpindle ? tip[i]! : 0;
         tableSide.position[axis] = bySpindle ? 0 : -tip[i]!;
       });
-      carriage.position.x = toolSide.position.x;
-      tilting.rotation.x = MathUtils.degToRad(tilt);
-      const m = poseOf(0, turn);
-      turning.matrix.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
-      turning.matrixWorldNeedsUpdate = true;
+      stages.forEach(({ about, group: g }, i) => g.quaternion.setFromAxisAngle(about, MathUtils.degToRad(angles[i]!)));
       stand();
     },
     setBlank({ positions, indices }: StockMesh) {

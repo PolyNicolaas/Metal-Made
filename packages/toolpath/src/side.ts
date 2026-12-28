@@ -1,5 +1,5 @@
 import { areaOf, climbLoops, covers, grow, union, type Shape, type XY } from './flat';
-import { apply, boxOf, inverse, move, poseAt, turnBox, type Box, type Matrix, type Triangles } from './geometry';
+import { apply, boxOf, inverse, move, multiply, SAME, turnBox, type Box, type Matrix, type Triangles } from './geometry';
 import { HeightMap, partTops } from './height-map';
 import type { Layout } from './layout';
 import { nearest, PathWriter, trim, type Meets, type Probe, type Track } from './path';
@@ -77,8 +77,8 @@ function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse[
 function standing(stock: Box, done: SidePlan[]) {
   return (p: readonly [number, number, number]) => {
     for (let i = 0; i < 3; i++) if (p[i]! < stock[i]! || p[i]! > stock[i + 3]!) return false;
-    return done.every(({ pose, heights }) => {
-      const q = apply(pose, ...p);
+    return done.every(({ view, heights }) => {
+      const q = apply(view, ...p);
       return heights.at(q[0], q[1]) >= q[2] + STANDING;
     });
   };
@@ -210,13 +210,29 @@ function clearArea(writer: PathWriter, tracks: Track[][], step: number, cut: Par
   }
 }
 
+/** Turns a level view about the tool, so that up from the table is up in the view. */
+function tableDown(pose: Matrix): Matrix {
+  const [x, y] = [pose[2], pose[5]];
+  return x === 0 && y === 1 ? SAME : [y, -x, 0, x, y, 0, 0, 0, 1];
+}
+const turnPath = (path: SidePlan['path'], m: Matrix): SidePlan['path'] =>
+  m.every((v, i) => v === SAME[i])
+    ? path
+    : path.map((item) => {
+        if (item.kind === 'stage') return item;
+        const [x, y, z] = apply(m, item.x, item.y, item.z);
+        return { ...item, x, y, z };
+      });
+
 /** Plans everything the tool cuts while the table stands still. */
 export function planSide(input: SideInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
   const { tool, cutting } = input;
-  const pose = poseAt(side.tilt, side.turn);
+  const fromAbove = side.pose[8] === 1;
+  if (!fromAbove && side.pose[8] !== 0) throw new Error(`Side "${side.id}" is neither from above nor level`);
+  // planned with the table at the bottom of the view, and turned back to how the mill holds it at the end
+  const upright = fromAbove ? SAME : tableDown(side.pose);
+  const pose = multiply(upright, side.pose);
   const back = inverse(pose);
-  const fromAbove = pose[8] === 1;
-  if (!fromAbove && pose[5] !== 1) throw new Error(`Side "${side.id}" is neither from above nor level`);
 
   const radius = tool.diameter / 2;
   const step = Math.max(rules.minSidewaysStep, cutting.sidewaysStep * tool.diameter);
@@ -229,7 +245,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   // a shank wider than the cutter must stay clear of what stands above the cutting edges
   const wider = tool.shankDiameter > tool.diameter ? tool.shankDiameter / 2 - radius + rules.shankGap : 0;
 
-  // from a level side, machine Y is height above the table
+  // from a level side, Y of the view is height above the table
   const minY = fromAbove ? -Infinity : Math.max(Math.max(layout.part[2], layout.aboveJaws) + radius + wider, layout.table + tool.holderRadius + rules.holderGap);
   const flats = flatFaces(triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
@@ -330,5 +346,5 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     previous = m;
   }
   const gouge = partTops(triangles, slack).reduce((worst, z, i) => Math.max(worst, z - slack.h[i]!), 0);
-  return { plan: { tool: tool.number, side, pose, path, heights }, findings, gouge, depth: top - lowest };
+  return { plan: { tool: tool.number, side, view: pose, path: turnPath(path, inverse(upright)), heights }, findings, gouge, depth: top - lowest };
 }

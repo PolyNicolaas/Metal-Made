@@ -1,4 +1,4 @@
-import type { Point, Triangles } from '@metal-made/toolpath';
+import type { Matrix, Point, Triangles } from '@metal-made/toolpath';
 import { cornersOfBlock, jumps } from './block';
 import { eyeOf, project } from './lens';
 import { between, cross, dot, middle, subtract, unit } from './linear';
@@ -163,9 +163,9 @@ function lowestOf(triangles: Triangles): number {
  * it looks sideways for the nearest clear edge in the picture. The part still stands on what is left of the
  * blank, so nothing down there counts, and neither do the blank's own edges.
  */
-export function comparePart(l: Lens, camera: Pose, tilt: number, turn: number, triangles: Triangles, gray: Gray, blank: Block, jawTop: number): PartCheck {
+export function comparePart(l: Lens, camera: Pose, table: Matrix, triangles: Triangles, gray: Gray, blank: Block, jawTop: number): PartCheck {
   const r = rules.part;
-  const seen = tableSeen(camera, tilt, turn);
+  const seen = tableSeen(camera, table);
   const bottom = Math.max(lowestOf(triangles), jawTop);
   const above = bottom + rules.blank.aboveJaws;
   const runs = visibleEdges(l, seen, triangles, designEdges(triangles));

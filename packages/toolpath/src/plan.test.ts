@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, plan, poseAt, type Move, type PlanInput } from './index';
+import { apply, plan, poseAt, type Holding, type Move, type PlanInput } from './index';
 
 /** A closed block as twelve triangles facing outwards. */
 function block([x0, y0, z0]: number[], [x1, y1, z1]: number[]): number[] {
@@ -9,8 +9,11 @@ function block([x0, y0, z0]: number[], [x1, y1, z1]: number[]): number[] {
 }
 /** A low plate with a tower on it. */
 const steps = new Float32Array([...block([0, 0, 0], [20, 16, 6]), ...block([4, 4, 6], [12, 12, 10])]);
-const above = { id: 'above', tilt: 90, turn: 0 };
-const front = { id: 'front', tilt: 0, turn: 0 };
+/** A table that stands upright, tips about X and spins about its own up. */
+const holding: Holding = { lies: { x: [1, 0, 0], z: [0, 1, 0] }, turning: [{ about: [1, 0, 0] }, { about: [0, 1, 0] }] };
+const side = (id: string, angles: number[]) => ({ id, angles, pose: poseAt(holding, angles) });
+const above = side('above', [90, 0]);
+const front = side('front', [0, 0]);
 const input: PlanInput = {
   triangles: steps,
   stock: { size: [24, 20, 18], centre: [1, -2], top: 38, jawTop: 25 },
@@ -136,7 +139,7 @@ describe('a second tool', () => {
 });
 
 it('turns each side of the part towards the tool', () => {
-  const towardsTool = (tilt: number, turn: number, p: [number, number, number]) => apply(poseAt(tilt, turn), ...p)[2];
+  const towardsTool = (tilt: number, turn: number, p: [number, number, number]) => apply(poseAt(holding, [tilt, turn]), ...p)[2];
   expect(towardsTool(90, 0, [0, 0, 1])).toBe(1);
   expect(towardsTool(0, 0, [0, -1, 0])).toBe(1);
   expect(towardsTool(0, 270, [1, 0, 0])).toBe(1);

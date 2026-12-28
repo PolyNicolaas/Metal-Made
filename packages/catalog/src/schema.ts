@@ -44,6 +44,29 @@ const solid = z.discriminatedUnion('shape', [
 ]);
 export type Solid = z.infer<typeof solid>;
 const carrier = z.enum(['spindle', 'table']);
+const straight = z.enum(['x', 'y', 'z']);
+/** A direction in machine axes. Its length doesn't matter. */
+const direction = point.refine((p) => p.some((v) => v !== 0), 'must point somewhere');
+const angles = z.array(z.number());
+
+/** An axis that turns the part. Its letter is the one the gcode uses. */
+const turningAxis = z
+  .strictObject({
+    letter: z.string().regex(/^[A-CU-W]$/, 'must be the letter the gcode uses, such as A'),
+    /** What it carries, as a person would call it. */
+    name: text,
+    /** The line it turns about, through the centre of rotation. A positive angle turns counterclockwise when this points at you. */
+    about: direction,
+    min: z.number(),
+    max: z.number(),
+    unit: z.literal(units.angle),
+    from,
+    maxRate: positive('turnRate'),
+    /** What turns with it but not with the next one, drawn with every angle at 0. */
+    shapes: z.array(solid),
+  })
+  .refine((r) => r.min < r.max, 'min must be below max');
+export type TurningAxis = z.infer<typeof turningAxis>;
 
 /** Lines of gcode with places to fill in, such as {tool}. The angles and positions come from the job. */
 const lines = (...places: string[]) =>
@@ -58,7 +81,8 @@ const program = z.strictObject({
   /** Moves to the safe position, where the table can turn. */
   retract: lines('safeX', 'safeY', 'safeZ').min(1),
   loadTool: lines('tool').min(1),
-  turnTable: lines('tilt', 'turn').min(1),
+  /** Turns the table. Each turning axis is filled in by its letter, such as {A}. Empty for a mill that turns nothing. */
+  turnTable: z.array(text),
   message: line('message'),
   comment: line('comment'),
   stop: lines().min(1),
@@ -69,20 +93,25 @@ const program = z.strictObject({
 });
 export type Program = z.infer<typeof program>;
 
-export const millSchema = z.strictObject({
+const millShape = z.strictObject({
   kind: z.literal('mill'),
   ...entry,
   maker: text,
   travel: z.strictObject({ x: range('length'), y: range('length'), z: range('length') }),
-  /** A tilts the table about X, B turns it. */
-  tilt: range('angle'),
-  turn: range('angle'),
+  /**
+   * The axes that turn the part, from the frame of the mill to the part, so each one carries the next.
+   * They must cross at one point, the centre of rotation. Empty for a mill that turns nothing.
+   */
+  turning: z.array(turningAxis),
+  /** Where the part's own X and Z point in machine axes, with every angle at 0. The tool always comes along machine Z. */
+  lies: z.strictObject({ x: direction, z: direction, from }),
+  /** Where X and Y stand when the tool is over the centre of rotation, or over the middle of a table that doesn't turn. The mill's work offset must hold this. */
+  centre: z.strictObject({ x: amount('length'), y: amount('length') }),
   maxFeed: positive('feed'),
-  maxTurnRate: positive('turnRate'),
   spindle: range('spindle'),
   maxTableLoad: positive('mass'),
   /** The ways the table can hold a part up to the tool. One side is cut at a time. */
-  sides: z.array(z.strictObject({ id, name: text, tilt: z.number(), turn: z.number(), unit: z.literal(units.angle), from })).min(1),
+  sides: z.array(z.strictObject({ id, name: text, angles, unit: z.literal(units.angle), from })).min(1),
   /** From the spindle's face to the centre of rotation, with Z at 0. Gives the expected tool length offset. */
   spindleFace: positive('length'),
   /** What moves along each straight axis. The spindle moves the way the number says, the table the other way. */
@@ -91,29 +120,35 @@ export const millSchema = z.strictObject({
   shapes: z.strictObject({
     unit: z.literal(units.length),
     from,
-    table: z.strictObject({ radius: z.number().positive(), thickness: z.number().positive() }),
+    /** The table itself, in the part's axes, measured from the middle of its top. */
+    table: solid,
     /** Measured from the middle of the spindle's face, upwards along Z. */
     spindle: z.array(solid).min(1),
-    /** What tilts with the table but does not turn with it, drawn at no tilt. */
-    platform: z.array(solid),
-    /** What neither tilts nor turns, on the table's side. */
-    drive: z.array(solid),
-    /** What moves along X with the spindle but not along Z, with X at 0. Only drawn, not checked for collisions. */
-    carriage: z.array(solid),
-    /** What never moves. Only drawn, not checked for collisions. */
-    frame: z.array(solid),
+    /** What moves with the table but never turns, such as the housing of its drive. */
+    tableSide: z.strictObject({ name: text, solids: z.array(solid) }).nullable(),
+    /** The rest of the mill, by the straight axes it moves with. Only drawn, not checked for collisions. */
+    drawn: z.array(z.strictObject({ moves: z.array(straight), solids: z.array(solid).min(1) })),
   }),
-  /** Height of the centre of rotation above the table. Differs per machine, so the owner must confirm it. */
-  tableOffset: positive('length'),
+  /** How to look at the whole mill: which way is up in the shop, and from where the part is easy to see. In machine axes. */
+  view: z.strictObject({ up: direction, from: direction }),
+  /** Angles that show a camera enough of the blank and of the finished part. Null when the mill can't turn the part two ways. */
+  cameraAngles: z.strictObject({ blank: z.array(angles).min(4), part: z.array(angles).min(1) }).nullable(),
+  /** Height of the centre of rotation above the table, or 0 if nothing turns. Differs per machine, so the owner must confirm it. */
+  tableOffset: amount('length', z.number().min(0)),
   /** Machine position where the table can turn without touching anything. */
   safePosition: z.strictObject({ x: amount('length'), y: amount('length'), z: amount('length') }),
-  probe: z.strictObject({ maxDiameter: positive('length'), maxStickOut: positive('length') }),
+  /** The mill's own tool probe, and what fits in it. */
+  probe: z.strictObject({ maxDiameter: positive('length'), maxStickOut: positive('length') }).nullable(),
   holders: z.array(id).min(1),
   /** Another simulator for this mill, for a second opinion. */
   simulator: z.strictObject({ name: text, url: z.url({ protocol: /^https$/ }), from }).nullable(),
   controller: z.strictObject({
     fileExtension: z.string().regex(/^\.[a-z0-9]+$/),
     maxFileSize: positive('size'),
+    /** Every G and M code it understands. The simulator stops at any other. */
+    codes: z.array(z.string().regex(/^[GM]\d+$/)).min(1),
+    /** What the P of a wait counts in. */
+    waitsIn: z.enum(['seconds', 'milliseconds']),
     /** The mill's own page, as seen from the computer it is plugged into. */
     pages: z.array(z.strictObject({ system: text, url: z.url(), from })).min(1),
     /** The mill may not wait at a tool change by itself, so the gcode carries its own stop. */
@@ -124,6 +159,21 @@ export const millSchema = z.strictObject({
     }),
     program,
   }),
+});
+
+/** What can only be checked by comparing one part of the file with another. */
+export const millSchema = millShape.superRefine((mill, context) => {
+  const wrong = (path: (string | number)[], message: string) => context.addIssue({ code: 'custom', path, message });
+  const letters = mill.turning.map((t) => t.letter);
+  if (new Set(letters).size < letters.length) wrong(['turning'], 'two axes have the same letter');
+  const count = `needs one angle for each turning axis (${letters.join(', ') || 'none'})`;
+  mill.sides.forEach((s, i) => s.angles.length === letters.length || wrong(['sides', i, 'angles'], count));
+  for (const kind of ['blank', 'part'] as const) mill.cameraAngles?.[kind].forEach((a, i) => a.length === letters.length || wrong(['cameraAngles', kind, i], count));
+  if (mill.cameraAngles && letters.length < 2) wrong(['cameraAngles'], 'must be null, because finding the camera takes two turning axes');
+  if (mill.lies.x.reduce((sum, v, i) => sum + v * mill.lies.z[i]!, 0) !== 0) wrong(['lies'], 'x and z must be square to each other');
+  const { turnTable } = mill.controller.program;
+  const asked = turnTable.flatMap((l) => [...l.matchAll(/\{(\w*)\}/g)].map((m) => m[1]!));
+  if (letters.some((l) => !asked.includes(l)) || asked.some((a) => !letters.includes(a))) wrong(['controller', 'program', 'turnTable'], `must fill in each turning axis by its letter (${letters.map((l) => `{${l}}`).join(' ') || 'none'})`);
 });
 
 export const holderSchema = z.strictObject({

@@ -12,16 +12,18 @@ const mill = {
   maker: 'Nobody',
   sources,
   travel: { x: range(-10, 10, 'mm'), y: range(-10, 10, 'mm'), z: range(-10, 0, 'mm') },
-  tilt: range(0, 90, 'deg'),
-  turn: range(0, 360, 'deg'),
+  turning: [{ letter: 'C', name: 'rotary table', about: [0, 0, 1], ...range(0, 360, 'deg'), maxRate: { value: 10, unit: 'deg/s', from: 'made-up' }, shapes: [] }],
+  lies: { x: [1, 0, 0], z: [0, 0, 1], from: 'made-up' },
+  centre: { x: mm(0), y: mm(0) },
   maxFeed: { value: 500, unit: 'mm/min', from: 'made-up' },
-  maxTurnRate: { value: 10, unit: 'deg/s', from: 'made-up' },
   spindle: range(100, 200, 'rpm'),
   maxTableLoad: { value: 100, unit: 'g', from: 'made-up' },
-  sides: [{ id: 'over', name: 'Over', tilt: 90, turn: 0, unit: 'deg', from: 'made-up' }],
+  sides: [{ id: 'over', name: 'Over', angles: [0], unit: 'deg', from: 'made-up' }],
   spindleFace: mm(100),
   carriedBy: { x: 'table', y: 'table', z: 'spindle', from: 'made-up' },
-  shapes: { unit: 'mm', from: 'made-up', table: { radius: 10, thickness: 2 }, spindle: [{ shape: 'cylinder', axis: 'z', radius: 5, from: 0, to: 9 }], platform: [], drive: [], carriage: [], frame: [] },
+  shapes: { unit: 'mm', from: 'made-up', table: { shape: 'box', min: [-10, -10, -2], max: [10, 10, 0] }, spindle: [{ shape: 'cylinder', axis: 'z', radius: 5, from: 0, to: 9 }], tableSide: null, drawn: [] },
+  view: { up: [0, 0, 1], from: [1, -1, 1] },
+  cameraAngles: null,
   tableOffset: mm(5),
   safePosition: { x: mm(0), y: mm(0), z: mm(0) },
   probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
@@ -30,6 +32,8 @@ const mill = {
   controller: {
     fileExtension: '.nc',
     maxFileSize: { value: 1000, unit: 'byte', from: 'made-up' },
+    codes: ['G0', 'G1'],
+    waitsIn: 'seconds',
     pages: [{ system: 'Any', url: 'http://mill.test', from: 'made-up' }],
     toolChange: { stopCode: 'M0', tested: true },
     program: {
@@ -38,7 +42,7 @@ const mill = {
       modes: ['G21'],
       retract: ['G53 G0 Z{safeZ}'],
       loadTool: ['T{tool} M6'],
-      turnTable: ['G0 A{tilt} B{turn}'],
+      turnTable: ['G0 C{C}'],
       message: '(MSG,{message})',
       comment: '({comment})',
       stop: ['M0'],
@@ -70,6 +74,15 @@ describe('loadCatalog', () => {
   it('rejects gcode with a place nobody fills in', () => {
     const program = { ...mill.controller.program, loadTool: ['T{number} M6'] };
     expect(problems({ 'a.json': { ...mill, controller: { ...mill.controller, program } }, 'b.json': holder })).toContain('loadTool');
+  });
+
+  it.each([
+    ['a side without an angle for every turning axis', { sides: [{ ...mill.sides[0]!, angles: [0, 0] }] }, 'one angle for each turning axis (C)'],
+    ['gcode that turns an axis it doesn’t have', { controller: { ...mill.controller, program: { ...mill.controller.program, turnTable: ['G0 B{B}'] } } }, 'turnTable'],
+    ['camera angles on a table that turns one way', { cameraAngles: { blank: [[0], [1], [2], [3]], part: [[0]] } }, 'cameraAngles'],
+    ['a part that lies askew', { lies: { ...mill.lies, x: [1, 0, 1] } }, 'square to each other'],
+  ])('rejects %s', (_, change, message) => {
+    expect(problems({ 'a.json': { ...mill, ...change }, 'b.json': holder })).toContain(message);
   });
 
   it.each([

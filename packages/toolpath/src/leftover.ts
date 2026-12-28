@@ -51,8 +51,8 @@ export function leftover(triangles: Triangles, stock: Box, partBottom: number, s
       for (let x = 0; x < nx; x++) {
         if (skip[(z * ny + y) * nx + x]) continue;
         const spot = [stock[0] + (x + 0.5) * cell, stock[1] + (y + 0.5) * cell, stock[2] + (z + 0.5) * cell] as const;
-        const stands = sides.every(({ pose, heights }) => {
-          const p = apply(pose, ...spot);
+        const stands = sides.every(({ view, heights }) => {
+          const p = apply(view, ...spot);
           return heights.smooth(p[0], p[1]) - p[2] > STANDING;
         });
         if (stands) count++;

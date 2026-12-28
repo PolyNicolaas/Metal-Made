@@ -30,20 +30,18 @@ const VIEW_ANGLE = 35;
 const MARGIN = 1.15;
 /** From the front, right and above. Z points up, as in the design. */
 const VIEW_FROM = new Vector3(0.9, -1.4, 1).normalize();
-/** The mill is open on its left, where nothing stands between the viewer and the part. */
-const MILL_FROM = new Vector3(-1.2, -0.85, 0.9).normalize();
 
 /** What to draw. With a plan, the part stands in its blank with the toolpath around it. */
 export interface Shown {
   bodies: Float32Array[];
-  plan?: Pick<Plan, 'stock'> & { sides: Pick<Plan['sides'][number], 'pose' | 'path'>[] };
+  plan?: Pick<Plan, 'stock'> & { sides: Pick<Plan['sides'][number], 'side' | 'path'>[] };
 }
 
 /** The toolpath as pairs of points, seen from the table instead of the machine. */
 function pathLines(sides: NonNullable<Shown['plan']>['sides']) {
   const lines: Record<'cut' | 'rapid', number[]> = { cut: [], rapid: [] };
-  for (const { pose, path } of sides) {
-    const back = inverse(pose);
+  for (const { side, path } of sides) {
+    const back = inverse(side.pose);
     let last: readonly number[] | null = null;
     for (const m of path) {
       if (m.kind === 'stage') continue;
@@ -130,7 +128,7 @@ export function createScene(host: HTMLElement): PartScene {
     if (next === framed) return;
     views.set(framed, { from: camera.position.clone(), to: controls.target.clone() });
     framed = next;
-    if (playing && next === 'mill') frame(playing.machine.middle().getBoundingSphere(new Sphere()), MILL_FROM);
+    if (playing && next === 'mill') frame(playing.machine.middle().getBoundingSphere(new Sphere()), playing.machine.from);
     else frame();
     const left = views.get(next);
     if (!left) return;

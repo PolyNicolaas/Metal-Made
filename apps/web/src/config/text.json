@@ -25,11 +25,10 @@
     "travelX": "X travel",
     "travelY": "Y travel",
     "travelZ": "Z travel",
-    "tilt": "A tilt",
-    "turn": "B turn",
+    "turning": "{axis} angle",
     "spindle": "Spindle",
     "maxFeed": "Fastest feed",
-    "maxTurnRate": "Fastest turn",
+    "maxTurnRate": "Fastest turn of {axis}",
     "tableOffset": "Centre of rotation above the table",
     "maxTableLoad": "Heaviest load",
     "probeDiameter": "Widest tool for the probe",
@@ -108,14 +107,7 @@
       "mill": "Whole mill",
       "part": "Close up"
     },
-    "position": "Position of the mill",
-    "axes": {
-      "x": "X",
-      "y": "Y",
-      "z": "Z",
-      "a": "A",
-      "b": "B"
-    }
+    "position": "Position of the mill"
   },
   "part": {
     "open": "Open a part",
@@ -227,6 +219,7 @@
     "count": "{n} of {all} measured. The rest are guesses.",
     "all": "Everything is measured.",
     "keep": "Leave the mill’s work offsets at zero. The job finds the blank from these numbers.",
+    "keepOffset": "Set the mill’s work offset to X {x}, Y {y} and Z 0. The job finds the blank from there with these numbers.",
     "groups": {
       "blank": "Blank",
       "vise": "Vise",
@@ -239,20 +232,19 @@
       "stockZ": "Height, along Z",
       "stockTop": "Table to the top of the blank",
       "jawTop": "Table to the top of the jaws",
-      "centreX": "Middle of the blank from the turn axis, X",
-      "centreY": "Middle of the blank from the turn axis, Y",
+      "centreX": "Middle of the blank from the middle of the table, X",
+      "centreY": "Middle of the blank from the middle of the table, Y",
       "tableOffset": "Table to the centre of rotation",
       "viseX": "Width of the vise, along X",
       "viseY": "Depth of the vise, along Y",
-      "viseCentreX": "Middle of the vise from the turn axis, X",
-      "viseCentreY": "Middle of the vise from the turn axis, Y"
+      "viseCentreX": "Middle of the vise from the middle of the table, X",
+      "viseCentreY": "Middle of the vise from the middle of the table, Y"
     },
     "notes": {
       "stockX": "Left to right, seen from the front.",
       "stockY": "Front to back.",
       "centreX": "Right is plus.",
       "centreY": "Away from the front is plus.",
-      "tableOffset": "On the back of the mill’s Quick Start Guide.",
       "viseX": "The jaws closed on the blank, at their widest.",
       "viseCentreX": "Right is plus.",
       "viseCentreY": "Away from the front is plus."
@@ -272,7 +264,7 @@
       },
       "notes": {
         "stickOut": "From the nut to the tip.",
-        "offset": "The Z the mill shows with the tip at the centre of rotation."
+        "offset": "The Z the mill shows with the tip at the job’s zero height: the centre of rotation, or the table if nothing turns."
       },
       "offsetFar": "This is {n} mm away from what this tool should give. Check the holder, how far the tool sticks out, and this number.",
       "noProbe": "Don’t use the mill’s automatic tool probe with this tool. It takes at most {diameter} mm across and {stickOut} mm sticking out."
@@ -289,8 +281,12 @@
     "warned": "No problems, but look at this first.",
     "bad": "Don’t run this job.",
     "limits": "It checks travel limits, collisions, the program itself and cuts into the part. The mill’s shapes are simplified, and covers and cables are left out, so watch the first run closely.",
-    "axes": "The tool moves along {spindle}. The part moves along {table}, tilts with {tilt} and turns with {turn}. Each arrow points the way that piece of the mill moves when its number goes up.",
-    "and": " and ",
+    "axes": {
+      "tool": "The tool moves along {axes}.",
+      "part": "The part moves along {axes}.",
+      "turns": "It turns with {axes}.",
+      "arrows": "Each arrow points the way that piece of the mill moves when its number goes up."
+    },
     "play": "Play",
     "pause": "Pause",
     "position": "Place in the job",
@@ -309,9 +305,7 @@
     "obstacle": {
       "stock": "blank",
       "vise": "vise",
-      "table": "table",
-      "platform": "platform under the table",
-      "drive": "A drive"
+      "table": "table"
     },
     "issues": {
       "unreadable-line": "A line can’t be read.",
@@ -422,14 +416,14 @@
       "steps": [
         "Stick a card flat on the front of the vise or the blank, and the keep-still marker on a part of the mill that never moves.",
         "Stop the spindle. Send X, Y and Z to a spot where the table can tilt freely, and leave them there for every picture.",
-        "Turn B until the card faces the camera, and enter that angle as the start.",
+        "Turn {axis} until the card faces the camera, and enter that angle as the start.",
         "Turn the mill to each pair of angles below and take the picture."
       ],
+      "noAngles": "The camera can’t check the blank on this mill, because that takes a table that turns two ways.",
       "practice": "The practice blank is narrower than your number, to show how the app reports a wrong one.",
-      "startAngle": "Start angle of B",
+      "startAngle": "Start angle of {axis}",
       "picture": "Picture {n}",
-      "tilt": "A of picture {n}",
-      "turn": "B of picture {n}",
+      "angle": "{axis} of picture {n}",
       "take": "Take",
       "retake": "Retake",
       "show": "Show",
@@ -476,10 +470,10 @@
       "lines-wrong": "Enter both lengths you measured on the printed sheet. They should be close to {n} mm.",
       "too-few-sheet-pictures": "At least {n} pictures of the sheet are needed.",
       "sheet-unclear": "The pictures of the sheet don’t agree well enough. Check that it is flat and the focus is held, tilt it more, and try again.",
-      "too-few-angles": "At least {n} pictures are needed, with both A and B turned by 20° or more between them.",
+      "too-few-angles": "At least {n} pictures are needed, with two axes turned by 20° or more between them.",
       "card-unclear": "The card can’t be read in picture {n}. Turn it more towards the camera, or add light without glare.",
-      "angles-disagree": "The pictures don’t agree with the angles. Look at picture {n} first: are its A and B what the mill showed?",
-      "turns-other-way": "The table seems to turn the other way from what the app expects. Check the plus and minus signs of A and B.",
+      "angles-disagree": "The pictures don’t agree with the angles. Look at picture {n} first: are its angles what the mill showed?",
+      "turns-other-way": "The table seems to turn the other way from what the app expects. Check the plus and minus signs of the angles.",
       "moved": "The camera has moved since the other pictures. Start again and keep it still.",
       "failed": "Something went wrong with the camera check. Try again."
     }

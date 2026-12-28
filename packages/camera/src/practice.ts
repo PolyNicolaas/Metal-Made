@@ -1,4 +1,4 @@
-import { apply, multiply, poseAt, SAME, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { apply, inverse, multiply, SAME, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { blockByHand, type HandMeasured } from './block';
 import { isInk } from './codes';
 import { add, cross, scale, subtract, turn, unit } from './linear';
@@ -98,6 +98,8 @@ export interface PracticeOptions {
   wrong?: Partial<Block>;
   eye?: Point;
   seed?: number;
+  /** How the table stands in the first picture. */
+  first?: Matrix;
 }
 export interface PracticeCamera {
   width: number;
@@ -107,16 +109,19 @@ export interface PracticeCamera {
   line: number;
   sheetPictures: number;
   sheet(i: number): Picture;
-  blank(tilt: number, turn: number): Picture;
+  blank(table: Matrix): Picture;
   /**
    * The finished part, still joined to the rest of the blank. In practice its right end is too short,
    * to show what a mistake looks like.
    */
-  part(triangles: Triangles, tilt: number, turn: number, short?: number): Picture;
+  part(triangles: Triangles, table: Matrix, short?: number): Picture;
   /** What the block really measures. */
   truth: Block;
   camera: Pose;
 }
+
+/** A table that stands upright, with the front of the part towards the tool. */
+const STANDING: Matrix = [1, 0, 0, 0, 0, 1, 0, -1, 0];
 
 /** A pretend camera, mill and blank, for trying the steps without hardware and for measuring how exact they are. */
 export function practiceCamera(hand: HandMeasured & { viseX: number; viseY: number; viseCentreX: number; viseCentreY: number; stockZ: number }, options: PracticeOptions = {}): PracticeCamera {
@@ -129,27 +134,29 @@ export function practiceCamera(hand: HandMeasured & { viseX: number; viseY: numb
   const wrong = { ...settings.wrong, ...options.wrong };
   const byHand = blockByHand(hand);
   const truth = Object.fromEntries(Object.entries(byHand).map(([k, v]) => [k, v + wrong[k as keyof Block]])) as unknown as Block;
-  const camera = lookAt(options.eye ?? (settings.camera.eye as Point), settings.camera.towards as Point, settings.camera.roll);
+  // the settings are for a table that starts upright, so a mill that holds it another way gets the same view
+  const stands = multiply(options.first ?? STANDING, inverse(STANDING));
+  const seen = lookAt(options.eye ?? (settings.camera.eye as Point), settings.camera.towards as Point, settings.camera.roll);
+  const camera: Pose = { turn: multiply(seen.turn, inverse(stands)), shift: seen.shift };
 
   const table = -hand.tableOffset;
   const card = cards.small!;
   const edge = (card.size - (card.columns - 1) * card.pitch - card.marker) / 2;
   // the card stands on the front of the vise, or on the table where the vise is low
   const cardTop = Math.max(hand.jawTop, card.size + 1) + table;
-  const standing: Matrix = [1, 0, 0, 0, 0, 1, 0, -1, 0];
   const mounted: Face[] = [
     ...disc(table),
     ...box([hand.viseX, hand.viseY, hand.jawTop], [hand.viseCentreX, hand.viseCentreY, table + hand.jawTop / 2], 0, 0, colours.vise),
-    paper(card, card.size, card.size, edge, edge, { turn: multiply(standing, turn([0, 0, 0.03])), shift: [hand.viseCentreX - 11, hand.viseCentreY - hand.viseY / 2 - 1, cardTop - edge] }),
+    paper(card, card.size, card.size, edge, edge, { turn: multiply(STANDING, turn([0, 0, 0.03])), shift: [hand.viseCentreX - 11, hand.viseCentreY - hand.viseY / 2 - 1, cardTop - edge] }),
   ];
   const underside = truth.top - hand.stockZ;
   /** What stands of the blank, up to a height. */
   const blankUpTo = (top: number) => box([truth.sizeX, truth.sizeY, top - underside], [truth.centreX, truth.centreY, (top + underside) / 2], truth.twist, settings.roundedEdge, colours.blank);
   const stillEdge = (still.size - still.marker) / 2;
-  const fixed: Face[] = [
+  const fixed = moved([
     ...box([260, 40, 12], [0, -78, -70], 0, 0, colours.wall),
     paper(still, still.size, still.size, stillEdge, stillEdge, { turn: [1, 0, 0, 0, -1, 0, 0, 0, -1], shift: [60, -62, -63.8] }),
-  ];
+  ], stands);
 
   const { distance, nearer, places } = settings.sheet;
   const tilts = settings.sheet.tilts as [number, number][];
@@ -170,15 +177,13 @@ export function practiceCamera(hand: HandMeasured & { viseX: number; viseY: numb
       const [x, y] = places[i % places.length]!;
       return draw([flat], { turn: m, shift: subtract([x!, y!, distance + (i % 3) * nearer], apply(m, boardSize[0] / 2, boardSize[1] / 2, 0)) }, look(colours.desk));
     },
-    blank(tilt, turnAngle) {
-      const pose = poseAt(tilt, turnAngle);
+    blank(pose) {
       return draw([...moved([...mounted, ...blankUpTo(truth.top)], pose), ...fixed], camera, look(colours.bench));
     },
-    part(triangles, tilt, turnAngle, short = settings.shortEnd.by) {
+    part(triangles, pose, short = settings.shortEnd.by) {
       const made = shortened(triangles, short);
       let bottom = Infinity;
       for (let i = 2; i < made.length; i += 3) bottom = Math.min(bottom, made[i]!);
-      const pose = poseAt(tilt, turnAngle);
       return draw([...moved([...mounted, ...(bottom > underside ? blankUpTo(bottom) : []), ...solid(made)], pose), ...fixed], camera, look(colours.bench));
     },
   };
