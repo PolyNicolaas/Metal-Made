@@ -23,13 +23,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import timing from '../config/simulate.json';
 import settings from '../config/viewer.json';
 import type { SimulatedJob } from '../job/plan-worker';
-import { buildMachine } from './machine';
-import { Replay } from './replay';
+import { buildMachine, type Look } from './machine';
+import { momentAt, Replay } from './replay';
 
 const VIEW_ANGLE = 35;
 const MARGIN = 1.15;
 /** From the front, right and above. Z points up, as in the design. */
 const VIEW_FROM = new Vector3(0.9, -1.4, 1).normalize();
+/** The mill is open on its left, where nothing stands between the viewer and the part. */
+const MILL_FROM = new Vector3(-1.2, -0.85, 0.9).normalize();
 
 /** What to draw. With a plan, the part stands in its blank with the toolpath around it. */
 export interface Shown {
@@ -57,6 +59,8 @@ export interface PartScene {
   show(shown: Shown | null): void;
   /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
   setJob(job: SimulatedJob | null): void;
+  /** Whether a job shows on the whole mill or close up. */
+  lookAt(look: Look): void;
   /** Moves that job to a moment, in seconds. */
   playTo(time: number): void;
   close(): void;
@@ -91,9 +95,12 @@ export function createScene(host: HTMLElement): PartScene {
   const around = new Sphere(new Vector3(), 1);
   let model = new Group();
 
-  let playing: { machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
+  let playing: { job: SimulatedJob; machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
   let blankTimer: ReturnType<typeof setTimeout> | undefined;
   let now = 0;
+  let look: Look = 'part';
+  let framed: Look = 'part';
+  const views = new Map<Look, { from: Vector3; to: Vector3 }>(); // how the person left each view
 
   let waiting = 0;
   const redraw = () => {
@@ -104,17 +111,32 @@ export function createScene(host: HTMLElement): PartScene {
   };
   controls.addEventListener('change', redraw);
 
-  const frame = () => {
+  const frame = (sphere = around, from = VIEW_FROM) => {
     const vertical = (camera.fov * Math.PI) / 360;
     const angle = Math.min(vertical, Math.atan(Math.tan(vertical) * camera.aspect));
-    const distance = (around.radius / Math.sin(angle)) * MARGIN;
+    const distance = (sphere.radius / Math.sin(angle)) * MARGIN;
     camera.near = distance / 100;
     camera.far = distance * 20;
-    camera.position.copy(around.center).addScaledVector(VIEW_FROM, distance);
+    camera.position.copy(sphere.center).addScaledVector(from, distance);
     camera.updateProjectionMatrix();
-    controls.target.copy(around.center);
+    controls.target.copy(sphere.center);
     controls.update();
     redraw();
+  };
+
+  /** Turns the camera to the mill or to the part, and back to how the person left it. */
+  const aim = () => {
+    const next = playing ? look : 'part';
+    if (next === framed) return;
+    views.set(framed, { from: camera.position.clone(), to: controls.target.clone() });
+    framed = next;
+    if (playing && next === 'mill') frame(playing.machine.middle().getBoundingSphere(new Sphere()), MILL_FROM);
+    else frame();
+    const left = views.get(next);
+    if (!left) return;
+    camera.position.copy(left.from);
+    controls.target.copy(left.to);
+    controls.update();
   };
 
   const fitToHost = () => {
@@ -149,16 +171,24 @@ export function createScene(host: HTMLElement): PartScene {
       stopJob();
       model.visible = !job;
       if (job) {
-        playing = { machine: buildMachine(job), replay: new Replay(job) };
+        playing = { job, machine: buildMachine(job), replay: new Replay(job) };
         scene.add(playing.machine.group);
+        playing.machine.moveTo(momentAt(job.result, 0));
+        playing.machine.lookAt(look);
       }
+      aim();
+      redraw();
+    },
+    lookAt(next) {
+      look = next;
+      playing?.machine.lookAt(look);
+      aim();
       redraw();
     },
     playTo(time) {
       if (!playing) return;
       now = time;
-      const { tip, turned, tool } = playing.replay.at(time);
-      playing.machine.moveTool(tip, turned, tool);
+      playing.machine.moveTo(momentAt(playing.job.result, time));
       // the blank takes longer to work out than the tool, so it follows a few times a second
       blankTimer ??= setTimeout(() => {
         blankTimer = undefined;
@@ -188,8 +218,11 @@ export function createScene(host: HTMLElement): PartScene {
         for (const [kind, points] of Object.entries(pathLines(shown.plan.sides)))
           model.add(new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3)), pathLine[kind as 'cut' | 'rapid']));
       // a small change to the job must not turn the view back
-      if (shown && !before.equals(around)) frame();
-      else redraw();
+      if (shown && !before.equals(around)) {
+        views.delete('part');
+        if (framed === 'part') frame();
+      }
+      redraw();
     },
     close() {
       cancelAnimationFrame(waiting);

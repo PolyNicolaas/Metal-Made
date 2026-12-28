@@ -102,6 +102,19 @@
       "cut": "Cutting",
       "rapid": "Moving in the air",
       "stock": "Blank"
+    },
+    "from": "What to look at",
+    "views": {
+      "mill": "Whole mill",
+      "part": "Close up"
+    },
+    "position": "Position of the mill",
+    "axes": {
+      "x": "X",
+      "y": "Y",
+      "z": "Z",
+      "a": "A",
+      "b": "B"
     }
   },
   "part": {
@@ -276,6 +289,8 @@
     "warned": "No problems, but look at this first.",
     "bad": "Don’t run this job.",
     "limits": "It checks travel limits, collisions, the program itself, how hard the tool works and what is left on the part. It doesn’t know if the tool bends or the blank slips. The mill’s shapes are simplified, and covers and cables are left out, so watch the first run closely.",
+    "axes": "The tool moves along {spindle}. The part moves along {table}, tilts with {tilt} and turns with {turn}. Each arrow points the way that piece of the mill moves when its number goes up.",
+    "and": " and ",
     "play": "Play",
     "pause": "Pause",
     "position": "Place in the job",

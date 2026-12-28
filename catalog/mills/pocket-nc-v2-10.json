@@ -32,6 +32,7 @@
     { "id": "left", "name": "Left", "tilt": 0, "turn": 90, "unit": "deg", "from": "model" }
   ],
   "spindleFace": { "value": 159, "unit": "mm", "from": "model" },
+  "carriedBy": { "x": "spindle", "y": "table", "z": "spindle", "from": "model" },
   "shapes": {
     "unit": "mm",
     "from": "model",
@@ -50,6 +51,14 @@
     "drive": [
       { "shape": "box", "min": [76.5, -82, -74], "max": [101, 68, 77] },
       { "shape": "box", "min": [70, 20, -109], "max": [110, 63, -67] }
+    ],
+    "carriage": [
+      { "shape": "box", "min": [-36, -74, 89], "max": [71, -56, 240] },
+      { "shape": "box", "min": [36, -56, 89], "max": [71, 5, 240] }
+    ],
+    "frame": [
+      { "shape": "box", "min": [104, -168, -32], "max": [143, 68, 88] },
+      { "shape": "box", "min": [-84, -166, 88], "max": [143, -76, 240] }
     ]
   },
   "tableOffset": { "value": 21.3, "unit": "mm", "from": "typical" },

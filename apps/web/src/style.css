@@ -101,6 +101,12 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--act); }
 .findings li { padding: 4px 0; font-size: 15px; font-weight: 400; }
 .gcode { height: 50dvh; overflow: auto; margin: 0; padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 5px; font: 14px/1.5 ui-monospace, monospace; }
 .legend { position: absolute; left: 16px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; pointer-events: none; }
+.looks { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; }
+.viewer:has(.axes) .canvas { bottom: 40px; }
+.axes { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; background: var(--bg); border-top: 1px solid var(--line); pointer-events: none; }
+.axes div { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; border-bottom: 4px solid var(--colour); }
+.axes dt { font-weight: 600; }
+.axes dd { margin: 0; font-variant-numeric: tabular-nums; }
 .legend li::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--colour); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .link { border: 0; background: none; color: var(--act); text-decoration: underline; padding: 0 6px; min-height: 32px; }
