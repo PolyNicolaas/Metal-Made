@@ -11,6 +11,8 @@ export interface Side {
   name: string;
   /** One of the small turns between the sides the person chose. */
   between?: boolean;
+  /** Neither from above nor level with the table, or level at an angle that the mill's own sides don't have. */
+  angled?: boolean;
   angles: number[];
   /** Turns table positions into machine positions at those angles. */
   pose: Matrix;

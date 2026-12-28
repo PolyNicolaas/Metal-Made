@@ -1,11 +1,11 @@
-import { stepFor } from '@metal-made/advice';
+import { angledLooks, stepFor, type Slanted } from '@metal-made/advice';
 import { toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { cuttingValues, finishingValues, measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
-import { canGoAround, levelSides, lookOf, turnsBetween } from './turns';
+import { angledSide, canGoAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
 
 const clamp = (v: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, v));
 const roundTo = (v: number, step: number) => Number(Math.max(step, Math.round(v / step) * step).toFixed(6));
@@ -101,6 +101,9 @@ export interface SettledJob {
   /** The small turns, when they are on and the mill can make them. */
   steps: { angle: number; suggested: number; least: number } | null;
   canStep: boolean;
+  /** Sides at an angle that this part asks for, when they are on. The mill can't turn to some, and others look down. */
+  angled: { sides: { side: Side; for: Slanted[]; on: boolean }[]; unreachable: number } | null;
+  canTilt: boolean;
 }
 
 const choose = <T extends { id: string }>(list: T[], id: string | null, fallback?: string): T =>
@@ -197,6 +200,16 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     steps = { angle, suggested: suggestedAngle, least: start.leastStep };
     sides = [...sides, ...turnsBetween(mill, all, sides, angle)];
   }
+  let angled: SettledJob['angled'] = null;
+  if (job.improve.angled && canTilt(mill)) {
+    const own = all.map((s) => lookOf(s.pose));
+    const { looks, down } = remembered(triangles, `angled ${job.turned} ${own}`, () => angledLooks(lying, own));
+    const found = looks.map((l) => ({ side: angledSide(mill, l.look), for: l.for }));
+    const able = found.flatMap(({ side, for: why }) => (side ? [{ side, for: why, on: !job.improve.skipAngles.includes(side.id) }] : []));
+    angled = { sides: able, unreachable: down + found.length - able.length };
+    // last, when the square sides have taken most away
+    sides = [...sides, ...able.filter((s) => s.on).map((s) => s.side)];
+  }
   let post: SettledJob['post'] = null;
   if (job.improve.post) {
     const { width: widest } = remembered(triangles, `post ${job.turned}`, () => widestPost(lying));
@@ -222,6 +235,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     post,
     steps,
     canStep: canGoAround(mill, all),
+    angled,
+    canTilt: canTilt(mill),
   };
 }
 

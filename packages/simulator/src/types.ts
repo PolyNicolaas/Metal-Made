@@ -60,6 +60,8 @@ export type IssueCode =
   | 'past-travel'
   | 'hits'
   | 'hits-guessed-vise'
+  /** Tilted, the holder or spindle only just misses something. */
+  | 'passes-close'
   | 'shank-rubs'
   | 'cuts-with-spindle-off'
   | 'turns-inside-stock'

@@ -5,6 +5,7 @@
   "rampStart": 0.2,
   "gripGap": 0.5,
   "holderGap": 1,
+  "angledHolderGap": 3,
   "shankGap": 0.1,
   "offWallsWarning": 0.15,
   "travelMargin": 0.05,

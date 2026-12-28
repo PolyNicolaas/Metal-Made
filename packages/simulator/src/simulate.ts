@@ -21,9 +21,13 @@ const FEED_STEP = 1.5;
 const RAPID_STEP = 0.75;
 const MAX_LOAD = 1.3; // the grid makes a full-width cut look up to a tenth heavier than it is
 const MAX_LEFT = 0.5;
+const NEAR = 2; // about as far off as a hand measurement and a simple shape can be together
 const MAX_THICK = 0.1; // share of the surface
 const FINE_CELL = 0.1;
 const MOST_FINE_CELLS = 4e6;
+
+/** Whether the table is neither square to the tool nor level with it. */
+const isTilted = ({ matrix }: Pose) => matrix[8] !== 0 && Math.abs(matrix[8]) !== 1;
 
 interface Axes {
   x: number;
@@ -80,6 +84,9 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const steps: Step[] = [];
   const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; fine: HeightMap; cut: boolean })[] = [];
   const colliders = tools.map((tool) => new Collider(input, tool, views, cell));
+  // the same tools with a wider holder and a bigger vise, to find what only just misses when the table is tilted
+  const wideVise = input.vise.box.map((v, k) => v + (k < 3 ? -NEAR : NEAR)) as Box;
+  const wide = tools.map((tool) => new Collider({ ...input, vise: { ...input.vise, box: wideVise } }, { ...tool, holder: { ...tool.holder, radius: tool.holder.radius + NEAR } }, views, cell));
   const issues = new Map<string, Issue>();
 
   let time = 0;
@@ -169,10 +176,17 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   /** What the tool in the spindle runs into. */
   const feel = (pose: Pose, tip: Point, kind: 'turn' | 'rapid' | 'feed', when: number) => {
     const collider = colliders[using]!;
+    const hit = new Set<string>();
     collider.contacts(pose, tip, (moving, obstacle, detail) => {
       const guessed = obstacle === 'vise' && input.vise.guessed;
+      hit.add(moving + obstacle);
       report(guessed ? 'warning' : 'problem', guessed ? 'hits-guessed-vise' : 'hits', { moving, obstacle, ...(detail && { detail }) }, when);
     });
+    if (kind !== 'turn' && isTilted(pose))
+      wide[using]!.contacts(pose, tip, (moving, obstacle, detail) => {
+        if (obstacle === 'stock' || moving === 'tool' || moving === 'shank' || hit.has(moving + obstacle)) return;
+        report('warning', 'passes-close', { moving, obstacle, value: NEAR, ...(detail && { detail }) }, when);
+      });
     if (kind === 'feed' && spinning) return;
     if (!collider.isClear(pose, tip) && collider.tipInStock(pose, tip))
       report('problem', kind === 'feed' ? 'cuts-with-spindle-off' : kind === 'turn' ? 'turns-inside-stock' : 'rapid-through-stock', {}, when);
