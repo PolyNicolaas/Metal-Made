@@ -3,5 +3,6 @@
   "speed": 60,
   "stockDetail": 90,
   "stockCell": 0.3,
+  "turnStep": 1,
   "redrawStockEvery": 150
 }

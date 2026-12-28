@@ -5,7 +5,7 @@ import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { cuttingValues, finishingValues, measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
-import { angledSide, canGoAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
+import { angledSide, canGoAround, goingAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
 
 const clamp = (v: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, v));
 const roundTo = (v: number, step: number) => Number(Math.max(step, Math.round(v / step) * step).toFixed(6));
@@ -104,6 +104,9 @@ export interface SettledJob {
   /** Sides at an angle that this part asks for, when they are on. The mill can't turn to some, and others look down. */
   angled: { sides: { side: Side; for: Slanted[]; on: boolean }[]; unreachable: number } | null;
   canTilt: boolean;
+  /** The last pass, with the table turning, when it is on. It needs the small steps, which leave little enough for it. */
+  around: NonNullable<PlanInput['around']> | null;
+  canTurnAround: boolean;
 }
 
 const choose = <T extends { id: string }>(list: T[], id: string | null, fallback?: string): T =>
@@ -217,6 +220,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     const suggestedWidth = Math.min(roundUpTo(thin, start.roundStockTo), Math.floor(widest * 10) / 10);
     post = { width: Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight };
   }
+  const round = goingAround(mill, all);
   const guesses = asks.filter((k) => m[k] === null);
   return {
     mill,
@@ -237,6 +241,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     canStep: canGoAround(mill, all),
     angled,
     canTilt: canTilt(mill),
+    around: job.improve.around && steps ? round : null,
+    canTurnAround: round !== null,
   };
 }
 
@@ -258,6 +264,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
       };
     }),
     sides: settled.sides,
+    around: settled.around,
   };
 }
 

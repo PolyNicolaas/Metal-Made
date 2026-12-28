@@ -60,10 +60,24 @@ export interface PlanInput {
   tools: ToolUse[];
   /** In the order they are cut. */
   sides: Side[];
+  /** Ends with a light pass while the table turns. The part goes around by one turning axis, from `start`, which is a level side. */
+  around?: {
+    start: Side;
+    /** Number of the turning axis. */
+    axis: number;
+    /** 1 when a growing angle takes the tool around the part from the table's X to its Y, and -1 when it goes the other way. */
+    direction: 1 | -1;
+    /** The angle where it begins. It ends a full turn further. */
+    from: number;
+    /** Degrees per second. */
+    maxRate: number;
+  } | null;
 }
 
 export type Stage = 'rough' | 'flats' | 'walls';
 export type Move = { kind: 'rapid' | 'plunge' | 'feed'; x: number; y: number; z: number };
+/** A move that can turn the table along the way. `turn` is where the turning axis ends, and `seconds` how long it all takes. */
+export type TurnMove = Move & { turn: number; seconds: number };
 export type PathItem = Move | { kind: 'stage'; stage: Stage };
 
 export type Problem =
@@ -79,7 +93,7 @@ export type Problem =
   | 'material-not-ready'
   | 'same-tool-number';
 export type Warning = 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'material-left' | 'tool-not-needed';
-export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out' | 'kept-off-walls';
+export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out' | 'kept-off-walls' | 'around-not-possible';
 
 /** Something to tell the person. The app that shows it chooses the words. */
 export interface Finding {
@@ -104,9 +118,25 @@ export interface SidePlan {
   heights: HeightMap;
 }
 
+/** The pass that cuts while the table turns. */
+export interface AroundPlan {
+  tool: number;
+  /** How the table stands where it begins. */
+  side: Side;
+  axis: number;
+  /** The angle furthest from where it begins. */
+  to: number;
+  /** Slower than for the sides when the table can't turn fast enough for the feed. */
+  spindle: number;
+  path: TurnMove[];
+  seconds: number;
+}
+
 export interface Plan {
   /** In the order they are cut. A side comes back for every tool that has something to cut there. */
   sides: SidePlan[];
+  /** Cut after all the sides. */
+  around: AroundPlan | null;
   findings: Finding[];
   /** Any problem means the path must not be used. */
   usable: boolean;

@@ -1,5 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
-import { turnBox, type Box, type Move, type Plan, type Side } from '@metal-made/toolpath';
+import { turnBox, type AroundPlan, type Box, type Move, type Plan, type Side } from '@metal-made/toolpath';
 import rules from './rules.json';
 import words from './words.json';
 
@@ -25,6 +25,8 @@ export interface GcodeJob {
 }
 
 const COMMENT_DECIMALS = 3;
+const PER_MINUTE_DECIMALS = 3;
+const SECONDS_PER_MINUTE = 60;
 /** Controllers read plain text only, and brackets or percent signs would end a comment or the program. */
 const plain = (text: string) =>
   text
@@ -86,6 +88,8 @@ function startProgram({ mill }: GcodeJob) {
       add([toolChange.stopCode]);
     },
     turnTable: ({ angles }: Side) => add(program.turnTable, Object.fromEntries(mill.turning.map(({ letter }, i) => [letter, number(angles[i]!)]))),
+    /** Lets the cuts turn the table until it is called again to end it. */
+    turnWhileCutting: (on: boolean) => add(program.turnWhileCutting![on ? 'start' : 'end']),
     /** What the person must set on the mill, and where the program measures from. */
     zero() {
       const { x, y } = mill.centre;
@@ -141,6 +145,7 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
   if (turns) comment(words.steps, { n: turns });
   const tilts = new Set(plan.sides.filter((s) => s.side.angled).map((s) => s.side.id)).size;
   if (tilts) comment(words.angled, { n: tilts });
+  if (plan.around) comment(words.around.caution);
   p.zero();
   p.begin();
 
@@ -204,7 +209,40 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       last = at;
     }
   }
+  if (plan.around) writeAround(p, plan.around, tools.find((t) => t.number === plan.around!.tool)!, mill);
   return p.finish();
+}
+
+/** The last pass, where the table turns as the tool cuts. The tool of the last side is still in the spindle. */
+function writeAround(p: ReturnType<typeof startProgram>, { side, axis, to, spindle, path }: AroundPlan, tool: GcodeTool, mill: Mill): void {
+  const { out, number, comment } = p;
+  const { letter } = mill.turning[axis]!;
+  const [first, ...rest] = path;
+  const from = side.angles[axis]!;
+  comment(words.around.title);
+  p.pullBack();
+  p.turnTable(side);
+  p.message(words.around.check, { letter, from: short(from), to: short(to), number: tool.number });
+  p.pause();
+  p.useOffsets(tool);
+  p.checkPosition(tool, side);
+  out.push(`G0 X${number(first!.x)} Y${number(first!.y)}`, `G1 Z${number(first!.z)} F${rules.firstApproachFeed}`);
+  // a full turn there and back with the spindle off, so the person sees what could catch before anything cuts
+  p.message(words.around.look, { number: tool.number });
+  p.pause();
+  out.push(`G0 ${letter}${number(to)}`, `G0 ${letter}${number(from)}`);
+  p.message(words.around.start, {});
+  p.pause();
+  p.spindleOn(spindle);
+  p.turnWhileCutting(true);
+  let last = { x: number(first!.x), y: number(first!.y), z: number(first!.z), turn: number(from) };
+  for (const m of rest) {
+    const at = { x: number(m.x), y: number(m.y), z: number(m.z), turn: number(m.turn) };
+    const changed = [...(['x', 'y', 'z'] as const).filter((a) => at[a] !== last[a]).map((a) => a.toUpperCase() + at[a]), ...(at.turn !== last.turn ? [letter + at.turn] : [])];
+    if (changed.length) out.push(`G1 ${changed.join(' ')} F${decimal(Math.min(rules.mostPerMinute, SECONDS_PER_MINUTE / m.seconds), PER_MINUTE_DECIMALS)}`);
+    last = at;
+  }
+  p.turnWhileCutting(false);
 }
 
 export interface ChangeTest {

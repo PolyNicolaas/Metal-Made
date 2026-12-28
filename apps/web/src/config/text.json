@@ -257,6 +257,7 @@
       "tool-not-needed": "This tool has nothing left to cut. You can remove it.",
       "post-too-short": "The post needs {height} mm more room under the part. Use a taller post or blank, or lower the vise’s jaws.",
       "post-no-room": "There is no room for a post under this part.",
+      "around-not-possible": "The last pass with the turning table is left out. The holder has no room beside this part.",
       "post-not-shaped": "The post is only cut out from the sides. Choose a side to cut from, or turn on small steps."
     },
     "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool.",
@@ -274,12 +275,16 @@
         "steps": "Turn in small steps between the sides",
         "advice": "Advise me on sides, tool and how the part lies",
         "details": "Warn me about details the tool can’t make",
-        "angled": "Tilt the part for slanted faces and holes"
+        "angled": "Tilt the part for slanted faces and holes",
+        "around": "Finish round shapes while the table turns"
       },
       "notes": {
         "post": "The vise holds extra material below the part, so the tool and its holder stay clear of the jaws. The blank gets taller, and you saw the post off afterwards.",
         "steps": "For round shapes that can’t be reached from above. The mill turns the part by itself at each step, without waiting for you.",
         "angled": "The mill tilts the part, stands still, and then cuts. This makes flat slanted faces smooth, and reaches straight holes and pockets at an angle.",
+        "around": "After all other cuts, the tool goes around the part once more in thin layers while the table turns. This takes the flat strips off round shapes. It needs the small steps, and adds time.",
+        "noAround": "This mill can’t turn the table all the way around while it cuts.",
+        "aroundNeedsSteps": "Turn on the small steps first.",
         "noAngled": "This mill can’t tilt the part.",
         "noSteps": "This mill can’t turn the part around while it stays level."
       },
@@ -291,6 +296,7 @@
       "postHeightNote": "The blank gets as much taller.",
       "postHeightWarning": "Lower than advised. The tool holder comes too close to the vise.",
       "angledCaution": "Use caution. This has not been tried on a real mill. A tilted part brings the holder and spindle closer to the vise, and the app doesn’t see clamps, screws or handles. An owner of this kind of mill had the tool hit the table while it tilted, after a simulation without collisions. Check every angled side in Simulate, run the program without a blank first, and keep a hand on the stop button.",
+      "aroundCaution": "Use caution. This has not been tried on a real mill, and owners of this kind of mill report mixed results with cutting while the table turns. The app doesn’t see clamps, screws or handles that turn along. Watch it in Simulate, run the program without a blank first, and keep a hand on the stop button.",
       "angledFace": "flat face, {area} mm²",
       "angledHole": "hole, {diameter} mm wide",
       "angledNone": "No slanted flat faces or holes found that need this. Curved shapes don’t count.",
@@ -960,6 +966,7 @@
     "second": "For a second opinion, open the saved file in {simulator}. Enter these length offsets under Summary there: {offsets}. It shows wrong moves, but not collisions.",
     "offset": "T{number} {offset} mm",
     "angled": "Use caution: this program tilts the part. It stops at every angled side, for every tool. Each time, check the angle, the vise and its clamps before you go on.",
+    "around": "Use caution: this program ends with a pass where the table turns while the tool cuts. It first turns once around with the spindle off. Watch that nothing on the table catches.",
     "post": "After the cut, saw the part off its post and finish the underside by hand."
   },
   "camera": {

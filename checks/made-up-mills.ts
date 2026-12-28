@@ -23,7 +23,7 @@ const guide = { facing: say, ready: say, fitTool: say, mountVise: say, probe: nu
 const controller = {
   fileExtension: '.tap',
   maxFileSize: { value: 1e7, unit: 'byte', from },
-  codes: ['G0', 'G1', 'G4', 'G17', 'G21', 'G43', 'G49', 'G53', 'G55', 'G90', 'M1', 'M3', 'M5', 'M6', 'M30'],
+  codes: ['G0', 'G1', 'G4', 'G17', 'G21', 'G43', 'G49', 'G53', 'G55', 'G90', 'G93', 'G94', 'M1', 'M3', 'M5', 'M6', 'M30'],
   waitsIn: 'milliseconds',
   pages: [{ system: 'Any', url: 'http://mill.test', from }],
   toolChange: { stopCode: 'M1', tested: true },
@@ -34,6 +34,7 @@ const program = {
   modes: ['G21 G90 G17', 'G55'],
   retract: ['G53 G0 Z{safeZ}', 'G53 G0 X{safeX} Y{safeY}'],
   loadTool: ['M6 T{tool}'],
+  turnWhileCutting: { start: ['G93'], end: ['G94'] },
   message: '; {message}',
   comment: '; {comment}',
   stop: ['M1'],

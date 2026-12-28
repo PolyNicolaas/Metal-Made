@@ -1,5 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
-import { poseAt, type Matrix, type Point, type Side } from '@metal-made/toolpath';
+import { poseAt, type Matrix, type PlanInput, type Point, type Side } from '@metal-made/toolpath';
 
 const TRY = 37; // any angle that is no quarter turn
 const LEVEL = 1e-9;
@@ -22,6 +22,22 @@ function aroundAxis(mill: Mill, level: Side): number {
 export const levelSides = (sides: Side[]) => sides.filter(({ pose }) => Math.abs(pose[8]) < LEVEL);
 /** Whether the mill can go around the part in steps. */
 export const canGoAround = (mill: Mill, sides: Side[]) => levelSides(sides).some((s) => aroundAxis(mill, s) >= 0);
+
+/** The pass that goes all around the part while it cuts, or null when this mill can't turn that far, or not while it cuts. */
+export function goingAround(mill: Mill, all: Side[]): NonNullable<PlanInput['around']> | null {
+  const start = levelSides(all).find((s) => aroundAxis(mill, s) >= 0);
+  if (!start || !mill.controller.program.turnWhileCutting) return null;
+  const axis = aroundAxis(mill, start);
+  const { min, max, maxRate } = mill.turning[axis]!;
+  if (max - min < ROUND) return null;
+  // how far round the tool is, seen from the table
+  const around = (angles: number[]) => {
+    const look = lookOf(poseAt(mill, angles));
+    return Math.atan2(look[0], -look[1]);
+  };
+  const turned = around(start.angles.map((v, i) => (i === axis ? v + 1 : v))) - around(start.angles);
+  return { start, axis, direction: Math.sin(turned) > 0 ? 1 : -1, from: Math.min(Math.max(0, min), max - ROUND), maxRate: maxRate.value };
+}
 
 /** The turns that, together with the chosen sides, go all around the part in even steps. */
 export function turnsBetween(mill: Mill, all: Side[], chosen: Side[], step: number): Side[] {

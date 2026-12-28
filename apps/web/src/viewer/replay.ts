@@ -1,5 +1,5 @@
-import { stockMesh, type StockMesh, type Step, type View } from '@metal-made/simulator';
-import { HeightMap, type Point } from '@metal-made/toolpath';
+import { Barrel, stockMesh, type StockMesh, type Step, type View } from '@metal-made/simulator';
+import { HeightMap } from '@metal-made/toolpath';
 import settings from '../config/simulate.json';
 import type { SimulatedJob } from '../job/plan-worker';
 
@@ -53,6 +53,7 @@ export function positionAt({ input, result }: SimulatedJob, time: number): AxisP
 /** Plays a simulated job back: what is left of the blank. */
 export class Replay {
   private views: View[] = [];
+  private barrels: Barrel[] = [];
   private done = 0; // steps already cut away
 
   constructor(private readonly job: SimulatedJob) {
@@ -63,18 +64,30 @@ export class Replay {
     const { steps } = this.job.result;
     const now = stepAt(steps, time);
     if (now <= this.done) this.restart();
-    for (let i = this.done + 1; i < now; i++) this.cut(steps[i - 1]!, steps[i]!.tip, steps[i]!);
+    for (let i = this.done + 1; i < now; i++) this.cut(steps[i - 1]!, steps[i]!, steps[i]!);
     this.done = Math.max(0, now - 1);
-    if (now > 0) this.cut(steps[now - 1]!, momentAt(this.job.result, time).tip, steps[now]!);
-    return stockMesh(this.job.input.stock, this.views, settings.stockDetail);
+    if (now > 0) this.cut(steps[now - 1]!, momentAt(this.job.result, time), steps[now]!);
+    return stockMesh(this.job.input.stock, { views: this.views, barrels: this.barrels }, settings.stockDetail);
   }
 
   private restart(): void {
     this.done = 0;
+    this.barrels = [];
     this.views = this.job.result.views.map(({ pose, box }) => ({ pose, heights: new HeightMap(box, settings.stockCell) }));
   }
 
-  private cut(from: Step, to: Point, { kind, view, tool }: Step): void {
-    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to, this.job.input.tools[tool]!.diameter / 2);
+  private cut(from: Step, to: Pick<Moment, 'tip' | 'angles'>, { kind, view, tool, angles }: Step): void {
+    const { mill, stock, tools } = this.job.input;
+    if (kind === 'around') {
+      const axis = angles.findIndex((v, i) => v !== from.angles[i]);
+      let barrel = this.barrels.find((b) => b.holds(axis, angles));
+      if (!barrel) {
+        const made = Barrel.around(mill, axis, angles, stock, Math.max(...tools.map((t) => t.diameter / 2)), settings.stockCell, settings.turnStep);
+        if (!made) return;
+        this.barrels.push((barrel = made));
+      }
+      barrel.cut(from.tip, from.angles[axis]!, to.tip, to.angles[axis]!, tools[tool]!.diameter / 2);
+    }
+    if (kind === 'feed' || kind === 'rapid') this.views[view]!.heights.cut(...from.tip, ...to.tip, tools[tool]!.diameter / 2);
   }
 }
