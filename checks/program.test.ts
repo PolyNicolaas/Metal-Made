@@ -102,7 +102,7 @@ describe('the sample job', () => {
       ['a feed that is too fast', 'feed-too-fast', (g) => g.replace(/F\d+/, 'F99999')],
       ['a side that is never cut', 'unfinished', (g) => g.replace(/\(--- Front ---\)[^]*?(?=\(--- |G49)/, '')],
       ['a finish pass with no rough pass before it', 'overloaded', (g) => g.replace(/\(Rough\)[^]*?(?=\(Finish)/, '')],
-      ['a feed twice as fast as advised', 'overloaded', (g) => g.replace(/F(\d+)/g, (_, f) => `F${f * 2}`)],
+      ['a feed twice as fast as advised', 'bites-too-much', (g) => g.replace(/F(\d+)/g, (_, f) => `F${f * 2}`)],
     ])('notices %s', (_, code, edit) => {
       expect(codes(edit(gcode))).toContain(code);
     });

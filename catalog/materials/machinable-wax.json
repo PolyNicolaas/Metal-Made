@@ -11,6 +11,10 @@
       "basis": "guess",
       "title": "Cautious starting value, not published"
     },
+    "comparison": {
+      "basis": "guess",
+      "title": "Best of 28 simulated cuts of a chess rook with a 1/8 inch tool, not tried on a mill"
+    },
     "density": {
       "basis": "guess",
       "title": "Common value for this material, not from your supplier"
@@ -59,6 +63,16 @@
       "value": 1.5,
       "unit": "mm",
       "from": "tutorial"
+    },
+    "carefulDepth": {
+      "value": 1,
+      "unit": "mm",
+      "from": "comparison"
+    },
+    "finishDepth": {
+      "value": 0.15,
+      "unit": "mm",
+      "from": "comparison"
     },
     "sidewaysStep": {
       "value": 0.4,

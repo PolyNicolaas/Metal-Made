@@ -43,7 +43,9 @@
     "cuttingLength": "Cutting length",
     "shankDiameter": "Shank diameter",
     "density": "Density",
-    "depthPerPass": "Depth per pass",
+    "depthPerPass": "Deepest advised pass",
+    "carefulDepth": "Suggested depth per pass",
+    "finishDepth": "Depth per finishing pass",
     "chipPerTooth": "Chip per tooth"
   },
   "toolChange": {

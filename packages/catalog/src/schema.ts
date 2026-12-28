@@ -205,12 +205,17 @@ export const materialSchema = z.strictObject({
   stiffness: positive('stiffness'),
   /** Force on a tooth for each square millimetre of chip it cuts. */
   cuttingForce: positive('cuttingForce'),
-  /** Starting values. Chip and depth are for a tool of the reference diameter and scale with it. */
+  /** Starting values. Chip, depth and careful depth are for a tool of the reference diameter and scale with it. */
   cutting: z.strictObject({
     referenceDiameter: positive('length'),
     spindle: positive('spindle'),
     chipPerTooth: positive('chip'),
+    /** The deepest that is advised. */
     depthPerPass: positive('length'),
+    /** What the app suggests instead, when less is better for the tool. */
+    carefulDepth: positive('length').optional(),
+    /** Depth of a finishing pass, for every tool. */
+    finishDepth: positive('length').optional(),
     sidewaysStep: amount('share', z.number().positive().max(1)),
     rampAngle: amount('angle', z.number().positive().max(45)),
   }),

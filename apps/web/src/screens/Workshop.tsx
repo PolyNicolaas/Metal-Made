@@ -119,6 +119,8 @@ export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
             { label: t.spindle, value: e.cutting.spindle },
             { label: t.chipPerTooth, value: e.cutting.chipPerTooth },
             { label: t.depthPerPass, value: e.cutting.depthPerPass },
+            ...(e.cutting.carefulDepth ? [{ label: t.carefulDepth, value: e.cutting.carefulDepth }] : []),
+            ...(e.cutting.finishDepth ? [{ label: t.finishDepth, value: e.cutting.finishDepth }] : []),
             { label: t.density, value: e.density },
           ]}
         />
