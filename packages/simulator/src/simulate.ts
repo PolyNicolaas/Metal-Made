@@ -1,7 +1,8 @@
-import { gridFor, HeightMap, move, partTops, type Box, type Point } from '@metal-made/toolpath';
+import { apply, gridFor, HeightMap, move, partTops, type Box, type Point } from '@metal-made/toolpath';
 import { Collider, type Pose } from './collide';
+import { compare } from './compare';
 import { poseOf } from './pose';
-import { cornersOf } from './solids';
+import { cornersOf, inBox } from './solids';
 import type { Issue, Simulation, SimulatorInput, Step, View } from './types';
 
 const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 94]);
@@ -13,6 +14,8 @@ const MAX_GOUGE = 0.06;
 const TURN_STEP = 2; // degrees
 const FEED_STEP = 1.5;
 const RAPID_STEP = 0.75;
+const MAX_LOAD = 1.3; // the grid makes a full-width cut look up to a tenth heavier than it is
+const MAX_LEFT = 0.5;
 
 interface Axes {
   x: number;
@@ -103,6 +106,37 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   let using = 0; // which of the job's tools is in the spindle
   let waited = true; // for the person to change the tool
 
+  // how hard the tool works, over stretches as long as the tool is wide
+  const load = { share: 0, time: 0 };
+  let stretch = { volume: 0, length: 0, seconds: 0 };
+  /** Stock a cut really takes away. What other sides already took from under it doesn't count. */
+  const taken = (own: (typeof views)[number]) => {
+    let volume = 0;
+    const count = (k: number, from: number, to: number) => {
+      const [x, y] = own.heights.middleOf(k);
+      for (let z = to + cell / 2; z < from; z += cell) {
+        const p = apply(own.at.back, x, y, z);
+        if (!inBox(stock, ...p)) continue;
+        const stands = views.every((v) => {
+          if (v === own || !v.cut) return true;
+          const q = apply(v.pose, ...p);
+          return v.heights.at(q[0], q[1]) > q[2];
+        });
+        if (stands) volume += cell ** 3;
+      }
+    };
+    return { count, volume: () => volume };
+  };
+  const work = (volume: number, length: number, seconds: number) => {
+    stretch = { volume: stretch.volume + volume, length: stretch.length + length, seconds: stretch.seconds + seconds };
+    const { diameter, advised } = tools[using]!;
+    if (stretch.length < diameter) return;
+    const share = ((stretch.volume / stretch.seconds) * 60) / (diameter * advised.depthPerPass * advised.feed);
+    if (share > load.share) Object.assign(load, { share, time });
+    if (share > MAX_LOAD) report('warning', 'overloaded', { value: share });
+    stretch = { volume: 0, length: 0, seconds: 0 };
+  };
+
   const offsetOf = (number: number | null) => tools.find((t) => t.number === number)?.offset ?? 0;
   const tipOf = (p: Axes): Point => [p.x, p.y, p.z - tools[using]!.offset];
   const record = (kind: Step['kind']) => steps.push({ time, kind, line: lineNumber, tip: tipOf(at), tilt: at.a, turn: at.b, tool: using, view });
@@ -135,15 +169,15 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     const angle = Math.max(Math.abs(to.a - from.a), Math.abs(to.b - from.b));
     const kind = angle > 0 ? 'turn' : cutting ? 'feed' : 'rapid';
     const rate = kind === 'feed' ? Math.max(1, Math.min(feed, maxFeed)) : maxFeed;
-    const taken = Math.max((distance / rate) * 60, angle / mill.maxTurnRate.value);
+    const seconds = Math.max((distance / rate) * 60, angle / mill.maxTurnRate.value);
     at = to;
-    time += taken;
+    time += seconds;
     if (kind === 'turn') {
       const n = Math.ceil(angle / TURN_STEP);
       for (let i = 1; i <= n; i++) {
         const f = i / n;
         const tilt = from.a + (to.a - from.a) * f;
-        feel(collider.poseFor(poseOf(tilt, from.b + (to.b - from.b) * f), tilt), between(f), kind, time - taken * (1 - f));
+        feel(collider.poseFor(poseOf(tilt, from.b + (to.b - from.b) * f), tilt), between(f), kind, time - seconds * (1 - f));
       }
       view = viewAt(to.a, to.b);
       record(kind);
@@ -153,11 +187,13 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     const v = views[view]!;
     if (!collider.isClear(v.at, a) || !collider.isClear(v.at, b)) {
       const n = Math.max(1, Math.ceil(distance / (kind === 'feed' ? FEED_STEP : RAPID_STEP)));
-      for (let i = 0; i <= n; i++) feel(v.at, between(i / n), kind, time - taken * (1 - i / n));
+      for (let i = 0; i <= n; i++) feel(v.at, between(i / n), kind, time - seconds * (1 - i / n));
     }
     if (Math.min(a[2], b[2]) < v.box[5]) {
       v.cut = true;
-      v.heights.cut(...a, ...b, radius);
+      const { count, volume } = taken(v);
+      v.heights.cut(...a, ...b, radius, count);
+      if (kind === 'feed') work(volume(), distance, seconds);
       v.slack.cut(...a, ...b, radius - FACET_SLACK);
     }
   };
@@ -243,11 +279,16 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     const deep = partTops(move(input.part, v.pose), v.slack).reduce((worst, z, i) => Math.max(worst, z - v.slack.h[i]!), 0);
     if (deep > MAX_GOUGE) report('problem', 'cuts-into-part', { value: deep, detail: v.id });
   }
+  const comparison = compare(input.part, stock, views.filter((v) => v.cut), cell);
+  // a program that only tests the mill leaves the blank as it was
+  if (views.some((v) => v.cut) && comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
   return {
     steps,
     views: views.map(({ pose, box }) => ({ pose, box })),
     cell,
     seconds: time,
     issues: [...issues.values()].sort((a, b) => a.level.localeCompare(b.level)),
+    load,
+    comparison,
   };
 }

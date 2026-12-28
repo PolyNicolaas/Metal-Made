@@ -16,7 +16,8 @@ function run(triangles: Float32Array, toolIds: string[], sideIds: string[]) {
   const job: Job = { ...emptyJob, sideIds, tools: toolIds.map((toolId) => ({ ...emptyTool, toolId })) };
   const settled = settle(job, triangles, mill, catalog, { material: 'machinable-wax' });
   const made = plan(planInput(job, settled, triangles));
-  return simulate(writeGcode(made, gcodeJob(settled, 'part')), simulatorInput(settled, made)).issues;
+  // a thin cutter can't always finish the part, which is not what these look for
+  return simulate(writeGcode(made, gcodeJob(settled, 'part')), simulatorInput(settled, made)).issues.filter((i) => i.code !== 'unfinished');
 }
 
 /** A round part from its outline: radius and height, from the bottom up. */

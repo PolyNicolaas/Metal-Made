@@ -79,7 +79,9 @@ describe('the sample job', () => {
 
     it('runs clean and takes about as long as planned', () => {
       const run = simulate(gcode, input);
-      expect(run.issues).toEqual([]);
+      // the planner says too that this part can't be finished from these sides
+      expect(made.findings.map((f) => f.code)).toContain('material-left');
+      expect(run.issues.map((i) => i.code)).toEqual(['unfinished']);
       expect(run.seconds / made.seconds).toBeGreaterThan(0.9);
       expect(run.seconds / made.seconds).toBeLessThan(1.1);
     });
@@ -97,8 +99,20 @@ describe('the sample job', () => {
       ['a spindle that is too fast', 'spindle-speed', (g) => g.replace(/^S\d+/gm, 'S99999')],
       ['a move past the travel', 'past-travel', (g) => g.replace('M30', 'G53 G0 X500.\nM30')],
       ['a feed that is too fast', 'feed-too-fast', (g) => g.replace(/F\d+/, 'F99999')],
+      ['a side that is never cut', 'unfinished', (g) => g.replace(/\(--- Front ---\)[^]*?(?=\(--- |G49)/, '')],
+      ['a finish pass with no rough pass before it', 'overloaded', (g) => g.replace(/\(Rough\)[^]*?(?=\(Finish)/, '')],
+      ['a feed twice as fast as advised', 'overloaded', (g) => g.replace(/F(\d+)/g, (_, f) => `F${f * 2}`)],
     ])('notices %s', (_, code, edit) => {
       expect(codes(edit(gcode))).toContain(code);
+    });
+
+    it('measures how close the result comes to the design', () => {
+      const { comparison, load } = simulate(gcode, input);
+      expect(comparison.share).toBeGreaterThan(0.95);
+      expect(comparison.most).toBeLessThan(0.6);
+      expect(comparison.off).toHaveLength(comparison.mesh.positions.length / 3);
+      expect(load.share).toBeGreaterThan(0.5);
+      expect(load.share).toBeLessThan(1.3);
     });
 
     it('finds no fast move through a sliver when the travel stops a cut early', () => {
@@ -106,7 +120,7 @@ describe('the sample job', () => {
       const short = settle(job, triangles, mill!, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
       const cut = plan(planInput(job, short, triangles));
       expect(cut.findings.map((f) => f.code)).toContain('limited-by-travel');
-      expect(simulate(writeGcode(cut, gcodeJob(short, 'x')), simulatorInput(short, cut)).issues).toEqual([]);
+      expect(simulate(writeGcode(cut, gcodeJob(short, 'x')), simulatorInput(short, cut)).issues.map((i) => i.code)).toEqual(['unfinished']);
     }, 30_000);
 
     it('notices a vise in the way, and says when its size is a guess', () => {
@@ -151,7 +165,7 @@ describe('a job with two tools', () => {
   it('runs clean from one file, with each tool loaded once', () => {
     expect(gcode.match(/^T\d+ M6$/gm)).toEqual(['T1 M6', 'T2 M6']);
     const run = simulate(gcode, input);
-    expect(run.issues).toEqual([]);
+    expect(run.issues.map((i) => i.code)).toEqual(['unfinished']);
     expect(new Set(run.steps.filter((s) => s.kind === 'feed').map((s) => s.tool))).toEqual(new Set([0, 1]));
   });
 
