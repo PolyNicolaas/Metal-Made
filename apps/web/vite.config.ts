@@ -44,6 +44,9 @@ const scriptPackage = (): Plugin => ({
   },
 });
 
+/** Which build this is, for the details that a person sends when something fails. */
+process.env.VITE_BUILD = process.env.GITHUB_SHA?.slice(0, 7) ?? 'local';
+
 export default defineConfig({
   base: './', // relative links, so the app works under any address
   server: { fs: { allow: [fileURLToPath(new URL('../..', import.meta.url))] } },

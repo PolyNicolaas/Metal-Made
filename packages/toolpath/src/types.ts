@@ -94,6 +94,7 @@ export type Problem =
   | 'stock-not-held'
   | 'spindle-speed'
   | 'feed-too-fast'
+  | 'plunge-too-fast'
   | 'cuts-into-part'
   | 'past-travel'
   | 'nothing-to-cut'
@@ -111,8 +112,23 @@ export interface Finding {
   /** Number of the tool it is about. */
   tool?: number;
   axis?: Axis;
+  /** Which of the ways to get this finding it was, where each needs another fix. */
+  cause?: Cause;
+  /** Where the blank has to go on the table. */
+  toward?: Toward;
   values?: Record<string, number>;
 }
+export type Cause =
+  /** Past the travel: the tool can't lift clear of the blank, the blank is off to one side, or it is too large. */
+  | 'lift' | 'place' | 'size'
+  /** Out of reach: the travel ends too soon, the tool sticks out too little, or the vise is in the way. */
+  | 'travel' | 'stick-out' | 'vise'
+  /** Nothing to cut, although every side can be reached. */
+  | 'empty';
+export type Toward = 'left' | 'right' | 'front' | 'back' | 'down' | 'up';
+
+/** What the planner is busy with. */
+export type PlanStep = { doing: 'side'; tool: number; side: string } | { doing: 'around'; tool: number };
 
 export interface SidePlan {
   /** Number of the tool that cuts it. */

@@ -3,6 +3,7 @@
   "material": "machinable-wax",
   "tool": "flat-1-8in",
   "waitBeforePlanning": 400,
+  "slowAfter": 45000,
   "calipers": "mm",
   "changeTest": {
     "clearance": 20,

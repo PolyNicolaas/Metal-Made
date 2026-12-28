@@ -4,24 +4,23 @@ import { leftover } from './leftover';
 import rules from './rules.json';
 import { postHeight } from './post';
 import { planSide } from './side';
-import type { AroundPlan, Finding, Move, Plan, PlanInput, SidePlan, ToolUse } from './types';
+import { pastTravel } from './travel';
+import type { AroundPlan, Finding, Plan, PlanInput, PlanStep, SidePlan, ToolUse } from './types';
 
 const SLACK = 0.01;
-const TRAVEL_SLACK = 0.005;
-const AXES = ['x', 'y', 'z'] as const;
 
 /** What is wrong before any path is made. */
-function check({ stock, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, post, aboveJaws }: Layout): Finding[] {
+function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, post, aboveJaws }: Layout): Finding[] {
   const out: Finding[] = [];
   const problem = (wrong: boolean, code: Finding['code'], more?: Partial<Finding>) => {
     if (wrong) out.push({ level: 'problem', code, ...more });
   };
   const underside = stock.top - stock.size[2];
   problem(!canCutMaterial, 'material-not-ready');
-  problem(p[0] < s[0] - SLACK || p[3] > s[3] + SLACK || p[1] < s[1] - SLACK || p[4] > s[4] + SLACK, 'part-outside-stock');
-  problem(p[2] < s[2] - SLACK, 'part-too-tall');
-  problem(underside < -SLACK, 'stock-below-table');
-  problem(stock.jawTop < underside - SLACK, 'stock-not-held');
+  (['x', 'y'] as const).forEach((axis, k) => problem(p[k]! < s[k]! - SLACK || p[k + 3]! > s[k + 3]! + SLACK, 'part-outside-stock', { axis, values: { part: p[k + 3]! - p[k]!, blank: stock.size[k]! } }));
+  problem(p[2] < s[2] - SLACK, 'part-too-tall', { values: { part: p[5] - p[2], needed: p[5] - p[2] + place.below, blank: stock.size[2] } });
+  problem(underside < -SLACK, 'stock-below-table', { values: { distance: -underside, top: stock.top, blank: stock.size[2] } });
+  problem(stock.jawTop < underside - SLACK, 'stock-not-held', { values: { distance: underside - stock.jawTop, jaws: stock.jawTop, underside } });
   if (wanted) {
     const warn = (code: Finding['code'], values?: Record<string, number>) => out.push({ level: 'warning', code, ...(values && { values }) });
     const missing = Math.max(...tools.map(({ tool }) => postHeight(tool))) - (p[2] - (aboveJaws - rules.gripGap));
@@ -33,11 +32,12 @@ function check({ stock, mill, tools, sides, post: wanted, canCutMaterial }: Plan
     // a round end cuts a wall to size only above its middle, so it has to go that much below the part
     const room = p[2] - Math.max(aboveJaws, s[2]);
     if (tool.round && room < tool.diameter / 2 - SLACK) out.push({ level: 'warning', code: 'round-foot', tool: tool.number, values: { height: tool.diameter / 2 - Math.max(0, room) } });
-    problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { tool: tool.number, values: { min: mill.spindle.min, max: mill.spindle.max } });
-    problem(Math.max(cutting.feed, cutting.plunge) > mill.maxFeed, 'feed-too-fast', { tool: tool.number, values: { max: mill.maxFeed } });
+    problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { tool: tool.number, values: { now: cutting.spindle, min: mill.spindle.min, max: mill.spindle.max } });
+    problem(cutting.feed > mill.maxFeed, 'feed-too-fast', { tool: tool.number, values: { now: cutting.feed, max: mill.maxFeed } });
+    problem(cutting.plunge > mill.maxFeed, 'plunge-too-fast', { tool: tool.number, values: { now: cutting.plunge, max: mill.maxFeed } });
     problem(tool.suits === false, 'tool-not-for-material', { tool: tool.number });
-    problem(tools.findIndex((t) => t.tool.number === tool.number) < i, 'same-tool-number', { tool: tool.number });
-    if (cutting.depthPerPass > tool.cuttingLength) out.push({ level: 'warning', code: 'deeper-than-tool', tool: tool.number, values: { length: tool.cuttingLength } });
+    problem(tools.findIndex((t) => t.tool.number === tool.number) < i, 'same-tool-number', { tool: tool.number, values: { place: i + 1 } });
+    if (cutting.depthPerPass > tool.cuttingLength) out.push({ level: 'warning', code: 'deeper-than-tool', tool: tool.number, values: { depth: cutting.depthPerPass, length: tool.cuttingLength } });
   });
   return out;
 }
@@ -57,8 +57,8 @@ function secondsOf(path: SidePlan['path'], { cutting }: ToolUse, maxFeed: number
 /** Cell size for height maps of a blank this big. */
 export const gridFor = (size: readonly number[]) => Math.min(rules.coarsestGrid, Math.max(rules.finestGrid, Math.max(...size) / rules.gridShare));
 
-/** Plans the cuts, one tool after the other. Slow for detailed parts, so run it away from the screen. */
-export function plan(input: PlanInput): Plan {
+/** Plans the cuts, one tool after the other. Slow for detailed parts, so run it away from the screen. `onStep` hears what it starts on. */
+export function plan(input: PlanInput, onStep: (step: PlanStep) => void = () => {}): Plan {
   const layout = layOut(input, rules.gripGap);
   const findings = check(input, layout);
   const sides: SidePlan[] = [];
@@ -82,20 +82,13 @@ export function plan(input: PlanInput): Plan {
   // a later tool has nothing to add when an earlier one met the same limit, or left nothing
   const said = (f: Finding) =>
     findings.some((g) => g.code === f.code && g.side === f.side && JSON.stringify(g.values) === JSON.stringify(f.values)) || (f.code === 'nothing-left' && sides.some((s) => s.side.id === f.side));
-  const checkTravel = (moves: Move[], tool: ToolUse['tool']) => {
-    for (const axis of AXES) {
-      const { min, max } = input.mill.travel[axis];
-      const lift = axis === 'z' ? tool.offset : 0;
-      const over = moves.reduce((worst, m) => Math.max(worst, min - (m[axis] + lift), m[axis] + lift - max), 0);
-      if (over > TRAVEL_SLACK) findings.push({ level: 'problem', code: 'past-travel', axis, tool: tool.number, values: { distance: over } });
-    }
-  };
   input.tools.forEach((use) => {
     const { tool } = use;
     const own: SidePlan[] = [];
     let offWalls = 0;
     for (const side of input.sides) {
       if (side.angled && tool.round) continue; // square sides already do slopes with a round end
+      onStep({ doing: 'side', tool: tool.number, side: side.id });
       const made = planSide({ ...input, ...use }, layout, side, sides, cell);
       // the small turns between sides are the app's own, so what they can't do is no news
       if (!side.between)
@@ -111,16 +104,20 @@ export function plan(input: PlanInput): Plan {
     if (offWalls) findings.push({ level: offWalls > rules.offWallsWarning ? 'warning' : 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
     if (!own.length && input.tools.length > 1) findings.push({ level: 'warning', code: 'tool-not-needed', tool: tool.number });
 
-    checkTravel(own.flatMap((s) => s.path).filter((m) => m.kind !== 'stage'), tool);
+    findings.push(...pastTravel(own, tool, input.mill.travel));
   });
-  if (!sides.length) findings.push({ level: 'problem', code: 'nothing-to-cut' });
+  if (!sides.length) {
+    const cause = findings.find((f) => f.code === 'out-of-reach')?.cause ?? 'empty';
+    findings.push({ level: 'problem', code: 'nothing-to-cut', cause });
+  }
   // the tool that is still in the spindle does it
   const last = input.tools.find(({ tool }) => tool.number === sides.at(-1)?.tool);
   if (input.around && last) {
+    onStep({ doing: 'around', tool: last.tool.number });
     around = last.tool.round ? null : planAround(input, layout, last, sides);
     if (around) {
       seconds += around.seconds + rules.secondsPerSide;
-      checkTravel(around.path, last.tool);
+      findings.push(...pastTravel([around], last.tool, input.mill.travel));
     } else findings.push({ level: 'note', code: 'around-not-possible' });
   }
   if (sides.length) {

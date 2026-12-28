@@ -79,8 +79,10 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const setup = place === 'setup' && job.settled ? setupSteps(job.job, measurementsFor(mill)) : null;
   const setupStep = setup?.find((s) => s.id === spot);
   // a toolpath for every number on the way would only keep a phone busy
-  const plan = usePlan(job, partName, planned && !setupStep && !job.job.asAdvised);
+  const planning = usePlan(job, partName, planned && !setupStep && !job.job.asAdvised);
   const advice = useAdvice(job, catalog, place === 'plan' || (planned && job.job.asAdvised));
+  // without the advice a new part has no plan, so what stops the one stops the other
+  const plan = job.job.asAdvised && advice.failed ? { ...planning, busy: false, failed: advice.failed, retry: advice.retry } : planning;
   const comparison = useComparison(job);
   const cutPictures = useCutPictures(camera, pictures);
   const partCheck = usePartCheck(camera, mill, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));

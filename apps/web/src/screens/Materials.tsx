@@ -119,7 +119,7 @@ export function Materials({ catalog, mill, state: { job, change }, cuts }: Props
         {isOpen && (
           <tr>
             <td colSpan={COLUMNS}>
-              {material.notReady && <p className="warn">{fill(text.plan.findings['material-not-ready'], { material: material.name, why: material.notReady.why })}</p>}
+              {material.notReady && <p className="warn">{fill(text.plan.findings['material-not-ready'].why, { material: material.name, why: material.notReady.why })}</p>}
               {material.beta && (
                 <p className="warn">
                   <strong>{text.plan.beta}</strong> {material.beta.why}

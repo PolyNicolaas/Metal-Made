@@ -1,14 +1,21 @@
 import { isLooselyHeld, type SettledJob } from '@metal-made/job';
 import type { Finding } from '@metal-made/toolpath';
+import { useEffect, useState } from 'react';
+import settings from '../config/job.json';
 import text from '../config/text.json';
+import type { AdviceState } from '../job/use-advice';
 import type { PlanState } from '../job/use-plan';
-import { fill, showAmount, showNumber } from '../ui/format';
+import { fill, showAmount } from '../ui/format';
+import { goTo } from '../ui/go-to';
+import { CopyDetails } from './CopyDetails';
+import { changesFor, failureWords, findingWords, stepWords } from './plan-words';
+import { PlanFailed } from './PlanFailed';
 import { looselyHeld } from './setup-words';
 
 const t = text.plan;
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
-const either = new Intl.ListFormat('en', { type: 'disjunction' });
 const LEVEL_CLASS = { problem: 'bad', warning: 'warn', note: 'soft' };
+const LEVELS: Finding['level'][] = ['problem', 'warning', 'note'];
 
 function showTime(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
@@ -17,32 +24,81 @@ function showTime(seconds: number): string {
 
 export const isTooLarge = (files: string[], { mill }: SettledJob) => files.some((file) => file.length > mill.controller.maxFileSize.value);
 
+/** Says what the planner is doing, and after a while that it is not stuck. */
+function Busy({ step }: { step: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), settings.slowAfter);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      <p role="status">
+        {t.busy} {slow && t.slow}
+      </p>
+      {step && <p className="soft">{step}</p>}
+    </>
+  );
+}
+
+/** One thing that is wrong or good to know, with what to do about it and links to the settings that can solve it. */
+function Told({ finding, settled }: { finding: Finding; settled: SettledJob }) {
+  const { why, fix } = findingWords(finding, settled);
+  const changes = finding.level === 'note' ? [] : changesFor(finding, settled);
+  return (
+    <li className={LEVEL_CLASS[finding.level]}>
+      {why} <span className="fix">{fix}</span>
+      {changes.length > 0 && (
+        <span className="changes">
+          {t.change.title}
+          {changes.map(({ name, setup, plan }) =>
+            setup ? (
+              <a key={setup} href={`#setup/${setup}`}>
+                {name}
+              </a>
+            ) : (
+              <button key={plan} type="button" className="link" onClick={() => goTo('plan', plan!)}>
+                {name}
+              </button>
+            ),
+          )}
+        </span>
+      )}
+    </li>
+  );
+}
+
 /** What the planner made of the job, in words. */
-export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: PlanState; settled: SettledJob }) {
-  if (failed) return <p role="status" className="bad">{t.failed}</p>;
-  if (busy || !answer) return <p role="status">{t.busy}</p>;
+export function PlanResult({ plan: { answer, busy, doing, failed, retry }, settled, advice }: { plan: PlanState; settled: SettledJob; advice?: AdviceState }) {
+  if (failed && !answer) return <PlanFailed failure={failed} settled={settled} retry={retry} />;
+  if (busy || !answer) return <Busy step={stepWords(doing, settled)} />;
   const { plan, files } = answer;
   const { guessed, all } = settled.asked;
   const { maxFileSize } = settled.mill.controller;
   const tooLarge = isTooLarge(files, settled);
-  const sideName = (id?: string) => settled.sides.find((s) => s.id === id)?.name ?? '';
-  const inWords = ({ code, side, axis, values = {} }: Finding) =>
-    fill(t.findings[code], {
-      side: sideName(side),
-      axis: axis?.toUpperCase() ?? '',
-      material: settled.material.name,
-      why: settled.material.notReady?.why ?? '',
-      tools: either.format(settled.suitable.map((o) => o.name)),
-      ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, showNumber(v, k === 'volume' ? 0 : 1)])),
-    });
-  const words = (f: Finding) => (f.tool !== undefined && settled.tools.length > 1 ? fill(t.about, { number: String(f.tool), finding: inWords(f) }) : inWords(f));
+  const findings = [...plan.findings].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+  const problems = findings.filter((f) => f.level === 'problem').length;
+  const say = (f: Finding) => findingWords(f, settled).why;
+  const noAdvice = advice?.failed && failureWords(advice.failed, settled);
   return (
     <div role="status">
       <p>
         <strong className={plan.usable && !tooLarge ? 'good' : 'bad'}>{plan.usable && !tooLarge ? t.ready : t.notReady}</strong>{' '}
         {plan.usable && fill(t.time, { minutes: showTime(plan.seconds) })}
+        {problems > 0 && fill(problems === 1 ? t.toFix.one : t.toFix.other, { n: String(problems) })}
       </p>
       <ul className="findings">
+        {findings.slice(0, problems).map((f, i) => (
+          <Told key={i} finding={f} settled={settled} />
+        ))}
+        {noAdvice && advice.failed && (
+          <li className="warn">
+            {noAdvice.why} {t.failure.noAdvice} <span className="soft">{fill(t.failure.reported, { detail: advice.failed.detail })}</span>{' '}
+            <button type="button" className="link" onClick={advice.retry}>
+              {t.failure.retry}
+            </button>
+          </li>
+        )}
         {files.length > 1 && !tooLarge && <li className="soft">{fill(t.inFiles, { n: String(files.length), size: showAmount(maxFileSize) })}</li>}
         {tooLarge && <li className="bad">{fill(t.tooLarge, { size: showAmount(maxFileSize) })}</li>}
         {settled.tools.map(({ number, past }) =>
@@ -61,13 +117,13 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
             </li>
           ) : null,
         )}
-        {plan.findings.map((f, i) => (
-          <li key={i} className={LEVEL_CLASS[f.level]}>
-            {words(f)}
-          </li>
+        {findings.slice(problems).map((f, i) => (
+          <Told key={i} finding={f} settled={settled} />
         ))}
         {guessed > 0 && <li className="soft">{fill(t.guesses, { n: String(guessed), all: String(all) })}</li>}
       </ul>
+      {(problems > 0 || tooLarge) && <CopyDetails settled={settled} messages={[...findings.map(say), ...(tooLarge ? [fill(t.tooLarge, { size: showAmount(maxFileSize) })] : [])]} />}
+      {failed && <PlanFailed failure={failed} settled={settled} retry={retry} />}
     </div>
   );
 }
