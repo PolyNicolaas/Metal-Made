@@ -4,6 +4,7 @@ const EVERY = 5; // degrees around the front of the tool
 const ALONG = 0.4; // mm between the spots it looks at
 const INSIDE = 0.01; // looks this far within the edge of the tool, so rounding in the program doesn't count
 const BEHIND = 0.05; // what the tool cut this far back is gone
+const SCRAPE = 0.1; // on its way down it may touch a wall this much, which is far less than a strip
 const LAYER = 0.02;
 const BUCKET = 1;
 
@@ -69,9 +70,9 @@ export class WidthGauge {
 
   /** Whether a tool that goes straight down meets stock under it, which it then cuts with its whole end. */
   private landsOn([x, y, z]: Point, radius: number, shallow: number, stands: (x: number, y: number, z: number) => boolean): boolean {
-    for (const share of [0, 0.5, 1])
+    for (const share of [0, 0.25, 0.5, 0.75, 1])
       for (let angle = 0; angle < 360; angle += share ? EVERY : 360) {
-        const r = share * (radius - INSIDE);
+        const r = share * (radius - SCRAPE);
         const [px, py] = [x + r * Math.cos((angle * Math.PI) / 180), y + r * Math.sin((angle * Math.PI) / 180)];
         if (!this.cutBy(px, py, z + shallow + LAYER, null) && stands(px, py, z + shallow + LAYER)) return true;
       }

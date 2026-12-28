@@ -216,7 +216,7 @@ export function narrowPath(input: NarrowInput): PathItem[] {
   };
   const cut = (peeled: Peeled, z: number, from: number, finishing = false) => {
     const probe = input.meets(z, from, finishing);
-    const passes = peeled.passes.flatMap((pass) => trim(pass.points, probe, radius, pass.closed).map((track) => ({ ...pass, ...track })));
+    const passes = peeled.passes.flatMap((pass) => trim(pass.points, probe, radius, { closed: pass.closed, full: true }).map((track) => ({ ...pass, ...track })));
     const { items, waits, next } = inOrder({ ...peeled, passes }, 2 * radius);
     const open = items.flatMap((_, i) => (waits[i] ? [] : [i]));
     const left = new Set(items.keys());

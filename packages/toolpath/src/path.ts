@@ -55,8 +55,11 @@ export function closeTo(a: Track, b: Track, reach: number): boolean {
   });
 }
 
-/** Cuts a line down to the pieces that meet stock, each running a little into the air around it. */
-export function trim(loop: XY[], probe: Probe, radius: number, closed = true): Track[] {
+/**
+ * Cuts a line down to the pieces that meet stock, each running a little into the air around it. `full` runs on for the
+ * whole distance where the points of the line are close together, which a thin strip needs to be cut to its end.
+ */
+export function trim(loop: XY[], probe: Probe, radius: number, { closed = true, full = false } = {}): Track[] {
   const spots: { at: XY; corner: boolean }[] = [];
   loop.forEach((a, i) => {
     const b = loop[(i + 1) % loop.length]!;
@@ -79,7 +82,7 @@ export function trim(loop: XY[], probe: Probe, radius: number, closed = true): T
         const q = (((i + way * k) % n) + n) % n;
         // what meets stock itself runs on from there
         if (meets[q] !== 'air') break;
-        gone += distance(spots[q]!.at, spots[(q - way + n) % n]!.at);
+        gone += full ? distance(spots[q]!.at, spots[(q - way + n) % n]!.at) : STEP_ALONG;
         keep[q] = true;
       }
     }
