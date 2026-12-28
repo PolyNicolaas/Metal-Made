@@ -30,6 +30,9 @@ function check({ stock, mill, tools, sides, post: wanted, canCutMaterial }: Plan
     if (sides.every(({ pose }) => pose[8] === 1)) warn('post-not-shaped');
   }
   tools.forEach(({ tool, cutting }, i) => {
+    // a round end cuts a wall to size only above its middle, so it has to go that much below the part
+    const room = p[2] - Math.max(aboveJaws, s[2]);
+    if (tool.round && room < tool.diameter / 2 - SLACK) out.push({ level: 'warning', code: 'round-foot', tool: tool.number, values: { height: tool.diameter / 2 - Math.max(0, room) } });
     problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { tool: tool.number, values: { min: mill.spindle.min, max: mill.spindle.max } });
     problem(Math.max(cutting.feed, cutting.plunge) > mill.maxFeed, 'feed-too-fast', { tool: tool.number, values: { max: mill.maxFeed } });
     problem(tool.suits === false, 'tool-not-for-material', { tool: tool.number });
@@ -92,6 +95,7 @@ export function plan(input: PlanInput): Plan {
     const own: SidePlan[] = [];
     let offWalls = 0;
     for (const side of input.sides) {
+      if (side.angled && tool.round) continue; // square sides already do slopes with a round end
       const made = planSide({ ...input, ...use }, layout, side, sides, cell);
       // the small turns between sides are the app's own, so what they can't do is no news
       if (!side.between)
@@ -113,7 +117,7 @@ export function plan(input: PlanInput): Plan {
   // the tool that is still in the spindle does it
   const last = input.tools.find(({ tool }) => tool.number === sides.at(-1)?.tool);
   if (input.around && last) {
-    around = planAround(input, layout, last, sides);
+    around = last.tool.round ? null : planAround(input, layout, last, sides);
     if (around) {
       seconds += around.seconds + rules.secondsPerSide;
       checkTravel(around.path, last.tool);

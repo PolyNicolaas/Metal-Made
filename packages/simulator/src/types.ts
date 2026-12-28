@@ -6,6 +6,8 @@ import type { Box, HeightMap, Matrix, Point, Triangles } from '@metal-made/toolp
 export interface SimulatorTool {
   number: number;
   diameter: number;
+  /** Whether its end is half a ball, rather than flat. */
+  round?: boolean;
   cuttingLength: number;
   shankDiameter: number;
   stickOut: number;

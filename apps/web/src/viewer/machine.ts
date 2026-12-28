@@ -1,7 +1,7 @@
 import type { Solid } from '@metal-made/catalog';
 import { poseOf, type StockMesh } from '@metal-made/simulator';
 import type { Point } from '@metal-made/toolpath';
-import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Sprite, Vector3, type Material } from 'three';
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, SphereGeometry, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Sprite, Vector3, type Material } from 'three';
 import settings from '../config/viewer.json';
 import type { SimulatedJob } from '../job/plan-worker';
 import { axisArrows } from './axis-arrows';
@@ -67,7 +67,9 @@ export function buildMachine({ input, result }: SimulatedJob) {
     const face = tool.stickOut + tool.holder.length;
     const cutter = Math.min(tool.cuttingLength, tool.stickOut);
     const each = new Group();
-    add(each, upright(tool.diameter / 2, 0, cutter), steel);
+    const radius = tool.diameter / 2;
+    add(each, upright(radius, tool.round ? radius : 0, cutter), steel);
+    if (tool.round) each.add(new Mesh(new SphereGeometry(radius, SIDES, SIDES / 2).translate(0, 0, radius), steel));
     if (cutter < tool.stickOut) add(each, upright(tool.shankDiameter / 2, cutter, tool.stickOut), steel);
     add(each, upright(tool.holder.radius, tool.stickOut, face), nut);
     toolSide.add(each);

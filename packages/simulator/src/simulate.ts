@@ -224,7 +224,8 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
       if (!made) return false;
       barrels.push((barrel = made));
     }
-    const { diameter, advised, cuttingLength } = tools[using]!;
+    const { diameter, round, advised, cuttingLength } = tools[using]!;
+    if (round) return false; // the barrel only knows flat ends
     const [a, b] = [tipOf(from), tipOf(to)];
     let felt = -Infinity;
     const start = time - seconds;
@@ -248,6 +249,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
   const go = (to: Axes) => {
     const collider = colliders[using]!;
     const radius = tools[using]!.diameter / 2;
+    const { round } = tools[using]!;
     const from = at;
     const a = tipOf(from);
     const b = tipOf(to);
@@ -301,7 +303,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
         v.gauge.add(a, b, radius);
       }
       const { count, volume } = taken(v);
-      v.heights.cut(...a, ...b, radius, count);
+      v.heights.cut(...a, ...b, radius, { round, lowered: count });
       if (kind === 'feed') {
         const removed = volume();
         work(removed, distance, seconds);
@@ -315,8 +317,8 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
       const { cuttingLength, shankDiameter, diameter } = tools[using]!;
       const rubbed = shankDiameter <= diameter ? rub(v.heights, a, b, shankDiameter / 2, cuttingLength, standsFor(v)) : 0;
       if (rubbed) report('problem', 'shank-rubs', { value: rubbed });
-      v.slack.cut(...a, ...b, radius - FACET_SLACK);
-      v.fine.cut(...a, ...b, radius);
+      v.slack.cut(...a, ...b, radius - FACET_SLACK, { round });
+      v.fine.cut(...a, ...b, radius, { round });
     }
   };
 

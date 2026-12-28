@@ -1,5 +1,5 @@
 import type { Solid } from '@metal-made/catalog';
-import { apply, inverse, type Box, type Matrix, type Point } from '@metal-made/toolpath';
+import { apply, inverse, riseOf, type Box, type Matrix, type Point } from '@metal-made/toolpath';
 import { cornersOf, footprint, inBox, inSolid, outline, ring } from './solids';
 import { carriedTo } from './pose';
 import type { Cuts, Moving, Obstacle, SimulatorInput, SimulatorTool } from './types';
@@ -77,7 +77,8 @@ export class Collider {
   private readonly pieces: Piece[];
   /** What is fixed to the table, with points along its edges. */
   private readonly held: { what: 'vise' | 'clamp'; name?: string; box: Box; edge: Point[] }[];
-  private readonly tipSpots: [number, number][];
+  /** Spots on the end of the tool, and how far each lies above the tip. */
+  private readonly tipSpots: [number, number, number][];
   /** A box around what never turns, wide enough for the tool, holder and spindle beside it. */
   private readonly still: Box | null;
 
@@ -129,7 +130,7 @@ export class Collider {
 
     // points along their edges, so a corner that meets the flat of the spindle is not missed
     this.held = [{ what: 'vise' as const, box: vise.box, edge: edgeOf(vise.box) }, ...clamps.map(({ name, box }) => ({ what: 'clamp' as const, name, box, edge: edgeOf(box) }))];
-    this.tipSpots = [[0, 0], ...ring(radius * 0.5, 6), ...ring(Math.max(radius * 0.6, radius - Math.max(0.1 * radius, cell)), 12)];
+    this.tipSpots = [[0, 0], ...ring(radius * 0.5, 6), ...ring(Math.max(radius * 0.6, radius - Math.max(0.1 * radius, cell)), 12)].map(([x, y]) => [x!, y!, riseOf(radius, Math.hypot(x!, y!), tool.round)]);
   }
 
   poseFor(matrix: Matrix, angles: readonly number[]): Pose {
@@ -205,12 +206,12 @@ export class Collider {
 
   /** Whether the cutting end of the tool stands in stock. */
   tipInStock(pose: Pose, tip: Point): boolean {
-    return STOCK_HEIGHTS.some((h) => tip[2] + h <= pose.top && this.tipSpots.some(([x, y]) => this.inStock(apply(pose.back, tip[0] + x, tip[1] + y, tip[2] + h))));
+    return STOCK_HEIGHTS.some((h) => tip[2] + h <= pose.top && this.tipSpots.some(([x, y, rise]) => this.inStock(apply(pose.back, tip[0] + x, tip[1] + y, tip[2] + h + rise))));
   }
 
   /** Whether stock stands under the tool this far above its tip. */
   stockAbove(pose: Pose, tip: Point, height: number): boolean {
-    return this.tipSpots.some(([x, y]) => this.inStock(apply(pose.back, tip[0] + x, tip[1] + y, tip[2] + height)));
+    return this.tipSpots.some(([x, y, rise]) => this.inStock(apply(pose.back, tip[0] + x, tip[1] + y, tip[2] + height + rise)));
   }
 
   private inStock(p: Point): boolean {

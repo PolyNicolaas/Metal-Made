@@ -1,5 +1,5 @@
 import { angledLooks, stepFor, type Slanted } from '@metal-made/advice';
-import { mayCut, toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
+import { isRound, mayCut, toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
@@ -21,18 +21,21 @@ export function suggestCutting({ cutting: c }: Material, tool: Tool, mill: Mill,
   const scale = tool.diameter.value / c.referenceDiameter.value;
   const spindle = clamp(c.spindle.value, mill.spindle);
   const turning = clamp(chosen.spindle ?? spindle, mill.spindle);
+  // passes of a round end leave ridges between them, so they lie closer together
+  const closest = (ridge: number) => (isRound(tool) ? roundTo(Math.min(c.sidewaysStep.value, Math.sqrt(4 * ridge * (tool.diameter.value - ridge)) / tool.diameter.value), start.roundShareTo) : c.sidewaysStep.value);
+  const finishDepth = c.finishDepth?.value ?? start.finish.depth;
   const feed = Math.min(mill.maxFeed.value, roundTo(turning * tool.flutes.value * c.chipPerTooth.value * scale, start.roundFeedTo));
   return {
     spindle,
     feed,
     plunge: roundTo(Math.min(feed, chosen.feed ?? feed) * start.plungeShare, start.roundFeedTo),
     depthPerPass: roundTo((c.carefulDepth ?? c.depthPerPass).value * scale, start.roundDepthTo),
-    sidewaysStep: c.sidewaysStep.value,
+    sidewaysStep: closest(start.ridge.rough),
     rampAngle: c.rampAngle.value,
     leaveWalls: scale < start.finish.smallToolShare ? start.finish.leaveWallsSmallTool : start.finish.leaveWalls,
     leaveFlats: start.finish.leaveFlats,
-    finishDepth: c.finishDepth?.value ?? start.finish.depth,
-    finishStep: c.sidewaysStep.value,
+    finishDepth: isRound(tool) ? Math.min(finishDepth, roundTo(closest(start.ridge.finish) * tool.diameter.value, start.roundDepthTo)) : finishDepth,
+    finishStep: closest(start.ridge.finish),
   };
 }
 
@@ -182,7 +185,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   const b = boxOf(lying);
   const suggestedHeight = roundUpTo(Math.max(start.leastPostHeight, ...tools.map(({ tool, holder }) => postHeight({ diameter: tool.diameter.value, holderRadius: holder.nutRadius.value }))), start.roundStockTo);
   const height = Math.max(start.leastPostHeight, job.improve.postHeight ?? suggestedHeight);
-  const clear = job.improve.post ? height : start.belowPart;
+  // a round end has to go that much below the part to cut its walls to size
+  const clear = job.improve.post ? height : start.belowPart + Math.max(0, ...tools.map(({ tool }) => (isRound(tool) ? tool.diameter.value / 2 : 0)));
   const stock = (size: number) => roundUpTo(size + 2 * start.besidePart, start.roundStockTo);
   const stockZ = roundUpTo(b[5] - b[2] + start.abovePart + clear + start.held, start.roundStockTo);
   const stockTop = start.underside + (m.stockZ ?? stockZ);
@@ -215,8 +219,9 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     sides = [...sides, ...turnsBetween(mill, all, sides, angle)];
   }
   let angled: SettledJob['angled'] = null;
-  // narrow cuts are only planned square to the table so far
-  if (job.improve.angled && canTilt(mill) && !material.narrow) {
+  // narrow cuts and round ends are only planned square to the table so far
+  const mayTilt = canTilt(mill) && !material.narrow && tools.some(({ tool }) => !isRound(tool));
+  if (job.improve.angled && mayTilt) {
     const own = all.map((s) => lookOf(s.pose));
     const { looks, down } = remembered(triangles, `angled ${job.turned} ${own}`, () => angledLooks(lying, own));
     const found = looks.map((l) => ({ side: angledSide(mill, l.look), for: l.for }));
@@ -233,6 +238,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     post = { width: Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight };
   }
   const round = goingAround(mill, all);
+  // the tool that is still in the spindle does that pass
+  const mayTurn = !material.narrow && !isRound(tools.at(-1)!.tool);
   const guesses = asks.filter((k) => m[k] === null);
   return {
     mill,
@@ -254,9 +261,9 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     steps,
     canStep: canGoAround(mill, all),
     angled,
-    canTilt: canTilt(mill) && !material.narrow,
-    around: job.improve.around && steps && !material.narrow ? round : null,
-    canTurnAround: round !== null && !material.narrow,
+    canTilt: mayTilt,
+    around: job.improve.around && steps && mayTurn ? round : null,
+    canTurnAround: round !== null && mayTurn,
     suitable: toolsToPlanWith(catalog, mill).filter((o) => mayCut(o, material)),
   };
 }
@@ -280,7 +287,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
       const narrow = settled.material.narrow ? { shallow: shallowFor(settled.material, tool), link: linkFeed(settled, cutting.feed) } : null;
       const finish = { leaveWalls, leaveFlats, depth: finishDepth, sidewaysStep: finishStep };
       return {
-        tool: { number, diameter: tool.diameter.value, cuttingLength: tool.cuttingLength.value, shankDiameter: tool.shankDiameter.value, ...measured, holderRadius: holder.nutRadius.value, suits: mayCut(tool, settled.material) },
+        tool: { number, diameter: tool.diameter.value, round: isRound(tool), cuttingLength: tool.cuttingLength.value, shankDiameter: tool.shankDiameter.value, ...measured, holderRadius: holder.nutRadius.value, suits: mayCut(tool, settled.material) },
         cutting: { ...cutting, narrow, finish: settled.finish ? finish : null },
       };
     }),
@@ -314,6 +321,7 @@ export function simulatorInput(settled: SettledJob, { stock, placed, post }: Pic
     tools: settled.tools.map(({ tool, holder, number, measured, cutting, suggested }) => ({
       number,
       diameter: tool.diameter.value,
+      round: isRound(tool),
       cuttingLength: tool.cuttingLength.value,
       shankDiameter: tool.shankDiameter.value,
       ...measured,

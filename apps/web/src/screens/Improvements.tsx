@@ -1,5 +1,5 @@
 import type { Slanted, Spots } from '@metal-made/advice';
-import type { Catalog } from '@metal-made/catalog';
+import { isRound, type Catalog } from '@metal-made/catalog';
 import { followAdvice, hasMore, layAdvised, toolAdvised, type Improvement, type Job, type SettledJob } from '@metal-made/job';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
@@ -30,6 +30,8 @@ interface Props {
 export function Improvements({ state: { job, change }, settled, catalog, advice: { advice, busy } }: Props) {
   const { post, steps, angled, canStep, canTilt, canTurnAround, around, mill, material } = settled;
   const squareOnly = fill(t.notes.notInMaterial, { material: material.name });
+  // what keeps a choice off: the material, a round end, or the mill itself
+  const whyNot = (byMill: string, round: boolean) => (material.narrow ? squareOnly : round ? t.notes.notWithRound : byMill);
   const on = job.improve;
   const set = (edit: Partial<Job['improve']>) => change((j) => ({ ...j, improve: { ...j.improve, ...edit } }));
   const toggle = (id: Improvement, children?: ReactNode, able = true) => (
@@ -85,7 +87,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
       {toggle(
         'angled',
         <>
-          <small>{canTilt ? t.notes.angled : material.narrow ? squareOnly : t.notes.noAngled}</small>
+          <small>{canTilt ? t.notes.angled : whyNot(t.notes.noAngled, settled.tools.every((o) => isRound(o.tool)))}</small>
           {angled && <p className="warn">{t.angledCaution}</p>}
           {angled?.sides.map(({ side, for: why, on: used }) => (
             <label key={side.id} className="check">
@@ -105,7 +107,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
       {toggle(
         'around',
         <>
-          <small>{canTurnAround ? t.notes.around : material.narrow ? squareOnly : t.notes.noAround}</small>
+          <small>{canTurnAround ? t.notes.around : whyNot(t.notes.noAround, isRound(settled.tools.at(-1)!.tool))}</small>
           {canTurnAround && !steps && <small>{t.notes.aroundNeedsSteps}</small>}
           {around && <p className="warn">{t.aroundCaution}</p>}
         </>,
