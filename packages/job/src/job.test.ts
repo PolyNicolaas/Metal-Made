@@ -83,7 +83,7 @@ it('opens a job kept before it could have several tools', () => {
 });
 
 const spots = { points: new Float32Array(), volume: 0, count: 0 };
-const advice: Advice = { lie: null, addSides: ['near'], tool: null, post: true, step: 15, corner: [0, 0, 0], details: { tight: spots, tightTool: null, hidden: spots } };
+const advice: Advice = { lie: null, addSides: ['near'], tool: null, post: true, postMissing: false, step: 15, corner: [0, 0, 0], details: { tight: spots, tightTool: null, hidden: spots } };
 it('starts a new part with the sides, post and steps it needs, and never turns a choice off', () => {
   const job = startAdvised(emptyJob, advice);
   expect([job.asAdvised, job.sideIds, job.improve.post, job.improve.steps]).toEqual([false, ['near'], true, true]);

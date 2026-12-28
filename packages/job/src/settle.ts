@@ -104,7 +104,7 @@ export interface SettledJob {
   /** Size of the part the way it lies. */
   partSize: [number, number, number];
   /** The post under the part, when it is on. */
-  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number } | null;
+  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean } | null;
   /** The small turns, when they are on and the mill can make them. */
   steps: { angle: number; suggested: number; least: number } | null;
   canStep: boolean;
@@ -232,10 +232,10 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   }
   let post: SettledJob['post'] = null;
   if (job.improve.post) {
-    const { width: widest } = remembered(triangles, `post ${job.turned}`, () => widestPost(lying));
+    const { width: widest, round } = remembered(triangles, `post ${job.turned}`, () => widestPost(lying));
     const thin = postWidth(clear, b[5] - b[2], { force: pushOf(material, tools), stiffness: material.stiffness.value });
-    const suggestedWidth = Math.min(roundUpTo(thin, start.roundStockTo), Math.floor(widest * 10) / 10);
-    post = { width: Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight };
+    const suggestedWidth = round ? widest : Math.min(roundUpTo(thin, start.roundStockTo), Math.floor(widest * 10) / 10);
+    post = { width: round ? widest : Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round };
   }
   const round = goingAround(mill, all);
   // the tool that is still in the spindle does that pass

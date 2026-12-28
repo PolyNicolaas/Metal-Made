@@ -27,7 +27,7 @@ describe('a part on a post', () => {
   /** A cut from the front, straight across, with its lowest edge this high. */
   const across = (low: number, deep: number) => {
     const { diameter, number } = input.tools[0]!;
-    const [x0, y0, , x1] = made.post!;
+    const [x0, y0, , x1] = made.post!.box;
     return gcode.replace(/\nG49/, `\nG53 G0 Z0.\nG0 A0. B0.\nS9000 M3\nG43 H${number}\nG0 X${(x0 - 12).toFixed(3)} Y${(low + diameter / 2).toFixed(3)}\nZ${(-y0 + 20).toFixed(3)}\nG1 Z${(-y0 - deep).toFixed(3)} F300\nX${(x1 + 12).toFixed(3)}\nG53 G0 Z0.\nG49`);
   };
 
@@ -43,10 +43,10 @@ describe('a part on a post', () => {
     expect(say(gcode, withClamp([x0, y0 - 5, input.table, x1, y0, top + 8]))).toContain('problem hits holder clamp 1');
   });
   it('names a cut into the post', () => {
-    const issues = simulate(across(made.post![2] + 2, 1), input).issues;
+    const issues = simulate(across(made.post!.box[2] + 2, 1), input).issues;
     expect(issues.find((i) => i.code === 'cuts-into-post')).toMatchObject({ level: 'problem' });
     expect(issues.find((i) => i.code === 'cuts-into-post')!.value).toBeCloseTo(1, 0);
-    expect(say(across(made.post![2] + 2, -1), input).join()).not.toContain('cuts-into-post');
+    expect(say(across(made.post!.box[2] + 2, -1), input).join()).not.toContain('cuts-into-post');
   });
   it('stops a job that turns the table while the tool is in the blank', () => {
     const lines = gcode.split('\n');

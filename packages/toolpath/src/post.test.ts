@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bendOf, mostBend, postWidth, trianglesOf, widestPost, type Box, type Triangles } from './index';
+import { bendOf, canCarry, mostBend, postWidth, trianglesOf, widestPost, type Box, type Triangles } from './index';
 
 const blocks = (...boxes: Box[]): Triangles => new Float32Array(boxes.flatMap((b) => [...trianglesOf(b)]));
 
@@ -15,6 +15,13 @@ it('goes under the foot of a part that hangs over, on the right side of it', () 
   expect(centre[1]).toBeGreaterThan(2.8);
   expect(centre[1]).toBeLessThan(5.2);
   expect(width).toBeGreaterThan(5.7);
+});
+it('closes a hollow underside with a round post, but not one on loose feet', () => {
+  const frame = blocks([0, 0, 0, 20, 2, 5], [0, 18, 0, 20, 20, 5], [0, 2, 0, 2, 18, 5], [18, 2, 0, 20, 18, 5]);
+  expect(widestPost(frame).width).toBeLessThan(4); // a round one would leave the corners of a square frame hanging
+  const feet = blocks([0, 0, 0, 2, 2, 5], [18, 0, 0, 20, 2, 5], [0, 18, 0, 2, 20, 5], [18, 18, 0, 20, 20, 5], [0, 0, 5, 20, 20, 8]);
+  expect(widestPost(feet)).toMatchObject({ round: false });
+  expect(canCarry(widestPost(feet))).toBe(false);
 });
 it('bends like a beam that is held at one end', () => {
   const inertia = 10 ** 4 / 12;

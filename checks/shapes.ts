@@ -14,6 +14,16 @@ export function turnedShape(outline: [number, number][], sides = 64): Float32Arr
 /** A spool: a round waist that can't be reached from above. */
 export const spool = turnedShape([[7, 0], [7, 3], [4, 6], [4, 9], [7, 12], [7, 14]]);
 
+/** A finger ring that lies flat, 18.2 mm wide inside. Its band is 2 mm thick, bulges outside, and is a little wider at both ends of the hole. */
+export const ring = ((sides = 96) => {
+  const profile: [number, number][] = [[9.4, 0], [10.4, 0], [10.9, 1.5], [11.1, 3], [10.9, 4.5], [10.4, 6], [9.4, 6], [9.17, 4.5], [9.1, 3], [9.17, 1.5]];
+  const at = ([r, z]: [number, number], i: number) => [r * Math.cos((2 * Math.PI * i) / sides), r * Math.sin((2 * Math.PI * i) / sides), z];
+  return new Float32Array(Array.from({ length: sides }, (_, i) => profile.flatMap((a, k) => {
+    const b = profile[(k + 1) % profile.length]!;
+    return [...at(a, i), ...at(a, i + 1), ...at(b, i), ...at(a, i + 1), ...at(b, i + 1), ...at(b, i)];
+  })).flat());
+})();
+
 /** A block whose top slopes towards the front, with a square pocket that goes straight into the slope. */
 export function slopedPocket({ size = [26, 22, 20], angle = 35, pocket = 7, depth = 6 } = {}): Float32Array {
   type P = [number, number, number];

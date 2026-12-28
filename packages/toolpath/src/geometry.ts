@@ -77,6 +77,14 @@ export function poseAt({ lies, turning }: Holding, angles: readonly number[]): M
   return pose.map((v) => (Math.abs(v - Math.round(v)) < ROUNDING ? Math.round(v) || 0 : v)) as unknown as Matrix;
 }
 
+/** A round bar on its end, as wide as this box. */
+export function roundTriangles([x0, y0, z0, x1, y1, z1]: Box, parts = 96): Triangles {
+  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const at = (i: number, z: number): Point => [x + (Math.cos((2 * Math.PI * i) / parts) * (x1 - x0)) / 2, y + (Math.sin((2 * Math.PI * i) / parts) * (y1 - y0)) / 2, z];
+  const wedge = (i: number): Point[] => [[x, y, z0], at(i + 1, z0), at(i, z0), [x, y, z1], at(i, z1), at(i + 1, z1), at(i, z0), at(i + 1, z0), at(i + 1, z1), at(i, z0), at(i + 1, z1), at(i, z1)];
+  return new Float32Array(Array.from({ length: parts }, (_, i) => wedge(i)).flat(2));
+}
+
 /** Which corners of a box make the two triangles of each face, seen from outside. */
 const FACES = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] as const;
 export function trianglesOf(b: Box): Triangles {

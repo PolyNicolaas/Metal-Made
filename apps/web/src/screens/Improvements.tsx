@@ -70,7 +70,8 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
             {t.notes.post}
             {suggested(!on.post && advice?.post === true)}
           </small>
-          {post && <NumberField id={placeId('postWidth')} label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} trouble={{ setting: 'postWidth' }} onChange={(postWidth) => set({ postWidth })} />}
+          {post?.round && <small>{fill(t.postRound, { width: showNumber(post.width, 1) })}</small>}
+          {post && !post.round && post.widest > 0 && <NumberField id={placeId('postWidth')} label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} trouble={{ setting: 'postWidth' }} onChange={(postWidth) => set({ postWidth })} />}
           {post && <NumberField id={placeId('postHeight')} label={t.postHeight} value={on.postHeight} suggested={post.suggestedHeight} unit="mm" min={post.leastHeight} note={t.postHeightNote} warning={post.height < post.suggestedHeight && t.postHeightWarning} trouble={{ setting: 'postHeight' }} onChange={(postHeight) => set({ postHeight })} />}
         </>,
       )}
@@ -124,10 +125,11 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
             {!lie &&
               addSides.length > 0 &&
               tip(fill(t.sides, { sides: list.format(addSides.map((id) => mill.sides.find((s) => s.id === id)!.name)) }), t.useSides, (j) => ({ ...j, sideIds: [...j.sideIds, ...addSides] }))}
+            {advice?.postMissing && <li>{t.postMissing}</li>}
             {tool &&
               tip(fill(t.tool, { tool: toolName(tool.id), left: mm3(tool.left), now: mm3(tool.leftNow) }), t.useTool, (j) => toolAdvised(j, tool.id))}
             {failed && <li className="warn">{t.noAdvice}</li>}
-            {advice && !lie && !addSides.length && !tool && <li className="soft">{t.nothing}</li>}
+            {advice && !lie && !addSides.length && !tool && !advice.postMissing && <li className="soft">{t.nothing}</li>}
           </ul>
         ),
       )}

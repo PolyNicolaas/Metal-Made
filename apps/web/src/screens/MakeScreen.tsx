@@ -83,7 +83,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated, retry }, s
         {ready && settled.material.beta && <p className="warn"><strong>{text.plan.beta}</strong> {settled.material.beta.why}</p>}
         {ready && answer?.plan.sides.some((s) => s.side.angled) && <p className="warn">{t.angled}</p>}
         {ready && answer?.plan.around && <p className="warn">{t.around}</p>}
-        {ready && settled.post && <p>{t.post}</p>}
+        {ready && <p>{answer?.plan.post ? t.post : t.noPost}</p>}
       </div>
       {ready && settled.mill.simulator && <SecondOpinion simulator={settled.mill.simulator} tools={settled.tools} />}
       {locked && !noPlan && <ChangeTest settled={settled} plan={answer.plan} change={change} />}

@@ -78,7 +78,7 @@ it('says when the measured blank is too short for the post', () => {
 it('the simulator warns about a thin post, and stops a job that cuts the part loose', () => {
   const thin = run(real, { post: true, postWidth: 3 });
   expect(codes(thin.result)).toContain('bends');
-  const [x0, , , x1, y1] = thin.made.post!;
+  const [x0, , , x1, y1] = thin.made.post!.box;
   // one more cut straight through the post
   const low = thin.made.part[2] - 4;
   const through = thin.gcode.replace('G49', `G53 G0 Z0.\nG0 A0. B0.\nS9000 M3\nG43 H1\nG0 X${(x0 - 20).toFixed(3)} Y${low.toFixed(3)}\nZ20.\nG1 Z${(-y1 - 10).toFixed(3)} F200\nX${(x1 + 20).toFixed(3)}\nG53 G0 Z0.\nG49`);
@@ -86,7 +86,7 @@ it('the simulator warns about a thin post, and stops a job that cuts the part lo
 });
 it('follows the chosen height of the post, and says when it is too low for the holder', () => {
   const [normal, low, high] = [null, 6, 25].map((postHeight) => run(real, { post: true, postHeight })) as [ReturnType<typeof run>, ReturnType<typeof run>, ReturnType<typeof run>];
-  const tall = ({ made }: typeof normal) => made.post![5] - made.post![2];
+  const tall = ({ made }: typeof normal) => made.post!.box[5] - made.post!.box[2];
   expect(tall(low)).toBeLessThan(tall(normal));
   expect(tall(high)).toBeGreaterThan(tall(normal));
   expect(high.settled.measured.stockZ).toBeGreaterThan(normal.settled.measured.stockZ);

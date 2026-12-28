@@ -10,6 +10,7 @@
   "rotation": "Centre of rotation {offset} mm above the table",
   "centre": "Stock centre X{x} Y{y} mm from the middle of the table, seen from the top",
   "post": "Leaves a post of {x} x {y} x {z} mm under the part. Saw it off after the cut.",
+  "roundPost": "Leaves a round post, {x} mm wide and {z} mm high, under the part. Saw it off after the cut.",
   "steps": "Turns the part in {n} small steps, without stopping at each.",
   "angled": "USE CAUTION. Tilts the part. Angled sides: {n}. Stay by the stop button and look at each one before you go on.",
   "around": {

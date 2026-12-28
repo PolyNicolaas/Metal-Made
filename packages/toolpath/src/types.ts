@@ -1,5 +1,6 @@
 import type { Box, Matrix, Triangles } from './geometry';
 import type { HeightMap } from './height-map';
+import type { Post } from './post';
 
 type Span = { min: number; max: number };
 type Axis = 'x' | 'y' | 'z';
@@ -57,7 +58,7 @@ export interface PlanInput {
   stock: { size: [number, number, number]; centre: [number, number]; top: number; jawTop: number };
   /** The part's place in the stock: sideways from its middle, and how far below its top. */
   part: { shift: [number, number]; below: number };
-  /** Leaves a square post of this width between the part and the vise. */
+  /** Leaves a post of this width between the part and the vise. A round one is always as wide as fits. */
   post?: { width: number } | null;
   /** Travel is measured from the centre of rotation. */
   mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
@@ -170,5 +171,5 @@ export interface Plan {
   part: Box;
   placed: Triangles;
   /** What stays under the part to hold it. */
-  post: Box | null;
+  post: Post | null;
 }
