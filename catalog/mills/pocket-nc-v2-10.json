@@ -178,7 +178,7 @@
   "controller": {
     "fileExtension": ".ngc",
     "maxFileSize": { "value": 2500000, "unit": "byte", "from": "docs" },
-    "codes": ["G0", "G1", "G4", "G17", "G20", "G21", "G40", "G43", "G49", "G53", "G54", "G55", "G56", "G57", "G58", "G59", "G61", "G64", "G90", "G94", "M0", "M1", "M2", "M3", "M5", "M6", "M30"],
+    "codes": ["G0", "G1", "G4", "G17", "G20", "G21", "G40", "G43", "G49", "G53", "G54", "G55", "G56", "G57", "G58", "G59", "G61", "G64", "G90", "G93", "G94", "M0", "M1", "M2", "M3", "M5", "M6", "M30"],
     "waitsIn": "seconds",
     "pages": [
       { "system": "Windows", "url": "http://192.168.7.2", "from": "docs" },
@@ -192,6 +192,7 @@
       "retract": ["G53 G0 Z{safeZ}", "G53 G0 X{safeX} Y{safeY}"],
       "loadTool": ["T{tool} M6"],
       "turnTable": ["G0 A{A} B{B}"],
+      "turnWhileCutting": { "start": ["G93"], "end": ["G94"] },
       "message": "(MSG,{message})",
       "comment": "({comment})",
       "stop": ["M0"],

@@ -1,3 +1,4 @@
+export { Barrel } from './barrel';
 export { compare } from './compare';
 export { carriedTo, poseOf } from './pose';
 export { simulate } from './simulate';

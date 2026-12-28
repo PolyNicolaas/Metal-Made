@@ -9,6 +9,13 @@
   "post": "Leaves a post of {x} x {y} x {z} mm under the part. Saw it off after the cut.",
   "steps": "Turns the part in {n} small steps, without stopping at each.",
   "angled": "USE CAUTION. Tilts the part. Angled sides: {n}. Stay by the stop button and look at each one before you go on.",
+  "around": {
+    "caution": "USE CAUTION. Ends with a pass that turns the table while the tool cuts. Stay by the stop button.",
+    "title": "--- Turning while cutting ---",
+    "check": "Caution, the table turns next. It goes from {letter}{from} to {letter}{to} and back. Check that clamps, screws, handles and chips can not catch. Then T{number} comes down slowly",
+    "look": "T{number} must now be clear of the blank and the vise. Next the table turns once around and back with the spindle off. Stop it if anything gets close",
+    "start": "Caution, the next start cuts while the table turns. Keep your hands out"
+  },
   "tool": "T{number}: {tool}, {stickOut} mm out of the holder",
   "zero": {
     "turning": "centre of rotation",

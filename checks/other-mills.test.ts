@@ -82,7 +82,7 @@ it('leaves the same part on every mill that cuts the same sides', () => {
   const left = (m: Mill) => {
     const { made, gcode, input } = run(m, sides);
     const issues = simulate(gcode, input).issues.filter((i) => i.code !== 'passes-close');
-    const { positions, indices } = stockMesh(made.stock, made.sides.map((s) => ({ pose: s.view, heights: s.heights })), 60);
+    const { positions, indices } = stockMesh(made.stock, { views: made.sides.map((s) => ({ pose: s.view, heights: s.heights })), barrels: [] }, 60);
     let sum = 0;
     for (let i = 0; i < indices.length; i += 3) {
       const [a, b, c] = [0, 1, 2].map((k) => positions.subarray(indices[i + k]! * 3, indices[i + k]! * 3 + 3)) as [Float32Array, Float32Array, Float32Array];

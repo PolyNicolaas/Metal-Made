@@ -84,7 +84,7 @@ function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse[
 }
 
 /** Whether a spot on the table still holds stock after the sides cut so far. */
-function standing(stock: Box, done: SidePlan[]) {
+export function standing(stock: Box, done: SidePlan[]) {
   const cutBy = ({ view, heights }: SidePlan, p: readonly [number, number, number]) => {
     const q = apply(view, ...p);
     return heights.at(q[0], q[1]) < q[2] + STANDING;
@@ -223,7 +223,7 @@ function clearArea(writer: PathWriter, tracks: Track[][], step: number, cut: Par
 }
 
 /** Turns a view about the tool, so that up from the table is up in the view, as far as it isn't towards the tool. */
-function tableDown(pose: Matrix): Matrix {
+export function tableDown(pose: Matrix): Matrix {
   const across = Math.hypot(pose[2], pose[5]);
   const [x, y] = [pose[2] / across, pose[5] / across];
   return x === 0 && y === 1 ? SAME : [y, -x, 0, x, y, 0, 0, 0, 1];
@@ -236,6 +236,20 @@ const turnPath = (path: SidePlan['path'], m: Matrix): SidePlan['path'] =>
         const [x, y, z] = apply(m, item.x, item.y, item.z);
         return { ...item, x, y, z };
       });
+
+/** The lowest height above the table that may be cut from beside it, and how far the middle of the tool stays above that. */
+function lowestOf(layout: Layout, tool: ToolUse['tool']) {
+  // the smooth shank must stay clear too, when it is wider than the cutting edges
+  const wider = tool.shankDiameter > tool.diameter ? (tool.shankDiameter - tool.diameter) / 2 + rules.shankGap : 0;
+  return { lowestCut: layout.post ? layout.aboveJaws : Math.max(layout.part[2], layout.aboveJaws), cutterAbove: tool.diameter / 2 + wider };
+}
+/** How near to the table the middle of the tool may come from a level side. */
+export function levelReach(layout: Layout, tool: ToolUse['tool']): number {
+  const { lowestCut, cutterAbove } = lowestOf(layout, tool);
+  // over a post there is room to pass the holder above the jaws, wherever the vise ends
+  const lowestHolder = layout.post ? layout.aboveJaws - rules.gripGap : layout.table;
+  return Math.max(lowestCut + cutterAbove, lowestHolder + tool.holderRadius + rules.holderGap);
+}
 
 /** Plans everything the tool cuts while the table stands still. */
 export function planSide(input: SideInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
@@ -260,10 +274,8 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const wider = Math.max(0, tool.shankDiameter / 2 - radius + rules.shankGap);
 
   // from a level side, Y of the view is height above the table
-  // over a post there is room to pass the holder above the jaws, wherever the vise ends
-  const [lowestCut, lowestHolder] = layout.post ? [layout.aboveJaws, layout.aboveJaws - rules.gripGap] : [Math.max(layout.part[2], layout.aboveJaws), layout.table];
-  const cutterAbove = radius + (tool.shankDiameter > tool.diameter ? wider : 0);
-  const levelY = Math.max(lowestCut + cutterAbove, lowestHolder + tool.holderRadius + rules.holderGap);
+  const { lowestCut, cutterAbove } = lowestOf(layout, tool);
+  const levelY = levelReach(layout, tool);
   const [up, towards] = [pose[5], pose[8]]; // how much of up from the table is up in the view, and towards the tool
   // tilted, the whole end of the tool and of the holder stays over the jaws, wherever the vise ends
   const tiltedY = (z: number) =>

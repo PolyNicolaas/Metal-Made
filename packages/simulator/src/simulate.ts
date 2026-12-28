@@ -1,5 +1,6 @@
 import { apply, boxOf, gridFor, HeightMap, move, partTops, trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
 import { Collider, type Pose } from './collide';
+import { Barrel } from './barrel';
 import { bend } from './bend';
 import { compare } from './compare';
 import { poseOf } from './pose';
@@ -9,7 +10,7 @@ import { readWords, UnreadableSum } from './sums';
 import type { Issue, Moving, Simulation, SimulatorInput, Step, View } from './types';
 
 /** What this reader understands. A code must also be one that the mill knows. */
-const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 94]);
+const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 93, 94]);
 const KNOWN_M = new Set([0, 1, 2, 3, 5, 6, 30]);
 const MM_PER_INCH = 25.4;
 const FIRST_POSITION = 5420; // where LinuxCNC keeps X, followed by the other axes in order
@@ -17,6 +18,8 @@ const TRAVEL_SLACK = 0.006;
 const FACET_SLACK = 0.02;
 const MAX_GOUGE = 0.06;
 const TURN_STEP = 2; // degrees
+const AROUND_STEP = 4;
+const ROUNDED = 0.02;
 const FEED_STEP = 1.5;
 const RAPID_STEP = 0.75;
 const MAX_LOAD = 1.3; // the grid makes a full-width cut look up to a tenth heavier than it is
@@ -30,6 +33,8 @@ const FAR_BENT = 2; // times the most it may bend. The estimate is rough, so a l
 const MAX_THICK = 0.1; // share of the surface
 const FINE_CELL = 0.1;
 const MOST_FINE_CELLS = 4e6;
+const BARREL_CELL = 0.15;
+const BARREL_STEP = 0.5; // degrees
 
 interface Axes {
   x: number;
@@ -85,9 +90,11 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const maxFeed = mill.maxFeed.value;
   const steps: Step[] = [];
   const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; fine: HeightMap; cut: boolean })[] = [];
-  const colliders = tools.map((tool) => new Collider(input, tool, views, cell));
+  const barrels: Barrel[] = [];
+  const cuts = { views, barrels };
+  const colliders = tools.map((tool) => new Collider(input, tool, cuts, cell));
   // the same tools with every piece a little bigger, to find what only just misses
-  const near = NEAR.map(({ of, gap }) => ({ gap, colliders: tools.map((tool) => new Collider(input, tool, views, cell, { of, gap })) }));
+  const near = NEAR.map(({ of, gap }) => ({ gap, colliders: tools.map((tool) => new Collider(input, tool, cuts, cell, { of, gap })) }));
   const issues = new Map<string, Issue>();
 
   let time = 0;
@@ -124,6 +131,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   let unit: number | null = null;
   let lengthOf: number | null = null; // tool whose length is applied
   let feed = 0;
+  let inverse = false; // G93: F says how many of the move fit in a minute
   let speed = 0;
   let spinning = false;
   let loaded: number | null = null;
@@ -175,7 +183,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     return found;
   };
   /** What the tool in the spindle runs into. */
-  const feel = (pose: Pose, tip: Point, kind: 'turn' | 'rapid' | 'feed', when: number) => {
+  const feel = (pose: Pose, tip: Point, kind: 'turn' | 'rapid' | 'feed' | 'around', when: number) => {
     const collider = colliders[using]!;
     const hit = new Set<string>();
     collider.contacts(pose, tip, (moving, obstacle, detail) => {
@@ -188,11 +196,48 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
         if (hit.has(moving + obstacle)) return;
         report('warning', 'passes-close', { moving, obstacle, value: gap, ...(detail && { detail }) }, when);
       });
-    if (kind === 'feed' && spinning) return;
+    if (kind === 'around' || (kind === 'feed' && spinning)) return;
     if (!collider.isClear(pose, tip) && collider.tipInStock(pose, tip))
       report('problem', kind === 'feed' ? 'cuts-with-spindle-off' : kind === 'turn' ? 'turns-inside-stock' : 'rapid-through-stock', {}, when);
   };
 
+  const poses = new Map<string, Pose>();
+  const poseNear = (angles: number[]): Pose => {
+    const id = angles.map((v) => Math.round(v)).join('|');
+    if (!poses.has(id)) poses.set(id, colliders[0]!.poseFor(poseOf(mill, angles), angles));
+    return poses.get(id)!;
+  };
+  /** Cuts while the table turns. False when this simulator can't follow such a move, or when it must not cut. */
+  const goAround = (from: Axes, to: Axes, seconds: number, distance: number): boolean => {
+    const axis = to.angles.findIndex((v, i) => v !== from.angles[i]);
+    if (!spinning || !inverse || to.angles.some((v, i) => i !== axis && v !== from.angles[i])) return false;
+    let barrel = barrels.find((b) => b.holds(axis, to.angles));
+    if (!barrel) {
+      const made = Barrel.around(mill, axis, to.angles, stock, Math.max(...tools.map((t) => t.diameter / 2)), BARREL_CELL, BARREL_STEP);
+      if (!made) return false;
+      barrels.push((barrel = made));
+    }
+    const { diameter, advised, cuttingLength } = tools[using]!;
+    const [a, b] = [tipOf(from), tipOf(to)];
+    let felt = -Infinity;
+    const start = time - seconds;
+    const swing = Math.abs(to.angles[axis]! - from.angles[axis]!);
+    const kept = barrel.cut(a, from.angles[axis]!, b, to.angles[axis]!, diameter / 2, (f) => {
+      if ((f - felt) * swing < AROUND_STEP && f < 1) return;
+      felt = f;
+      const when = start + seconds * f;
+      const tip = a.map((v, k) => v + (b[k]! - v) * f) as Point;
+      const pose = poseNear(from.angles.map((v, i) => v + (to.angles[i]! - v) * f));
+      feel(pose, tip, 'around', when);
+      const collider = colliders[using]!;
+      if (collider.stockAbove(pose, tip, advised.depthPerPass * MAX_LOAD)) report('problem', 'overloaded', { value: MAX_LOAD }, when);
+      if (collider.stockAbove(pose, tip, cuttingLength + 0.5)) report('problem', 'shank-rubs', { value: 0.5 }, when);
+      const quick = (Math.hypot(distance, ((swing * Math.PI) / 180) * Math.hypot(tip[2], diameter / 2)) / seconds) * 60;
+      const bite = quick / Math.max(speed, 1) / advised.bite;
+      if (bite > MAX_LOAD) report('problem', 'bites-too-much', { value: bite }, when);
+    });
+    return kept;
+  };
   const go = (to: Axes) => {
     const collider = colliders[using]!;
     const radius = tools[using]!.diameter / 2;
@@ -204,10 +249,20 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     const swings = to.angles.map((v, i) => Math.abs(v - from.angles[i]!));
     const angle = Math.max(0, ...swings);
     const kind = angle > 0 ? 'turn' : cutting ? 'feed' : 'rapid';
-    const rate = kind === 'feed' ? Math.max(1, Math.min(feed, maxFeed)) : maxFeed;
-    const seconds = Math.max((distance / rate) * 60, ...swings.map((v, i) => v / turning[i]!.maxRate.value));
+    const timed = inverse && cutting && feed > 0 ? 60 / feed : null;
+    const rate = kind === 'feed' ? Math.max(1, Math.min(timed ? (distance / timed) * 60 : feed, maxFeed)) : maxFeed;
+    const quickest = Math.max((distance / rate) * 60, ...swings.map((v, i) => v / turning[i]!.maxRate.value));
+    const seconds = Math.max(quickest, timed ?? 0);
+    // the mill would slow down by itself, so the program doesn't know what it asks for
+    if (timed && timed < Math.max((distance / maxFeed) * 60, ...swings.map((v, i) => v / turning[i]!.maxRate.value)) * (1 - ROUNDED)) report('problem', 'feed-too-fast', { value: (distance / timed) * 60 });
     at = to;
     time += seconds;
+    if (kind === 'turn' && timed && goAround(from, to, seconds, distance)) {
+      record('around');
+      return;
+    }
+    // whatever this can't follow could be a cut that nobody checked
+    if (kind === 'turn' && cutting) report('problem', 'turns-inside-stock');
     if (kind === 'turn') {
       const n = Math.ceil(angle / TURN_STEP);
       for (let i = 1; i <= n; i++) {
@@ -219,6 +274,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       record(kind);
       return;
     }
+    view = viewAt(to.angles);
     record(kind);
     const v = views[view]!;
     if ([collider, ...near.map((n) => n.colliders[using]!)].some((c) => !c.isClear(v.at, a) || !c.isClear(v.at, b))) {
@@ -274,8 +330,10 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     if (g.includes(21)) unit = 1;
     if (g.includes(0)) cutting = false;
     if (g.includes(1)) cutting = true;
+    if (g.includes(94)) [inverse, feed] = [false, 0];
+    if (g.includes(93)) inverse = true;
     if (g.includes(49)) lengthOf = null;
-    if (values.F !== undefined) feed = values.F * (unit ?? 1);
+    if (values.F !== undefined) feed = values.F * (inverse ? 1 : (unit ?? 1));
     if (values.S !== undefined) speed = values.S;
     if (values.T !== undefined) next = values.T;
     if (m.includes(6)) {
@@ -335,8 +393,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       };
       for (const k of STRAIGHT) within(k.toUpperCase(), to[k], mill.travel[k]);
       turning.forEach((t, i) => within(t.letter, to.angles[i]!, t));
-      if (cutting && !(feed > 0)) report('problem', 'no-feed');
-      if (cutting && feed > maxFeed + 0.5) report('problem', 'feed-too-fast', { value: feed });
+      if (cutting && !((inverse ? values.F : feed)! > 0)) report('problem', 'no-feed');
+      if (cutting && !inverse && feed > maxFeed + 0.5) report('problem', 'feed-too-fast', { value: feed });
       go(to);
     }
     if (m.includes(2) || m.includes(30)) ended = true;
@@ -352,13 +410,20 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     const intoPost = input.post ? deepIn(trianglesOf(input.post)) : 0;
     if (intoPost > MAX_GOUGE) report('problem', 'cuts-into-post', { value: intoPost, detail: v.id });
   }
-  const comparison = compare(input.part, stock, views.filter((v) => v.cut), cell);
+  for (const barrel of barrels) {
+    const deep = barrel.gouge(input.part, FACET_SLACK);
+    if (deep > MAX_GOUGE) report('problem', 'cuts-into-part', { value: deep, detail: turning[barrel.axis]!.letter });
+    const intoPost = input.post ? barrel.gouge(trianglesOf(input.post), FACET_SLACK) : 0;
+    if (intoPost > MAX_GOUGE) report('problem', 'cuts-into-post', { value: intoPost, detail: turning[barrel.axis]!.letter });
+  }
+  const left = { views: views.filter((v) => v.cut), barrels };
+  const comparison = compare(input.part, stock, left, cell);
   // a program that only tests the mill leaves the blank as it was
-  if (views.some((v) => v.cut)) {
+  if (left.views.length || barrels.length) {
     if (comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
     if (comparison.thick > MAX_THICK) report('warning', 'not-to-size', { value: Math.round(comparison.thick * 100), detail: String(comparison.tooThick) });
   }
-  const bent = bend(input, views.filter((v) => v.cut), cell);
+  const bent = bend(input, left, cell);
   if (bent === Infinity) report('problem', 'cut-loose');
   else if (bent > input.mostBend) report(bent > input.mostBend * FAR_BENT ? 'problem' : 'warning', 'bends', { value: bent });
   return {

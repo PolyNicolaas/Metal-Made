@@ -2,7 +2,7 @@ import type { Solid } from '@metal-made/catalog';
 import { apply, inverse, type Box, type Matrix, type Point } from '@metal-made/toolpath';
 import { cornersOf, footprint, inBox, inSolid, outline, ring } from './solids';
 import { carriedTo } from './pose';
-import type { Moving, Obstacle, SimulatorInput, SimulatorTool, View } from './types';
+import type { Cuts, Moving, Obstacle, SimulatorInput, SimulatorTool } from './types';
 
 const TOUCH = 0.01;
 const STANDING = 0.05;
@@ -84,7 +84,7 @@ export class Collider {
   constructor(
     private readonly input: SimulatorInput,
     tool: SimulatorTool,
-    private readonly views: View[],
+    private readonly cuts: Cuts,
     cell: number,
     /** Only these pieces, this much bigger all around, to find what they nearly touch. The blank then doesn't count, because the tool cuts it. */
     private readonly near: { of: Moving[]; gap: number } | null = null,
@@ -208,11 +208,17 @@ export class Collider {
     return STOCK_HEIGHTS.some((h) => tip[2] + h <= pose.top && this.tipSpots.some(([x, y]) => this.inStock(apply(pose.back, tip[0] + x, tip[1] + y, tip[2] + h))));
   }
 
+  /** Whether stock stands under the tool this far above its tip. */
+  stockAbove(pose: Pose, tip: Point, height: number): boolean {
+    return this.tipSpots.some(([x, y]) => this.inStock(apply(pose.back, tip[0] + x, tip[1] + y, tip[2] + height)));
+  }
+
   private inStock(p: Point): boolean {
     if (!inBox(this.input.stock, p[0], p[1], p[2])) return false;
-    return this.views.every(({ pose, heights }) => {
+    const still = this.cuts.views.every(({ pose, heights }) => {
       const q = apply(pose, p[0], p[1], p[2]);
       return heights.at(q[0], q[1]) >= q[2] + STANDING;
     });
+    return still && this.cuts.barrels.every((b) => b.over(p[0], p[1], p[2]) >= STANDING);
   }
 }

@@ -251,7 +251,7 @@ it('planner and simulator agree on where every side points', () => {
 it('draws what is left of a blank as a closed surface', () => {
   const heights = new HeightMap([0, 0, 0, 10, 10, 10], 0.25);
   heights.cut(0, 5, 6, 10, 5, 6, 2);
-  const { positions, indices } = stockMesh([0, 0, 0, 10, 10, 10], [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights }], 40);
+  const { positions, indices } = stockMesh([0, 0, 0, 10, 10, 10], { views: [{ pose: [1, 0, 0, 0, 1, 0, 0, 0, 1], heights }], barrels: [] }, 40);
   let volume = 0;
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => positions.subarray(indices[i + k]! * 3, indices[i + k]! * 3 + 3)) as [Float32Array, Float32Array, Float32Array];
