@@ -132,11 +132,15 @@ export function buildMachine({ input }: SimulatedJob) {
       look = next;
       stand();
     },
-    /** What should fit on the screen when the whole mill shows: the pieces around the part. */
+    /** What should fit on the screen when the whole mill shows: the pieces around the part, where they stand under the tool. */
     middle(): Box3 {
+      const now = tableSide.position.clone();
+      tableSide.position.set(0, 0, 0);
       group.updateMatrixWorld(true);
       const box = new Box3();
       for (const each of [housing, board, ...turningPieces]) box.expandByObject(each);
+      tableSide.position.copy(now);
+      group.updateMatrixWorld(true);
       return box;
     },
     moveTo({ tip, angles, tool }: Moment) {

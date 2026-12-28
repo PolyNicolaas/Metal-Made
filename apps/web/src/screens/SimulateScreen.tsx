@@ -36,7 +36,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
   if (!busy && answer && answer.gcode === null) return <>{head}<p role="status"><a href="#plan">{t.blocked}</a></p></>;
   if (busy || !simulated || !answer?.gcode) return <>{head}<p role="status">{t.busy}</p></>;
 
-  const { issues, steps } = simulated.result;
+  const { issues, steps, comparison, load } = simulated.result;
   const bad = issues.some((i) => i.level === 'problem');
   const { time, end, playing, speed, setSpeed, seek, toggle } = playback;
   const line = steps[stepAt(steps, time)]!.line;
@@ -60,6 +60,13 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
           </li>
         ))}
       </ul>
+      <p>
+        {fill(t.finished, { share: showNumber(Math.floor(comparison.share * 100), 0), close: showNumber(comparison.close, 1), most: showNumber(comparison.most, 1) })}{' '}
+        {fill(t.load, { share: showNumber(load.share * 100, 0) })}
+        <button type="button" className="link" onClick={() => seek(load.time)}>
+          {t.show}
+        </button>
+      </p>
       <div className="player">
         <button type="button" onClick={toggle}>
           {playing ? t.pause : t.play}

@@ -43,6 +43,19 @@ for (const mill of mills)
       machine.close();
     });
 
+test('the whole mill is framed where the part is cut, wherever the job starts', () => {
+  for (const mill of mills) {
+    const machine = buildMachine(jobOn(mill));
+    const angles = mill.turning.map(() => 0);
+    machine.lookAt('mill');
+    machine.moveTo({ tip: [0, 0, 0], angles, tool: 0 });
+    const framed = machine.middle();
+    machine.moveTo({ tip: [-150, 100, 0], angles, tool: 0 });
+    expect(machine.middle().equals(framed), mill.id).toBe(true);
+    machine.close();
+  }
+});
+
 test('every straight arrow points the way its piece moves', () => {
   for (const mill of mills) {
     const arrows = axisArrows(mill, -21);

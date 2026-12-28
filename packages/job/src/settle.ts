@@ -165,13 +165,14 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
   const table = -m.tableOffset;
   return {
     mill,
-    tools: settled.tools.map(({ tool, holder, number, measured }) => ({
+    tools: settled.tools.map(({ tool, holder, number, measured, suggested }) => ({
       number,
       diameter: tool.diameter.value,
       cuttingLength: tool.cuttingLength.value,
       shankDiameter: tool.shankDiameter.value,
       ...measured,
       holder: { radius: holder.nutRadius.value, length: holder.length.value },
+      advised: { depthPerPass: suggested.cutting.depthPerPass, feed: suggested.cutting.feed },
     })),
     table,
     stock,
