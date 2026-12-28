@@ -3,15 +3,10 @@
   "id": "delrin",
   "name": "Delrin or similar plastic",
   "sources": {
-    "speed": {
-      "basis": "guess",
-      "title": "Our choice, well below the 280 to 500 m/min that Curbell advises for acetal with small tools",
-      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
-    },
-    "chip": {
-      "basis": "guess",
-      "title": "Our choice, half of the least that Amana advises for its single-flute plastic cutters of 1/8 inch",
-      "url": "https://cdn.shopify.com/s/files/1/1558/5651/files/Plastic-O-Flute-Speed-Chart-v9.pdf"
+    "penta": {
+      "basis": "published",
+      "title": "Penta’s V2-10 speeds and feeds: hard plastic, with a 1/8 inch single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
     },
     "cautious": {
       "basis": "guess",
@@ -53,14 +48,14 @@
       "from": "cautious"
     },
     "spindle": {
-      "value": 10000,
+      "value": 8500,
       "unit": "rpm",
-      "from": "speed"
+      "from": "penta"
     },
     "chipPerTooth": {
-      "value": 0.05,
+      "value": 0.0254,
       "unit": "mm/tooth",
-      "from": "chip"
+      "from": "penta"
     },
     "depthPerPass": {
       "value": 0.8,
