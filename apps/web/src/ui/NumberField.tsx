@@ -1,5 +1,5 @@
 import type { Unit } from '@metal-made/catalog';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber, unitLabel } from './format';
 import { readNumber } from './read-number';
@@ -19,7 +19,7 @@ interface Props {
   min?: number;
   max?: number;
   whole?: boolean;
-  note?: string;
+  note?: ReactNode;
   /** What to look out for with the value that is entered. */
   warning?: string | false | undefined;
   /** Measured on the machine rather than chosen, so a suggestion is only a guess. */
@@ -66,7 +66,7 @@ export function NumberField({ label, value, suggested, unit, decimals = DECIMALS
         <span className={wrong ? 'bad' : value === null && measure ? 'basis guess inline' : undefined}>
           {fill(state, { value: guess })}
         </span>
-        {note && ` ${note}`}
+        {note && <> {note}</>}
         {!measure && suggested !== null && value !== null && (
           <button
             type="button"

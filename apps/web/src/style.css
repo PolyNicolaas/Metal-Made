@@ -199,3 +199,10 @@ button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
   .stepper .at { margin-top: -12px; }
   .stepper .turns { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; margin: 12px 0 0; }
 }
+.unit { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.unit .segments { margin: 4px 0; }
+.item > .at { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 6px; }
+.item > .at + .segments { margin-top: 6px; }
+.item .at ~ .field { border-top: 0; padding-top: 0; }
+.item .field { margin-top: 0; }
+.stepper .at a { flex: none; }

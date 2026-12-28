@@ -68,6 +68,8 @@ Setup asks for one small thing per screen, in the order it is done on the mill: 
 - Every length can be entered in mm or inch. The job keeps millimetres. Setup warns when a number looks like the other unit, when the part doesn't fit in the blank and when the jaws don't hold it.
 - What to do on a certain mill, such as mounting the vise or measuring a tool, comes from `guide` in the mill's file.
 
+"Walk me through it" turns the walkthrough off for someone who knows the way. All numbers are then on one page, with the same warnings and a link to the instructions of each step.
+
 The steps and the sums are in `packages/job/src/setup.ts`.
 
 ## Camera check

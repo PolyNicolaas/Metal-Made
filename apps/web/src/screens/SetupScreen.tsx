@@ -1,10 +1,14 @@
+import type { Catalog } from '@metal-made/catalog';
 import type { SettledJob, SetupStep } from '@metal-made/job';
 import { comparisonsOf, namesOf } from '../camera/compare';
 import type { CameraState } from '../camera/use-camera';
 import text from '../config/text.json';
+import type { Guided } from '../job/use-guided';
+import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
 import type { Units } from '../job/use-units';
 import { fill } from '../ui/format';
+import { SetupNumbers } from './SetupNumbers';
 import { PlanResult } from './PlanResult';
 import { nameOf, showIn, valueOf } from './setup-words';
 
@@ -12,7 +16,10 @@ const t = text.setup;
 
 interface Props {
   steps: SetupStep[];
+  state: JobState;
   settled: SettledJob;
+  catalog: Catalog;
+  guided: Guided;
   camera: CameraState;
   plan: PlanState;
   units: Units;
@@ -31,7 +38,7 @@ function grouped(steps: SetupStep[]): SetupStep[][] {
 }
 
 /** The whole setup at a glance: where to go on, and every number to look over or change. */
-export function SetupScreen({ steps, settled, camera, plan, units }: Props) {
+export function SetupScreen({ steps, state: job, settled, catalog, guided, camera, plan, units }: Props) {
   const { asked, mill, tools } = settled;
   const open = steps.filter((s) => !s.done);
   const checked = camera.practised ? null : comparisonsOf(camera, settled); // practice says nothing about this blank
@@ -48,19 +55,25 @@ export function SetupScreen({ steps, settled, camera, plan, units }: Props) {
   return (
     <>
       <h1>{text.steps.setup}</h1>
-      {open.length === steps.length && <p>{t.intro}</p>}
+      {guided.on && open.length === steps.length && <p>{t.intro}</p>}
       <p role="status">
         {open.length ? fill(open.length === 1 ? t.left.one : t.left.other, { n: String(open.length) }) : <strong className="good">{t.finished}</strong>}{' '}
         {asked.guessed ? fill(t.count, { n: String(asked.all - asked.guessed), all: String(asked.all) }) : t.all}
       </p>
-      {open[0] && (
+      {guided.on && open[0] && (
         <p>
           <a className="main button" href={`#setup/${open[0].id}`}>
             {open.length === steps.length ? t.start : t.continue}
           </a>
         </p>
       )}
-      <p className="soft">{t.saved}</p>
+      <label className="check">
+        <input type="checkbox" checked={guided.on} onChange={(e) => guided.set(e.target.checked)} />
+        {t.guide.name}
+      </label>
+      <p className="soft">
+        {guided.on ? t.guide.on : t.guide.off} {t.saved}
+      </p>
       {!open.length && (
         <section>
           <h2>{text.plan.result}</h2>
@@ -76,7 +89,8 @@ export function SetupScreen({ steps, settled, camera, plan, units }: Props) {
       )}
       {differs.length > 0 && <p className="bad">{fill(t.camera.differs, { names: namesOf(differs) })}</p>}
       {checked?.every((c) => c.verdict === 'agrees') && <p className="good">{t.camera.agrees}</p>}
-      {grouped(steps).map((group) => (
+      {!guided.on && <SetupNumbers groups={grouped(steps)} titleOf={title} state={job} settled={settled} catalog={catalog} units={units} />}
+      {guided.on && grouped(steps).map((group) => (
         <section key={group[0]!.id}>
           <h2>{title(group)}</h2>
           <ul className="todo">

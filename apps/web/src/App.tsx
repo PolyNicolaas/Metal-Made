@@ -13,6 +13,7 @@ import text from './config/text.json';
 import { useAdvice } from './job/use-advice';
 import { useComparison } from './job/use-comparison';
 import { useJob } from './job/use-job';
+import { useGuided } from './job/use-guided';
 import { useUnits } from './job/use-units';
 import { useChangeTested } from './job/use-change-tested';
 import { usePlan } from './job/use-plan';
@@ -63,6 +64,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const job = useJob(storage, catalog, mill, part.part);
   const change = useChangeTested(storage, mill);
   const units = useUnits(storage, mill);
+  const guided = useGuided(storage);
   const camera = useCamera(cameras, storage, mill, job.settled, place === CAMERA || place === PICTURES);
   opened.current = () => {
     job.newPart();
@@ -124,7 +126,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
           </section>
         </main>
       ) : setup && setupStep && job.settled ? (
-        <SetupStepScreen key={setupStep.id} step={setupStep} steps={setup} state={job} settled={job.settled} catalog={catalog} units={units} />
+        <SetupStepScreen key={setupStep.id} step={setupStep} steps={setup} state={job} settled={job.settled} catalog={catalog} units={units} guided={guided.on} />
       ) : (
         <main className="job">
           <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} />
@@ -139,7 +141,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             ) : place === 'plan' ? (
               <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} advice={advice} />
             ) : place === 'setup' ? (
-              <SetupScreen steps={setup ?? []} settled={job.settled} camera={camera} plan={plan} units={units} />
+              <SetupScreen steps={setup ?? []} state={job} settled={job.settled} catalog={catalog} guided={guided} camera={camera} plan={plan} units={units} />
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} playback={playback} settled={job.settled} comparison={comparison} />
             ) : (

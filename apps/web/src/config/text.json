@@ -333,6 +333,20 @@
     "skip": "Skip for now",
     "finish": "See the result",
     "undo": "Not done after all",
+    "toNumbers": "Back to all numbers",
+    "guide": {
+      "name": "Walk me through it",
+      "on": "Turn this off once you know the way, to get all numbers on one page.",
+      "off": "All numbers are on this page. The warnings stay on, and “How?” explains one step."
+    },
+    "howLink": "How?",
+    "howTo": "How to: {name}",
+    "unitsTitle": "Units",
+    "unitNames": {
+      "calipers": "Your calipers",
+      "paper": "Your table’s number",
+      "screen": "The mill’s screen"
+    },
     "skipNote": "The job keeps the guess until you measure it.",
     "from": "From",
     "tasks": {
