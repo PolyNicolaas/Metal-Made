@@ -1,5 +1,5 @@
 import { angledLooks, stepFor, type Slanted } from '@metal-made/advice';
-import { toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
+import { mayCut, toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
@@ -125,7 +125,9 @@ function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog,
   const taken = new Set(job.tools.map((t) => t.number));
   let free = start.toolNumber;
   return job.tools.map((own: JobTool) => {
-    const tool = choose(usable, own.toolId, preferred);
+    // when the person hasn't chosen, a material that is picky about tools gets the thickest one made for it
+    const made = material.narrow ? usable.filter((o) => mayCut(o, material)).sort((a, b) => b.diameter.value - a.diameter.value)[0] : undefined;
+    const tool = choose(usable, own.toolId, made?.id ?? preferred);
     const holder = choose(holders, own.holderId);
     while (taken.has(free)) free++;
     const suggestedNumber = free;
@@ -201,7 +203,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     sides = [...sides, ...turnsBetween(mill, all, sides, angle)];
   }
   let angled: SettledJob['angled'] = null;
-  if (job.improve.angled && canTilt(mill)) {
+  if (job.improve.angled && canTilt(mill) && !material.narrow) {
     const own = all.map((s) => lookOf(s.pose));
     const { looks, down } = remembered(triangles, `angled ${job.turned} ${own}`, () => angledLooks(lying, own));
     const found = looks.map((l) => ({ side: angledSide(mill, l.look), for: l.for }));
@@ -240,6 +242,11 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   };
 }
 
+/** The deepest cut that may be wider than the material allows. */
+const shallowFor = ({ narrow, cutting: c }: Material, tool: Tool) => (narrow!.shallow.value * tool.diameter.value) / c.referenceDiameter.value;
+/** How fast a tool goes back over ground that is already cleared. */
+const linkFeed = ({ mill }: SettledJob, feed: number) => Math.min(mill.maxFeed.value, roundTo(feed * start.linkShare, start.roundFeedTo));
+
 export function planInput(job: Job, settled: SettledJob, triangles: Triangles): PlanInput {
   const { mill, measured: m } = settled;
   const from = ({ min, max }: { min: number; max: number }, centre: number) => ({ min: min - centre, max: max - centre });
@@ -251,10 +258,11 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
     mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
     canCutMaterial: !settled.material.notReady,
     tools: settled.tools.map(({ tool, holder, number, measured, cutting: { leaveWalls, leaveFlats, finishDepth, finishStep, ...cutting } }) => {
+      const narrow = settled.material.narrow ? { shallow: shallowFor(settled.material, tool), link: linkFeed(settled, cutting.feed) } : null;
       const finish = { leaveWalls, leaveFlats, depth: finishDepth, sidewaysStep: finishStep };
       return {
-        tool: { number, diameter: tool.diameter.value, cuttingLength: tool.cuttingLength.value, shankDiameter: tool.shankDiameter.value, ...measured, holderRadius: holder.nutRadius.value },
-        cutting: { ...cutting, finish: settled.finish ? finish : null },
+        tool: { number, diameter: tool.diameter.value, cuttingLength: tool.cuttingLength.value, shankDiameter: tool.shankDiameter.value, ...measured, holderRadius: holder.nutRadius.value, suits: mayCut(tool, settled.material) },
+        cutting: { ...cutting, narrow, finish: settled.finish ? finish : null },
       };
     }),
     sides: settled.sides,
@@ -267,10 +275,11 @@ export function gcodeJob(settled: SettledJob, partName: string): GcodeJob {
     part: partName,
     mill,
     materialName: material.name,
-    tools: settled.tools.map(({ tool, number, measured, cutting }) => ({ number, name: tool.name, stickOut: measured.stickOut, offset: measured.offset, cutting })),
+    tools: settled.tools.map(({ tool, number, measured, cutting }) => ({ number, name: tool.name, stickOut: measured.stickOut, offset: measured.offset, cutting: { ...cutting, link: linkFeed(settled, cutting.feed) } })),
     stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop },
     tableOffset: m.tableOffset,
     guesses: settled.asked.guessed,
+    beta: material.beta !== undefined,
   };
 }
 
@@ -289,7 +298,7 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
       shankDiameter: tool.shankDiameter.value,
       ...measured,
       holder: { radius: holder.nutRadius.value, length: holder.length.value },
-      advised: { depthPerPass: deepestAdvised(material, tool), feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / clamp(cutting.spindle, mill.spindle) },
+      advised: { depthPerPass: deepestAdvised(material, tool), feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / clamp(cutting.spindle, mill.spindle), narrow: material.narrow ? { width: material.narrow.width.value * tool.diameter.value, shallow: shallowFor(material, tool) } : null },
     })),
     table,
     stock,

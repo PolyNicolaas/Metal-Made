@@ -26,5 +26,7 @@ export function notPlannedFor({ shape, reach }: Tool): 'shape' | 'neck' | null {
 /** The tools that a job on this mill can use. */
 export const toolsToPlanWith = (catalog: Catalog, mill: Mill) => toolsThatFit(catalog, mill).filter((tool) => notPlannedFor(tool) === null);
 
+/** Whether a job may use a tool in this material. A material that takes narrow cuts also needs a tool that is known to be made for it. */
+export const mayCut = ({ cuts }: Tool, material: Material) => !material.narrow || cuts?.families.includes(material.family) === true;
 /** Whether a tool is made for something else than this material. */
 export const madeForOther = ({ cuts }: Tool, material: Material) => cuts !== undefined && !cuts.families.includes(material.family);

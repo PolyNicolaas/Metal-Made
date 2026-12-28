@@ -1,6 +1,9 @@
 {
   "title": "{part} for {mill}",
   "untested": "UNTESTED on a real machine. Simulate it, then run it in the air first.",
+  "beta": "BETA: nobody has cut {material} with this app yet. Stay beside the mill and keep a hand on the stop button.",
+  "firstFile": "File {file} of {files}. Run them in order, and leave the blank where it is in between.",
+  "nextFile": "File {file} of {files}. Run it only after file {before} has finished. Do not move the blank in between.",
   "guesses": "DO NOT CUT. {n} measurements in this file are guesses.",
   "stock": "Stock {x} x {y} x {z} mm, {material}",
   "heights": "Stock underside {underside} mm and stock top {top} mm above the table.",

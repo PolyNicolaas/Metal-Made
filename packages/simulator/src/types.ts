@@ -19,6 +19,8 @@ export interface SimulatorTool {
     plunge: number;
     /** How far it may move in one turn of the spindle, in mm. */
     bite: number;
+    /** For a material that a tool may never cut at its full width: the widest cut, and the deepest one that may be wider. In mm. */
+    narrow?: { width: number; shallow: number } | null;
   };
 }
 
@@ -68,6 +70,7 @@ export type IssueCode =
   | 'rapid-through-stock'
   | 'cuts-into-part'
   | 'overloaded'
+  | 'cuts-too-wide'
   | 'bites-too-much'
   | 'plunges-too-fast'
   | 'unfinished'
@@ -135,6 +138,8 @@ export interface Simulation {
   issues: Issue[];
   /** The hardest any tool works, as a share of cutting its full width at the advised depth and feed. */
   load: { share: number; time: number };
+  /** The widest cut of any tool in mm, where the material sets a limit to it. Null where it doesn't. */
+  widest: { width: number; share: number; time: number } | null;
   comparison: Comparison;
   /** How far the top of the part can move at the end of the job, in mm, by the bending of what is left between it and the vise. Infinity when nothing is. */
   bend: number;

@@ -25,5 +25,6 @@
   "postSlender": 0.5,
   "thinnestPost": 4,
   "postInMiddle": 0.7,
-  "mostBend": 0.1
+  "mostBend": 0.1,
+  "narrow": { "widestBend": 2, "sharpestBend": 0.25, "tolerance": 0.01, "lift": 0.1, "aside": 0.15 }
 }

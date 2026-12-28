@@ -272,6 +272,16 @@ export const materialSchema = z.strictObject({
   reports: z.array(report).optional(),
   /** Why the app can't plan a safe cut in it yet. Left out when it can. */
   notReady: z.strictObject({ why: text, from }).optional(),
+  /** The app can plan it, but nobody has cut it that way yet. */
+  beta: z.strictObject({ why: text, from }).optional(),
+  /** For a material that a tool may never cut at its full width. The width is a share of the diameter. Only tools made for its family are used. */
+  narrow: z
+    .strictObject({
+      width: amount('share', z.number().positive().max(0.5)),
+      /** The deepest cut that may be wider, for a tool of the reference diameter. */
+      shallow: positive('length'),
+    })
+    .optional(),
   density: positive('density'),
   /** How hard it is to bend (its elastic modulus). */
   stiffness: positive('stiffness'),

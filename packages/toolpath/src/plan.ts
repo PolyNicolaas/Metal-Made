@@ -31,6 +31,7 @@ function check({ stock, mill, tools, sides, post: wanted, canCutMaterial }: Plan
   tools.forEach(({ tool, cutting }, i) => {
     problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { tool: tool.number, values: { min: mill.spindle.min, max: mill.spindle.max } });
     problem(Math.max(cutting.feed, cutting.plunge) > mill.maxFeed, 'feed-too-fast', { tool: tool.number, values: { max: mill.maxFeed } });
+    problem(tool.suits === false, 'tool-not-for-material', { tool: tool.number });
     problem(tools.findIndex((t) => t.tool.number === tool.number) < i, 'same-tool-number', { tool: tool.number });
     if (cutting.depthPerPass > tool.cuttingLength) out.push({ level: 'warning', code: 'deeper-than-tool', tool: tool.number, values: { length: tool.cuttingLength } });
   });
@@ -38,7 +39,7 @@ function check({ stock, mill, tools, sides, post: wanted, canCutMaterial }: Plan
 }
 
 function secondsOf(path: SidePlan['path'], { cutting }: ToolUse, maxFeed: number): number {
-  const speed = { rapid: maxFeed, plunge: cutting.plunge, feed: cutting.feed };
+  const speed = { rapid: maxFeed, plunge: cutting.plunge, feed: cutting.feed, link: cutting.narrow?.link ?? cutting.feed };
   let minutes = 0;
   let last = null;
   for (const m of path) {

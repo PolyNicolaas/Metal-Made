@@ -1,5 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
-import { turnBox, type Box, type Move, type Plan, type Side } from '@metal-made/toolpath';
+import { turnBox, type Box, type Move, type PathItem, type Plan, type Side } from '@metal-made/toolpath';
 import rules from './rules.json';
 import words from './words.json';
 
@@ -9,7 +9,8 @@ export interface GcodeTool {
   stickOut: number;
   /** The length offset that the mill must have for it. */
   offset: number;
-  cutting: { spindle: number; feed: number; plunge: number };
+  /** `link` is for going back over cleared ground. */
+  cutting: { spindle: number; feed: number; plunge: number; link?: number };
 }
 
 export interface GcodeJob {
@@ -22,6 +23,8 @@ export interface GcodeJob {
   tableOffset: number;
   /** How many measurements nobody has made yet. */
   guesses: number;
+  /** Whether nobody has cut this material with these paths yet. */
+  beta?: boolean;
 }
 
 const COMMENT_DECIMALS = 3;
@@ -115,17 +118,72 @@ function cornerToSee([x0, y0, , x1, y1]: Box, { pose }: Side, start: { x: number
   return corners[0] ?? null;
 }
 
-/** Writes a plan as gcode, with a stop for the person at every tool change and turn of the table. */
-export function writeGcode(plan: Plan, job: GcodeJob): string {
+/** A plan in pieces that each start and end with the tool clear of the blank. */
+function inPieces(sides: Plan['sides'], count: number): Piece[][] {
+  const isMove = (item: PathItem): item is Move => item.kind !== 'stage';
+  const total = sides.reduce((n, s) => n + s.path.length, 0);
+  const pieces: Piece[][] = [[]];
+  let gone = 0;
+  for (const side of sides) {
+    const clear = side.path.reduce((top, item) => (isMove(item) ? Math.max(top, item.z) : top), -Infinity);
+    let from = 0;
+    let stage: PathItem | null = null;
+    const take = (to: number, open: PathItem | null) => {
+      const path = side.path.slice(from, to);
+      if (path.some(isMove)) pieces.at(-1)!.push({ ...side, path: open ? [open, ...path] : path, goesOn: from > 0 });
+    };
+    let open: PathItem | null = null;
+    side.path.forEach((item, i) => {
+      const last = side.path[i - 1];
+      // the tool is up, and this move takes it to where it comes down next
+      if (gone >= (total * pieces.length) / count && item.kind === 'rapid' && item.z >= clear && (!last || (isMove(last) && last.z >= clear))) {
+        take(i, open);
+        [from, open] = [i, stage];
+        pieces.push([]);
+      }
+      if (item.kind === 'stage') stage = item;
+      gone++;
+    });
+    take(side.path.length, open);
+  }
+  return pieces.filter((piece) => piece.length);
+}
+/** `goesOn` says that a file before this one cut part of the same side. */
+type Piece = Plan['sides'][number] & { goesOn?: boolean };
+
+/**
+ * Writes a plan as gcode, in as many files as the mill needs to accept their size. They run one after the other with the
+ * blank left where it is, and each one checks the setup again.
+ */
+export function writeFiles(plan: Plan, job: GcodeJob): string[] {
+  const most = job.mill.controller.maxFileSize.value;
+  const whole = writeProgram(plan, job, plan.sides);
+  for (let count = Math.ceil(whole.length / (most * FILL)); whole.length > most && count <= MOST_FILES; count++) {
+    const pieces = inPieces(plan.sides, count);
+    const files = pieces.map((sides, i) => writeProgram(plan, job, sides, { file: i + 1, files: pieces.length }));
+    if (files.every((f) => f.length <= most)) return files;
+  }
+  return [whole];
+}
+const FILL = 0.95;
+const MOST_FILES = 60;
+
+/** Writes a plan as one program, whatever its size. */
+export const writeGcode = (plan: Plan, job: GcodeJob): string => writeProgram(plan, job, plan.sides);
+
+/** With a stop for the person at every tool change and turn of the table. */
+function writeProgram(plan: Plan, job: GcodeJob, sides: Piece[], part?: { file: number; files: number }): string {
   if (!plan.usable) throw new Error('A plan with problems must not become gcode');
   const { mill, stock } = job;
-  const tools = job.tools.filter((t) => plan.sides.some((s) => s.tool === t.number));
+  const tools = job.tools.filter((t) => sides.some((s) => s.tool === t.number));
   const p = startProgram(job);
   const { out, number, comment } = p;
 
   p.open();
   comment(words.title, { part: job.part, mill: mill.name });
+  if (part) comment(part.file > 1 ? words.nextFile : words.firstFile, { ...part, before: part.file - 1 });
   comment(words.untested);
+  if (job.beta) comment(words.beta, { material: job.materialName });
   if (job.guesses) comment(words.guesses, { n: job.guesses });
   const [w, d, h] = stock.size.map(short) as [string, string, string];
   comment(words.stock, { x: w, y: d, z: h, material: job.materialName });
@@ -137,16 +195,16 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
     const [x0, y0, z0, x1, y1] = plan.post;
     comment(words.post, { x: short(x1 - x0), y: short(y1 - y0), z: short(plan.part[2] - z0) });
   }
-  const turns = new Set(plan.sides.filter((s) => s.side.between).map((s) => s.side.id)).size;
+  const turns = new Set(sides.filter((s) => s.side.between).map((s) => s.side.id)).size;
   if (turns) comment(words.steps, { n: turns });
-  const tilts = new Set(plan.sides.filter((s) => s.side.angled).map((s) => s.side.id)).size;
+  const tilts = new Set(sides.filter((s) => s.side.angled).map((s) => s.side.id)).size;
   if (tilts) comment(words.angled, { n: tilts });
   p.zero();
   p.begin();
 
   let looked = false; // whether the person has seen the table turned to a level side
   let loaded: number | null = null;
-  for (const { side, path, tool: toolNumber } of plan.sides) {
+  for (const { side, path, tool: toolNumber, goesOn } of sides) {
     const tool = tools.find((t) => t.number === toolNumber)!;
     const first = loaded !== toolNumber; // the person has not seen this tool come down yet
     if (first) {
@@ -181,7 +239,7 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       if (!last) {
         if (slow) {
           // a wrong length or a blank in another place shows here, before anything moves fast near it
-          const corner = side.between || side.angled ? null : cornerToSee(turnBox(side.pose, plan.stock), side, item, mill);
+          const corner = side.between || side.angled || goesOn ? null : cornerToSee(turnBox(side.pose, plan.stock), side, item, mill);
           const over = corner ? { x: number(corner[0]), y: number(corner[1]) } : at;
           feed = rules.firstApproachFeed;
           out.push(`G0 X${over.x} Y${over.y}`, `G1 Z${at.z} F${feed}`);
@@ -250,7 +308,7 @@ function moveLine(kind: Move['kind'], at: Spot, last: Spot, code: string, feed: 
   const words = (['x', 'y', 'z'] as const).filter((a) => at[a] !== last[a]).map((a) => a.toUpperCase() + at[a]);
   if (!words.length) return null;
   const nextCode = kind === 'rapid' ? 'G0' : 'G1';
-  const nextFeed = kind === 'rapid' ? feed : kind === 'plunge' ? cutting.plunge : cutting.feed;
+  const nextFeed = kind === 'rapid' ? feed : kind === 'plunge' ? cutting.plunge : kind === 'link' ? (cutting.link ?? cutting.feed) : cutting.feed;
   if (nextCode !== code) words.unshift(nextCode);
   if (nextFeed !== feed) words.push(`F${nextFeed.toFixed(0)}`);
   return { text: words.join(' '), code: nextCode, feed: nextFeed };
