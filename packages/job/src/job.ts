@@ -94,9 +94,14 @@ const improve = z.strictObject({
   postWidth: above.nullable(),
   postHeight: above.nullable().default(null),
   stepAngle: above.max(90).nullable(),
+  // added later, so jobs kept before then still open
+  /** Tilt the part for slanted faces and holes. Off until the person asks for it, for each part again. */
+  angled: z.boolean().default(false),
+  /** Angled sides the person doesn't want. */
+  skipAngles: z.array(z.string()).default([]),
 });
-export type Improvement = 'post' | 'steps' | 'advice' | 'details';
-const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null };
+export type Improvement = 'post' | 'steps' | 'advice' | 'details' | 'angled';
+const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null, angled: false, skipAngles: [] };
 
 /** The person's choices for one job. It holds only what they chose, never what the app worked out. */
 export const jobSchema = z.strictObject({
@@ -148,6 +153,7 @@ export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovemen
 export const laid = (job: Job, turned: Matrix): Job => ({
   ...job,
   turned,
+  improve: { ...job.improve, skipAngles: [] },
   measured: {
     ...job.measured,
     stockX: null,

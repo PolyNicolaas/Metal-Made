@@ -1,4 +1,4 @@
-import type { Spots } from '@metal-made/advice';
+import type { Slanted, Spots } from '@metal-made/advice';
 import type { Catalog } from '@metal-made/catalog';
 import { followAdvice, hasMore, layAdvised, toolAdvised, type Improvement, type Job, type SettledJob } from '@metal-made/job';
 import type { ReactNode } from 'react';
@@ -17,6 +17,7 @@ const plural = new Intl.PluralRules('en');
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 const mm3 = (volume: number) => showNumber(volume, 0);
 const spotsIn = ({ count }: Spots) => fill(plural.select(count) === 'one' ? t.spots.one : t.spots.other, { n: String(count) });
+const reason = (why: Slanted) => (why.kind === 'hole' ? fill(t.angledHole, { diameter: showNumber(why.diameter, 1) }) : fill(t.angledFace, { area: mm3(why.area) }));
 
 interface Props {
   state: JobState;
@@ -27,7 +28,7 @@ interface Props {
 
 /** Ways to a better cut. Each one can be turned on or off, and none changes the design. */
 export function Improvements({ state: { job, change }, settled, catalog, advice: { advice, busy } }: Props) {
-  const { post, steps, canStep, mill } = settled;
+  const { post, steps, angled, canStep, canTilt, mill } = settled;
   const on = job.improve;
   const set = (edit: Partial<Job['improve']>) => change((j) => ({ ...j, improve: { ...j.improve, ...edit } }));
   const toggle = (id: Improvement, children?: ReactNode, able = true) => (
@@ -79,6 +80,26 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} warning={steps.angle > steps.suggested && t.stepWarning} trouble={{ setting: 'stepAngle' }} onChange={(stepAngle) => set({ stepAngle })} />}
         </>,
         canStep,
+      )}
+      {toggle(
+        'angled',
+        <>
+          <small>{canTilt ? t.notes.angled : t.notes.noAngled}</small>
+          {angled && <p className="warn">{t.angledCaution}</p>}
+          {angled?.sides.map(({ side, for: why, on: used }) => (
+            <label key={side.id} className="check">
+              <input
+                type="checkbox"
+                checked={used}
+                onChange={(e) => set({ skipAngles: e.target.checked ? on.skipAngles.filter((id) => id !== side.id) : [...on.skipAngles, side.id] })}
+              />
+              {side.name}: {list.format(why.map(reason))}
+            </label>
+          ))}
+          {angled && !angled.sides.length && !angled.unreachable && <small>{t.angledNone}</small>}
+          {angled !== null && angled.unreachable > 0 && <small>{fill(t.angledUnreachable, { n: String(angled.unreachable) })}</small>}
+        </>,
+        canTilt,
       )}
       {toggle(
         'advice',

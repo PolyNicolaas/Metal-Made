@@ -139,6 +139,8 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
   }
   const turns = new Set(plan.sides.filter((s) => s.side.between).map((s) => s.side.id)).size;
   if (turns) comment(words.steps, { n: turns });
+  const tilts = new Set(plan.sides.filter((s) => s.side.angled).map((s) => s.side.id)).size;
+  if (tilts) comment(words.angled, { n: tilts });
   p.zero();
   p.begin();
 
@@ -152,19 +154,21 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       p.load(tool);
       loaded = toolNumber;
     }
+    // at an angle the holder comes nearer to the vise, so the person sees every tool come down on every such side
+    const slow = first || side.angled === true;
     comment(words.side, { side: side.name });
     p.pullBack();
     p.turnTable(side);
     // a small step from a side that was right is right too, and a stop at each would take all day
     if (!side.between || !looked || first) {
-      const check = side.between ? fill(words.checkTurn, { side: side.name }) : fill(words.check, { side: side.name.toLowerCase() });
-      p.message(first ? words.slowly : '{check}', { check, number: tool.number });
+      const check = side.angled ? fill(words.checkAngled, { side: side.name }) : side.between ? fill(words.checkTurn, { side: side.name }) : fill(words.check, { side: side.name.toLowerCase() });
+      p.message(slow ? words.slowly : '{check}', { check, number: tool.number });
       p.pause();
     }
     looked ||= side.pose[8] === 0;
-    if (!first) p.spindleOn(tool.cutting.spindle);
+    if (!slow) p.spindleOn(tool.cutting.spindle);
     p.useOffsets(tool);
-    if (first) p.checkPosition(tool, side);
+    if (slow) p.checkPosition(tool, side);
     let last: { x: string; y: string; z: string } | null = null;
     let code = '';
     let feed = 0;
@@ -175,13 +179,13 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       }
       const at = { x: number(item.x), y: number(item.y), z: number(item.z) };
       if (!last) {
-        if (first) {
+        if (slow) {
           // a wrong length or a blank in another place shows here, before anything moves fast near it
-          const corner = side.between ? null : cornerToSee(turnBox(side.pose, plan.stock), side, item, mill);
+          const corner = side.between || side.angled ? null : cornerToSee(turnBox(side.pose, plan.stock), side, item, mill);
           const over = corner ? { x: number(corner[0]), y: number(corner[1]) } : at;
           feed = rules.firstApproachFeed;
           out.push(`G0 X${over.x} Y${over.y}`, `G1 Z${at.z} F${feed}`);
-          p.message(corner ? words.above : words.aboveTurned, { number: tool.number, height: short(item.z - turnBox(side.pose, plan.stock)[5]), side: side.name.toLowerCase() });
+          p.message(corner ? words.above : side.angled ? words.aboveAngled : words.aboveTurned, { number: tool.number, height: short(item.z - turnBox(side.pose, plan.stock)[5]), side: side.name.toLowerCase() });
           p.pause();
           p.spindleOn(tool.cutting.spindle);
           if (corner) out.push(`G0 X${at.x} Y${at.y}`);

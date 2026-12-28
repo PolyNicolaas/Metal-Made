@@ -273,11 +273,14 @@
         "post": "Leave a standoff post under the part",
         "steps": "Turn in small steps between the sides",
         "advice": "Advise me on sides, tool and how the part lies",
-        "details": "Warn me about details the tool can’t make"
+        "details": "Warn me about details the tool can’t make",
+        "angled": "Tilt the part for slanted faces and holes"
       },
       "notes": {
         "post": "The vise holds extra material below the part, so the tool and its holder stay clear of the jaws. The blank gets taller, and you saw the post off afterwards.",
         "steps": "For round shapes that can’t be reached from above. The mill turns the part by itself at each step, without waiting for you.",
+        "angled": "The mill tilts the part, stands still, and then cuts. This makes flat slanted faces smooth, and reaches straight holes and pockets at an angle.",
+        "noAngled": "This mill can’t tilt the part.",
         "noSteps": "This mill can’t turn the part around while it stays level."
       },
       "suggested": "Suggested for this part.",
@@ -287,6 +290,11 @@
       "postHeight": "Height of the post",
       "postHeightNote": "The blank gets as much taller.",
       "postHeightWarning": "Lower than advised. The tool holder comes too close to the vise.",
+      "angledCaution": "Use caution. This has not been tried on a real mill. A tilted part brings the holder and spindle closer to the vise, and the app doesn’t see clamps, screws or handles. An owner of this kind of mill had the tool hit the table while it tilted, after a simulation without collisions. Check every angled side in Simulate, run the program without a blank first, and keep a hand on the stop button.",
+      "angledFace": "flat face, {area} mm²",
+      "angledHole": "hole, {diameter} mm wide",
+      "angledNone": "No slanted flat faces or holes found that need this. Curved shapes don’t count.",
+      "angledUnreachable": "Slanted faces or holes that the mill can’t tilt to the tool: {n}. Laying the part another way may help.",
       "stepAngle": "Turn per step",
       "stepWarning": "Larger than advised. Round shapes get flat spots.",
       "busy": "Looking at the part…",
@@ -889,6 +897,7 @@
       "past-travel": "The program goes past the end of the {detail} travel.",
       "hits": "The {moving} hits the {obstacle}.",
       "shank-rubs": "The smooth part of the tool, above its cutting edges, rubs on the blank. Use a tool that cuts along more of its length, or cut from another side.",
+      "passes-close": "With the part tilted, the {moving} passes within {value} mm of the {obstacle}. A small measuring mistake would make them touch. Use a post, a longer stick-out, or leave out that angle.",
       "hits-guessed-vise": "The {moving} hits the vise, but the vise’s size or place is still a guess. Measure it under Setup.",
       "cuts-with-spindle-off": "The tool cuts with the spindle off.",
       "turns-inside-stock": "The table turns while the tool is in the blank.",
@@ -950,6 +959,7 @@
     },
     "second": "For a second opinion, open the saved file in {simulator}. Enter these length offsets under Summary there: {offsets}. It shows wrong moves, but not collisions.",
     "offset": "T{number} {offset} mm",
+    "angled": "Use caution: this program tilts the part. It stops at every angled side, for every tool. Each time, check the angle, the vise and its clamps before you go on.",
     "post": "After the cut, saw the part off its post and finish the underside by hand."
   },
   "camera": {

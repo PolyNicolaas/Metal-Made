@@ -1,6 +1,7 @@
 {
   "//": "When the app speaks up about a part. Millimetres, degrees, mm³ and shares.",
   "steps": { "leave": 0.1, "smallest": 10, "offBy": 3, "sameAngle": 1, "hiddenBy": 0.2, "leastArea": 5, "leastShare": 0.01, "slice": 0.5, "bulge": 0.15 },
+  "angles": { "sameWay": 0.1, "smooth": 25, "leastArea": 4, "leastFacets": 6, "straight": 0.02, "allAround": 0.1, "likeNeighbour": 0.3, "open": 0.8, "beside": 1, "cells": 160, "finestCell": 0.1, "holeFirst": 1000, "most": 12 },
   "survey": { "cells": 110, "coarseCells": 56, "finestCell": 0.2, "roundTool": 0.5, "leastSpot": 1, "marks": 3000 },
   "lie": { "left": 10, "side": 0.05, "tall": 0.12, "unfit": 100, "better": 0.1 },
   "side": { "least": 4, "leastShare": 0.004 },

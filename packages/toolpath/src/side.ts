@@ -53,7 +53,8 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
   if (side.between && sides.some((s) => facesAway(s, side))) floor = Math.max(floor, (part[2] + part[5]) / 2 - rules.pastMiddle);
   if (!fromAbove && floor < part[2]) floor = part[2];
   if (floor >= top - NOTHING_TO_DO) return { floor, findings: [{ level: 'note', code: 'out-of-reach', side: side.id } satisfies Finding], reachable: false };
-  if (limit) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
+  // at an angle, the depth counts from the corner of the tilted blank and says little
+  if (limit && !side.angled) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
   return { floor, findings, reachable: true };
 }
 
@@ -126,7 +127,8 @@ function toolSpots(radius: number, cell: number): XY[] {
 interface Feeler {
   stock: Box;
   radius: number;
-  minY: number;
+  /** The lowest Y where the tool stays clear of what is below, for a tip at this depth. */
+  minY: (z: number) => number;
   back: Matrix;
   spots: XY[];
   stands: ((p: readonly [number, number, number]) => boolean) | null;
@@ -138,8 +140,9 @@ function feel({ stock, radius, minY, back, spots, stands, shankMeets }: Feeler, 
   const heights: number[] = [];
   for (let h = Math.min(0.35, height * 0.9); h <= height; h += 0.5) heights.push(z + h);
   if (!heights.length) heights.push(z + 0.35);
+  const lowest = minY(z);
   return (x, y): Meets => {
-    if (y < minY || shankMeets?.(x, y, z)) return 'blocked';
+    if (y < lowest || shankMeets?.(x, y, z)) return 'blocked';
     const dx = Math.max(stock[0] - x, 0, x - stock[3]);
     const dy = Math.max(stock[1] - y, 0, y - stock[4]);
     if (dx * dx + dy * dy > (radius - EDGE_SLACK) ** 2) return 'air';
@@ -218,9 +221,10 @@ function clearArea(writer: PathWriter, tracks: Track[][], step: number, cut: Par
   }
 }
 
-/** Turns a level view about the tool, so that up from the table is up in the view. */
+/** Turns a view about the tool, so that up from the table is up in the view, as far as it isn't towards the tool. */
 function tableDown(pose: Matrix): Matrix {
-  const [x, y] = [pose[2], pose[5]];
+  const across = Math.hypot(pose[2], pose[5]);
+  const [x, y] = [pose[2] / across, pose[5] / across];
   return x === 0 && y === 1 ? SAME : [y, -x, 0, x, y, 0, 0, 0, 1];
 }
 const turnPath = (path: SidePlan['path'], m: Matrix): SidePlan['path'] =>
@@ -236,7 +240,7 @@ const turnPath = (path: SidePlan['path'], m: Matrix): SidePlan['path'] =>
 export function planSide(input: SideInput, layout: Layout, side: Side, done: SidePlan[], cell: number): SideResult {
   const { tool, cutting } = input;
   const fromAbove = side.pose[8] === 1;
-  if (!fromAbove && side.pose[8] !== 0) throw new Error(`Side "${side.id}" is neither from above nor level`);
+  if (side.pose[8] < 0) throw new Error(`Side "${side.id}" looks at the part from below`);
   // planned with the table at the bottom of the view, and turned back to how the mill holds it at the end
   const upright = fromAbove ? SAME : tableDown(side.pose);
   const pose = multiply(upright, side.pose);
@@ -257,7 +261,13 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   // from a level side, Y of the view is height above the table
   // over a post there is room to pass the holder above the jaws, wherever the vise ends
   const [lowestCut, lowestHolder] = layout.post ? [layout.aboveJaws, layout.aboveJaws - rules.gripGap] : [Math.max(layout.part[2], layout.aboveJaws), layout.table];
-  const minY = fromAbove ? -Infinity : Math.max(lowestCut + radius + (tool.shankDiameter > tool.diameter ? wider : 0), lowestHolder + tool.holderRadius + rules.holderGap);
+  const cutterAbove = radius + (tool.shankDiameter > tool.diameter ? wider : 0);
+  const levelY = Math.max(lowestCut + cutterAbove, lowestHolder + tool.holderRadius + rules.holderGap);
+  const [up, towards] = [pose[5], pose[8]]; // how much of up from the table is up in the view, and towards the tool
+  // tilted, the whole end of the tool and of the holder stays over the jaws, wherever the vise ends
+  const tiltedY = (z: number) =>
+    Math.max((lowestCut - towards * z) / up + cutterAbove, (layout.aboveJaws - rules.gripGap + rules.angledHolderGap - towards * (z + tool.stickOut)) / up + tool.holderRadius);
+  const minY = fromAbove ? () => -Infinity : side.angled ? tiltedY : () => levelY;
   const flats = flatFaces(layout.post ? move(layout.triangles, pose) : triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
   const { rough, fine, allowance } = levels(stops, top, cutting);
@@ -276,7 +286,8 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     }
 
   const heights = new HeightMap(stock, cell);
-  const stands = done.length ? standing(layout.stock, done) : null;
+  // seen at an angle, the box around the blank is mostly air
+  const stands = done.length || (!fromAbove && side.pose[8] !== 0) ? standing(layout.stock, done) : null;
   // close together, because a spike can be thinner than the gaps between a few spots
   const around = [0, 1].flatMap((cells) => {
     const r = Math.max(radius, tool.shankDiameter / 2 - cell * cells);
@@ -334,18 +345,20 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
       const probe = feel(feeler, face.z, cutting.depthPerPass);
       const onFace: Probe = (x, y) => {
         const meets = probe(x, y);
-        return meets === 'stock' && !covers(region, x, y) ? 'air' : meets;
+        if (meets === 'blocked') return meets;
+        // the sides before left stairs on a slanted face that are too fine to feel, so all of it gets a pass
+        return covers(region, x, y) && (side.angled || meets === 'stock') ? 'stock' : 'air';
       };
       area(face.z, face.z + allowance, onFace, stepOf(cutting.finish.sidewaysStep));
     }
     writer.lift();
 
     writer.stage('walls');
-    // extra fine steps only where the wall is not upright
+    // extra fine steps only where the wall is not upright. At an angle nearly all is, and the sides before did those
     const wanted = new Set(rough.map((l) => l.z));
     fine.forEach((z, i) => {
       const next = fine[i + 1];
-      if (next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > SAME_AREA) wanted.add(z);
+      if (!side.angled && next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > SAME_AREA) wanted.add(z);
     });
     let last = top;
     for (const z of fine) {
