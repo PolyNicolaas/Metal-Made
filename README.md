@@ -40,9 +40,10 @@ npm run check   # types, tests and a full build
 - Every catalog value has a unit and a source: published, measured or a guess.
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
 - A plan with a problem never becomes gcode.
-- The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem.
+- The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem, every number is measured, and none of them looks wrong.
 - The gcode stops for the person at every tool change and after every turn to a chosen side, and applies the length of the new tool before it moves down.
-- Before each tool cuts, the gcode has the mill compare its own position with Setup, so a leftover work offset or a wrong tool length stops the program. The tool then comes down slowly with the spindle off, and the program waits for the person to look. `packages/gcode/src/rules.json` holds the numbers.
+- Before each tool cuts, the gcode has the mill compare its own position with Setup, so a leftover work offset or a wrong tool length stops the program. The tool then comes down slowly with the spindle off, over a corner of the blank where the mill can reach one, and the program waits for the person to look. `packages/gcode/src/rules.json` holds the numbers.
+- Where an earlier pass couldn't come, the planner takes what still stands in passes, instead of going straight down or cutting it all at once.
 - A later tool only cuts what the earlier ones left. A shank thicker than its cutter stays clear of the part.
 
 ## Improvements
@@ -54,7 +55,7 @@ Under Plan, each of these can be turned on or off. None changes the design.
 - **Small steps**: turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
 - **Advice** and **warnings about details** (on at first): work on a coarse grid, so they miss leftovers under about half a millimetre.
 
-A tool only cuts along part of its length. Deeper than that, the planner keeps the smooth shank `shankGap` off the walls (`packages/toolpath/src/rules.json`), and the simulator checks by itself whether it rubs.
+A tool only cuts along part of its length. Deeper than that, the planner keeps the smooth shank `shankGap` off the walls (`packages/toolpath/src/rules.json`), and the simulator checks by itself whether it rubs. Plan warns when that leaves the walls too thick, and the simulator measures the walls on a finer grid than the rest and warns when too much of the surface isn't to size.
 
 Under each tool, Plan has settings for how much each rough and finishing pass cuts, and for the speeds. The post has a width and a height, and the small steps an angle. Each starts at a suggestion for the tool and material. A material's file can hold a careful depth and a finishing depth, which are then suggested instead of the deepest advised pass. Plan warns about values past the advice, and the simulator checks the gcode that follows from them: how much the tool removes, how far it moves per turn, and how fast it goes down.
 
@@ -96,9 +97,9 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a side that faces down, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 
-**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends.
+**A tool's file holds** its shape, diameter, cutting length, shank and flutes. It can also hold its part number, overall length, `reach` (for a tool with a thinner neck) and `cuts`, the materials it is made for. The workshop lists every tool that fits a collet of the mill's holders. Planning offers only flat end mills without a thin neck, the only ones that `packages/toolpath` and `packages/simulator` know. The advice leaves out tools made for another material. Feeds and speeds follow from the material's file, and so does how easily a post bends. A material with `notReady` can be chosen, but no path is made for it. Aluminium has it, because it needs cuts that never use the tool's full width.
 
-**A holder's file holds** its length, its nut and its `collets`: their sizes, and how much thinner a shank each can still hold.
+**A holder's file holds** its length, its nut and its `collets`: their sizes, and how much thinner a shank each can still hold. `grip` is how much of a tool the collet must hold at least. With the tool's overall length, it tells how far the tool may stick out.
 
 `checks/made-up-mills.ts` has two mills that don't exist, one with other turning axes and one with none. `checks/other-mills.test.ts` plans, writes and simulates the sample on both.
 

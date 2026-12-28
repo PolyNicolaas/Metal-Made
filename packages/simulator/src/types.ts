@@ -69,6 +69,7 @@ export type IssueCode =
   | 'bites-too-much'
   | 'plunges-too-fast'
   | 'unfinished'
+  | 'not-to-size'
   | 'bends'
   | 'cut-loose';
 
@@ -119,6 +120,9 @@ export interface Comparison {
   /** Share of the finished surface that is closer to the design than `close`. */
   share: number;
   close: number;
+  /** Share that is left more than `tooThick` too thick. */
+  thick: number;
+  tooThick: number;
 }
 
 export interface Simulation {

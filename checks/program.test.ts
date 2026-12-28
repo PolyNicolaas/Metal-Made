@@ -93,6 +93,7 @@ describe('the sample job', () => {
       ['a fast move through the blank', 'rapid-through-stock', (g) => g.replace(/^G1 /gm, 'G0 ')],
       ['an unknown code', 'unknown-code', (g) => g.replace('G21', 'G21 G33')],
       ['a damaged line', 'unreadable-line', (g) => g.replace('G21', 'G21\nX1..2')],
+      ['a line with the same letter twice', 'unreadable-line', (g) => g.replace('G21', 'G21\nG0 X1. X2.')],
       ['a work offset the mill still has', 'stops-itself', (g) => g.replace('#5421', '[#5421 + 1]')],
       ['no units', 'no-units', (g) => g.replace('G21', '')],
       ['no tool length', 'stops-itself', (g) => g.replace(/^G43.*$/gm, '')],
@@ -120,10 +121,12 @@ describe('the sample job', () => {
       const lines = gcode.split('\n');
       const down = lines.findIndex((l) => l.startsWith('G1 '));
       expect(lines[down]).toMatch(/^G1 Z[-\d.]+ F200$/);
-      expect(lines[down + 1]).toMatch(/^\(MSG,The tip of T1 must now be 5 mm further out than the top face/);
+      expect(lines[down + 1]).toMatch(/^\(MSG,The tip of T1 must now be 5 mm further out than the top face of the blank, and right in line with one of its corners/);
       expect(lines.slice(down + 2, down + 4)).toEqual(['M0', 'S10000 M3']);
       expect(lines.slice(0, down).some((l) => /M3$/.test(l))).toBe(false);
       const { steps } = simulate(gcode, input);
+      const [x, y] = steps.find((s) => s.kind === 'feed')!.tip;
+      expect([Math.abs(x), Math.abs(y)]).toEqual([input.stock[3], input.stock[4]].map((v) => expect.closeTo(v, 3)));
       expect(steps.find((s) => s.kind === 'feed')!.tip[2]).toBeCloseTo(input.stock[5] + 5, 3);
     });
 
@@ -141,7 +144,7 @@ describe('the sample job', () => {
       const short = settle(job, triangles, mill!, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
       const cut = plan(planInput(job, short, triangles));
       expect(cut.findings.map((f) => f.code)).toContain('limited-by-travel');
-      expect(simulate(writeGcode(cut, gcodeJob(short, 'x')), simulatorInput(short, cut)).issues.map((i) => i.code)).toEqual(['unfinished']);
+      expect(simulate(writeGcode(cut, gcodeJob(short, 'x')), simulatorInput(short, cut)).issues.map((i) => i.code)).toEqual(['unfinished', 'not-to-size']);
     }, 30_000);
 
     it('notices a vise in the way, and says when its size is a guess', () => {
@@ -221,7 +224,7 @@ describe('a job with two tools', () => {
     expect(parts).toHaveLength(2);
     for (const part of parts) {
       expect(part.match(/^\(MSG,.*comes down slowly/gm)).toHaveLength(1);
-      expect(part.search(/^G1 Z\S+ F200$/m)).toBeGreaterThan(part.search(/^G4 /m));
+      expect(part.search(/^G1 Z\S+ F200$/m)).toBeGreaterThan(part.search(/^G4 P\[/m));
       expect(part.search(/ M3$/m)).toBeGreaterThan(part.search(/^G1 Z\S+ F200$/m));
     }
   });

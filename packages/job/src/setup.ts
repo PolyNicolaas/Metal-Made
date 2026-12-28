@@ -1,6 +1,6 @@
 import type { Mill } from '@metal-made/catalog';
 import { toolMeasurements, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
-import type { SettledJob } from './settle';
+import type { SettledJob, SettledTool } from './settle';
 import start from './starting-values.json';
 
 /** What each number that can't be measured in one go is worked out from. */
@@ -138,6 +138,15 @@ export function doubtsAbout(key: Measurement, { measured: m, suggested, guesses,
   if (known(...HEIGHTS) && underside >= m.jawTop) doubts.push({ code: 'not-held', value: underside - m.jawTop });
   return doubts;
 }
+
+/** How far a measured tool length is from what the holder and the tool should give, once that is too far. */
+export function offsetFar({ measured, suggested }: SettledTool): number | null {
+  const away = Math.abs(measured.offset - suggested.measured.offset);
+  return away > start.offsetTolerance ? away : null;
+}
+
+/** Whether any number can't be right. No program should be made from it. */
+export const hasDoubts = (settled: SettledJob): boolean => settled.tools.some((t) => offsetFar(t) !== null || unitSlip(t.measured.stickOut, t.suggested.measured.stickOut) !== null) || Object.keys(settled.measured).some((k) => doubtsAbout(k as Measurement, settled).length > 0);
 
 /** How much of the blank's height is between the jaws, once that is measured. */
 export const heldBy = ({ measured: m, guesses }: SettledJob): number | null => (HEIGHTS.some((k) => guesses.includes(k)) ? null : m.jawTop - Math.max(0, m.stockTop - m.stockZ));

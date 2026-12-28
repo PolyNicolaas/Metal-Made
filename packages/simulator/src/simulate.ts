@@ -21,6 +21,9 @@ const FEED_STEP = 1.5;
 const RAPID_STEP = 0.75;
 const MAX_LOAD = 1.3; // the grid makes a full-width cut look up to a tenth heavier than it is
 const MAX_LEFT = 0.5;
+const MAX_THICK = 0.1; // share of the surface
+const FINE_CELL = 0.1;
+const MOST_FINE_CELLS = 4e6;
 
 interface Axes {
   x: number;
@@ -49,6 +52,7 @@ function readLine(raw: string, parameter: (number: number) => number): Line | nu
     for (const [letter, number] of readWords(code, parameter)) {
       if (letter === 'G') line.g.push(number);
       else if (letter === 'M') line.m.push(number);
+      else if (line.values[letter] !== undefined) return null; // controllers refuse a letter that comes twice
       else line.values[letter] = number;
     }
   } catch (error) {
@@ -74,7 +78,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const centre = { x: mill.centre.x.value, y: mill.centre.y.value };
   const maxFeed = mill.maxFeed.value;
   const steps: Step[] = [];
-  const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; cut: boolean })[] = [];
+  const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; fine: HeightMap; cut: boolean })[] = [];
   const colliders = tools.map((tool) => new Collider(input, tool, views, cell));
   const issues = new Map<string, Issue>();
 
@@ -87,6 +91,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     else issues.set(key, { level, code, line: lineNumber, time: when, count: 1, ...more });
   };
 
+  /** Only for measuring the result, so it can be finer than what every move is checked with. */
+  const fineCell = (b: Box) => Math.max(FINE_CELL, Math.sqrt(((b[3] - b[0]) * (b[4] - b[1])) / MOST_FINE_CELLS));
   const viewAt = (angles: number[]): number => {
     const id = angles.join('|');
     const seen = views.findIndex((v) => v.id === id);
@@ -100,7 +106,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
         box[k + 3] = Math.max(box[k + 3]!, v);
       });
     }
-    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, angles), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), cut: false }) - 1;
+    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, angles), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), fine: new HeightMap(box, fineCell(box)), cut: false }) - 1;
   };
 
   // what the controller remembers from line to line
@@ -222,6 +228,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       const rubbed = shankDiameter <= diameter ? rub(v.heights, a, b, shankDiameter / 2, cuttingLength, standsFor(v)) : 0;
       if (rubbed) report('warning', 'shank-rubs', { value: rubbed });
       v.slack.cut(...a, ...b, radius - FACET_SLACK);
+      v.fine.cut(...a, ...b, radius);
     }
   };
 
@@ -329,7 +336,10 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   }
   const comparison = compare(input.part, stock, views.filter((v) => v.cut), cell);
   // a program that only tests the mill leaves the blank as it was
-  if (views.some((v) => v.cut) && comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
+  if (views.some((v) => v.cut)) {
+    if (comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
+    if (comparison.thick > MAX_THICK) report('warning', 'not-to-size', { value: Math.round(comparison.thick * 100), detail: String(comparison.tooThick) });
+  }
   const bent = bend(input, views.filter((v) => v.cut), cell);
   if (bent === Infinity) report('problem', 'cut-loose');
   else if (bent > input.mostBend) report('warning', 'bends', { value: bent });

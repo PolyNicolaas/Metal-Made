@@ -10,6 +10,11 @@
     "usual": {
       "basis": "guess",
       "title": "Usual for this size. Check yours."
+    },
+    "length": {
+      "basis": "published",
+      "title": "Common 1/8 inch end mill with 1/2 inch of cutting edge",
+      "url": "https://www.lawsonproducts.com/products/solid-carbide-end-mill-2-flute-single-end-1-8-14861"
     }
   },
   "shape": "flat-end-mill",
@@ -32,5 +37,10 @@
     "value": 3.175,
     "unit": "mm",
     "from": "size"
+  },
+  "overallLength": {
+    "value": 38.1,
+    "unit": "mm",
+    "from": "length"
   }
 }

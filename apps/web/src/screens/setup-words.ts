@@ -1,6 +1,7 @@
-import type { SettledJob, SetupStep } from '@metal-made/job';
+import type { SettledJob, SettledTool, SetupStep } from '@metal-made/job';
 import text from '../config/text.json';
 import type { LengthUnit, ReadFrom, Units } from '../job/use-units';
+import { fill, showNumber } from '../ui/format';
 
 const t = text.setup;
 
@@ -17,6 +18,8 @@ export const readFrom = (step: SetupStep): ReadFrom => (step.kind === 'measure' 
 /** The number of a step as the job has it now, a guess included. */
 export const valueOf = (step: SetupStep, settled: SettledJob): number | null =>
   step.kind === 'measure' ? settled.measured[step.key] : step.kind === 'measure-tool' ? settled.tools[step.tool]!.measured[step.key] : null;
+
+export const looselyHeld = ({ tool, mostStickOut }: SettledTool) => fill(t.tool.looselyHeld, { length: showNumber(tool.overallLength?.value ?? 0, 1), most: showNumber(mostStickOut ?? 0, 1) });
 
 export const other = (unit: LengthUnit): LengthUnit => (unit === 'mm' ? 'in' : 'mm');
 export const showIn = (units: Units, step: SetupStep, mm: number) => units.show(mm, units.unit(readFrom(step)));

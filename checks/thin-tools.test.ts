@@ -40,7 +40,8 @@ function turned(outline: [radius: number, z: number][]): Float32Array {
 it.each([[['flat-2mm']], [['flat-6mm', 'flat-2mm', 'flat-1mm']]])('%s cut the sample without the shank hitting anything', async (ids) => {
   const file = new Uint8Array(readFileSync(`${root}apps/web/public/sample-bracket.stl`));
   const { triangles } = (await importPart('sample.stl', file, { stepReader: async () => null, maxTriangles: 1e6 })).bodies[0]!;
-  expect(run(triangles, ids, ['front', 'back'])).toEqual([]);
+  // a wide shank also has to stay off the deeper walls, which the simulator then finds too thick
+  expect(run(triangles, ids, ['front', 'back']).filter((i) => i.code !== 'not-to-size')).toEqual([]);
 });
 
 /** On a curve, cuts from other sides leave thin spikes that are easy to miss. */

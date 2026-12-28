@@ -1,8 +1,9 @@
-import type { SettledJob } from '@metal-made/job';
+import { isLooselyHeld, type SettledJob } from '@metal-made/job';
 import type { Finding } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { PlanState } from '../job/use-plan';
 import { fill, showAmount, showNumber } from '../ui/format';
+import { looselyHeld } from './setup-words';
 
 const t = text.plan;
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -28,6 +29,8 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
     fill(t.findings[code], {
       side: sideName(side),
       axis: axis?.toUpperCase() ?? '',
+      material: settled.material.name,
+      why: settled.material.notReady?.why ?? '',
       ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, showNumber(v, k === 'volume' ? 0 : 1)])),
     });
   const words = (f: Finding) => (f.tool !== undefined && settled.tools.length > 1 ? fill(t.about, { number: String(f.tool), finding: inWords(f) }) : inWords(f));
@@ -44,6 +47,14 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
             <li key={`past ${number}`} className="warn">
               {settled.tools.length > 1 && `T${number}: `}
               {fill(t.pastAdvice, { values: list.format(past.map((key) => t.values[key].toLowerCase())) })}
+            </li>
+          ) : null,
+        )}
+        {settled.tools.map((own) =>
+          isLooselyHeld(own) ? (
+            <li key={`held ${own.number}`} className="warn">
+              {settled.tools.length > 1 && `T${own.number}: `}
+              {looselyHeld(own)}
             </li>
           ) : null,
         )}

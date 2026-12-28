@@ -1,5 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
-import { turnBox, type Move, type Plan, type Side } from '@metal-made/toolpath';
+import { turnBox, type Box, type Move, type Plan, type Side } from '@metal-made/toolpath';
 import rules from './rules.json';
 import words from './words.json';
 
@@ -102,6 +102,19 @@ function startProgram({ mill }: GcodeJob) {
 }
 const toolWords = ({ number, name, stickOut }: GcodeTool) => ({ number, tool: name, stickOut: short(stickOut) });
 
+/** The corner of the blank where the person can best see if the tool is in the right place, or null when the mill can't get there. */
+function cornerToSee([x0, y0, , x1, y1]: Box, { pose }: Side, start: { x: number; y: number }, { travel, centre }: Mill): [number, number] | null {
+  // as far from the table as it gets, then as near to the start
+  const rank = ([x, y]: [number, number]) => [pose[2]! * x + pose[5]! * y, -Math.hypot(x - start.x, y - start.y)] as const;
+  const within = (v: number, { min, max }: { min: number; max: number }) => v >= min && v <= max;
+  const corners = ([[x0, y0], [x0, y1], [x1, y0], [x1, y1]] as [number, number][]).filter(([x, y]) => within(x + centre.x.value, travel.x) && within(y + centre.y.value, travel.y));
+  corners.sort((a, b) => {
+    const [p, q] = [rank(a), rank(b)];
+    return Math.abs(q[0] - p[0]) > 1e-6 ? q[0] - p[0] : q[1] - p[1];
+  });
+  return corners[0] ?? null;
+}
+
 /** Writes a plan as gcode, with a stop for the person at every tool change and turn of the table. */
 export function writeGcode(plan: Plan, job: GcodeJob): string {
   if (!plan.usable) throw new Error('A plan with problems must not become gcode');
@@ -131,10 +144,10 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
 
   let looked = false; // whether the person has seen the table turned to a level side
   let loaded: number | null = null;
-  const seen = new Set<number>(); // tools that the person has seen come down
   for (const { side, path, tool: toolNumber } of plan.sides) {
     const tool = tools.find((t) => t.number === toolNumber)!;
-    if (loaded !== toolNumber) {
+    const first = loaded !== toolNumber; // the person has not seen this tool come down yet
+    if (first) {
       if (loaded !== null) p.pullBack();
       p.load(tool);
       loaded = toolNumber;
@@ -143,8 +156,6 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
     p.pullBack();
     p.turnTable(side);
     // a small step from a side that was right is right too, and a stop at each would take all day
-    const first = !seen.has(toolNumber);
-    seen.add(toolNumber);
     if (!side.between || !looked || first) {
       const check = side.between ? fill(words.checkTurn, { side: side.name }) : fill(words.check, { side: side.name.toLowerCase() });
       p.message(first ? words.slowly : '{check}', { check, number: tool.number });
@@ -164,18 +175,22 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       }
       const at = { x: number(item.x), y: number(item.y), z: number(item.z) };
       if (!last) {
-        // over the start first, then down
-        out.push(`G0 X${at.x} Y${at.y}`);
-        code = first ? 'G1' : 'G0';
         if (first) {
-          // a wrong length shows here, before anything moves fast near the blank
+          // a wrong length or a blank in another place shows here, before anything moves fast near it
+          const corner = side.between ? null : cornerToSee(turnBox(side.pose, plan.stock), side, item, mill);
+          const over = corner ? { x: number(corner[0]), y: number(corner[1]) } : at;
           feed = rules.firstApproachFeed;
-          out.push(`G1 Z${at.z} F${feed}`);
-          const height = short(item.z - turnBox(side.pose, plan.stock)[5]);
-          p.message(side.between ? words.aboveTurned : words.above, { number: tool.number, height, side: side.name.toLowerCase() });
+          out.push(`G0 X${over.x} Y${over.y}`, `G1 Z${at.z} F${feed}`);
+          p.message(corner ? words.above : words.aboveTurned, { number: tool.number, height: short(item.z - turnBox(side.pose, plan.stock)[5]), side: side.name.toLowerCase() });
           p.pause();
           p.spindleOn(tool.cutting.spindle);
-        } else out.push(`Z${at.z}`);
+          if (corner) out.push(`G0 X${at.x} Y${at.y}`);
+          code = corner ? 'G0' : 'G1';
+        } else {
+          // over the start first, then down
+          out.push(`G0 X${at.x} Y${at.y}`, `Z${at.z}`);
+          code = 'G0';
+        }
       } else {
         const line = moveLine(item.kind, at, last, code, feed, tool.cutting);
         if (!line) continue;

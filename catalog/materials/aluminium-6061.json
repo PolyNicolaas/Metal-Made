@@ -24,6 +24,10 @@
       "title": "Rough value, only used to estimate bending"
     }
   },
+  "notReady": {
+    "why": "Metal needs a tool made for it, and cuts that never use the tool’s full width.",
+    "from": "cautious"
+  },
   "density": {
     "value": 2.7,
     "unit": "g/cm3",

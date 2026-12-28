@@ -32,5 +32,10 @@
     "value": 3.175,
     "unit": "mm",
     "from": "usual"
+  },
+  "overallLength": {
+    "value": 38.1,
+    "unit": "mm",
+    "from": "usual"
   }
 }

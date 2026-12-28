@@ -293,9 +293,12 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   // and a little around it, because a cell's height is only right in its middle
   const reach = radius + cell / 2;
   for (let a = -reach; a <= reach; a += cell / 2) for (let b = -reach; b <= reach; b += cell / 2) if (Math.hypot(a, b) <= reach) underTool.push([a, b]);
-  const highest = ([x, y]: XY, from: number) => {
+  // the skin that the rough passes leave on a wall may come off at any depth, so it doesn't count as standing
+  const leave = cutting.finish?.leaveWalls ?? 0;
+  const wellUnder = underTool.filter(([a, b]) => Math.hypot(a, b) <= Math.max(cell / 2, radius - leave - cell));
+  const highestOf = (spots: XY[]) => ([x, y]: XY, from: number) => {
     let found = from;
-    for (const [a, b] of underTool)
+    for (const [a, b] of spots)
       for (let z = Math.min(top, heights.at(x + a, y + b)) - LOOK_DOWN / 10; z > found; z -= LOOK_DOWN) {
         if (outside(stock, x + a, y + b) || (feeler.stands && !feeler.stands(apply(back, x + a, y + b, z)))) continue;
         found = z;
@@ -306,10 +309,11 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     clear: top + rules.clearance,
     sidewaysStep: step,
     rampAngle: cutting.rampAngle,
-    highest,
+    highest: highestOf(underTool),
+    tallest: highestOf(wellUnder),
+    depthPerPass: cutting.depthPerPass,
     onMove: (a, b) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius),
   });
-  const leave = cutting.finish?.leaveWalls ?? 0;
   const area = (z: number, from: number, probe: Probe, across = step) => {
     const shadow = shadows.get(z)!;
     clearArea(writer, rings(shadow, stock, radius, across, leave, probe), across, { z, from, probe, wall: grow(shadow, radius + leave - WALL_SLACK) });

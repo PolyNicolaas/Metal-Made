@@ -3,7 +3,7 @@ import { CatalogError, loadCatalog, sourceOf } from './index';
 
 const mm = (value: number) => ({ value, unit: 'mm', from: 'made-up' });
 const sources = { 'made-up': { basis: 'guess', title: 'Made up for this test' } };
-const holder = { kind: 'holder', id: 'test-holder', name: 'Test holder', sources, length: mm(20), nutRadius: mm(8) };
+const holder = { kind: 'holder', id: 'test-holder', name: 'Test holder', sources, length: mm(20), nutRadius: mm(8), grip: mm(12) };
 const range = (min: number, max: number, unit: string) => ({ min, max, unit, from: 'made-up' });
 const say = { steps: ['Do it.'], from: 'made-up' };
 const mill = {

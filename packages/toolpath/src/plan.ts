@@ -10,12 +10,13 @@ const TRAVEL_SLACK = 0.005;
 const AXES = ['x', 'y', 'z'] as const;
 
 /** What is wrong before any path is made. */
-function check({ stock, mill, tools, sides, post: wanted }: PlanInput, { stock: s, part: p, post, aboveJaws }: Layout): Finding[] {
+function check({ stock, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, post, aboveJaws }: Layout): Finding[] {
   const out: Finding[] = [];
   const problem = (wrong: boolean, code: Finding['code'], more?: Partial<Finding>) => {
     if (wrong) out.push({ level: 'problem', code, ...more });
   };
   const underside = stock.top - stock.size[2];
+  problem(!canCutMaterial, 'material-not-ready');
   problem(p[0] < s[0] - SLACK || p[3] > s[3] + SLACK || p[1] < s[1] - SLACK || p[4] > s[4] + SLACK, 'part-outside-stock');
   problem(p[2] < s[2] - SLACK, 'part-too-tall');
   problem(underside < -SLACK, 'stock-below-table');
@@ -91,7 +92,7 @@ export function plan(input: PlanInput): Plan {
       }
       if (made.gouge > rules.maxGouge) findings.push({ level: 'problem', code: 'cuts-into-part', side: side.id, tool: tool.number, values: { depth: made.gouge } });
     }
-    if (offWalls) findings.push({ level: 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
+    if (offWalls) findings.push({ level: offWalls > rules.offWallsWarning ? 'warning' : 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
     if (!own.length && input.tools.length > 1) findings.push({ level: 'warning', code: 'tool-not-needed', tool: tool.number });
 
     const moves = own.flatMap((s) => s.path).filter((m) => m.kind !== 'stage');
