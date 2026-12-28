@@ -16,6 +16,8 @@ const STANDING = 0.05;
 const MAX_RINGS = 2000;
 const LOOK_DOWN = 0.1;
 const TOP_STEP = 0.1;
+const SAME_AREA = 0.3;
+const SHANK_FEEL = 0.8; // share of its gap that a shank looks into, so walls cut at the full gap stay reachable
 const OPPOSITE = 0.9999;
 
 /** The job as one of its tools sees it. */
@@ -28,8 +30,8 @@ export interface SideResult {
   findings: Finding[];
   /** Deepest place the path cuts into the part. */
   gouge: number;
-  /** Deepest cut below the top of the stock. */
-  depth: number;
+  /** How far the tool stays off some walls, to keep its shank from rubbing. */
+  offWalls: number;
 }
 
 /** Whether two sides look at the part from opposite directions. */
@@ -81,36 +83,36 @@ function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse[
 
 /** Whether a spot on the table still holds stock after the sides cut so far. */
 function standing(stock: Box, done: SidePlan[]) {
+  const cutBy = ({ view, heights }: SidePlan, p: readonly [number, number, number]) => {
+    const q = apply(view, ...p);
+    return heights.at(q[0], q[1]) < q[2] + STANDING;
+  };
+  let last = done[0]; // the side that cut one spot probably cut the next one too
   return (p: readonly [number, number, number]) => {
     for (let i = 0; i < 3; i++) if (p[i]! < stock[i]! || p[i]! > stock[i + 3]!) return false;
-    return done.every(({ view, heights }) => {
-      const q = apply(view, ...p);
-      return heights.at(q[0], q[1]) >= q[2] + STANDING;
-    });
+    if (last && cutBy(last, p)) return false;
+    const by = done.find((side) => side !== last && cutBy(side, p));
+    if (by) last = by;
+    return !by;
   };
 }
 
 const ring = (radius: number, n: number): XY[] => Array.from({ length: n }, (_, i) => [Math.cos((i * 2 * Math.PI) / n) * radius, Math.sin((i * 2 * Math.PI) / n) * radius]);
 
-/** The highest stock really standing at a spot. Remembered per cell, because thick shanks ask for it over and over. */
-function tops(map: HeightMap, stock: Box, stands: ((x: number, y: number, z: number) => boolean) | null) {
-  const known = new Float32Array(map.h.length).fill(NaN);
+/** Whether stock really stands above a height at a spot. It remembers how far down each cell is empty, because shanks ask for it over and over. */
+function standsAbove(map: HeightMap, stands: ((x: number, y: number, z: number) => boolean) | null, careful: boolean) {
+  const emptyTo = map.h.slice(); // what is empty stays so, because cutting only takes away
   const half = map.cell / 2;
-  const corners: XY[] = [[0, 0], [half, half], [half, -half], [-half, half], [-half, -half]];
-  const cutTo = new Float32Array(map.h.length); // how far this side had cut when it was looked up
-  return (x: number, y: number): number => {
-    const k = map.cellAt(x, y);
-    const top = map.h[k]!;
-    if (!stands) return top;
-    if (Number.isNaN(known[k]!) || cutTo[k] !== top) {
-      const [mx, my] = map.middleOf(k);
-      let z = top - TOP_STEP / 2;
-      // the corners too, because other sides cut across this cell
-      while (z > stock[2] && !corners.some(([a, b]) => stands(mx + a, my + b, z))) z -= TOP_STEP;
-      known[k] = z + TOP_STEP / 2;
-      cutTo[k] = top;
-    }
-    return known[k]!;
+  // the corners too, because other sides cut across this cell. A shank that could only rub needs less care than one that hits.
+  const corners: XY[] = careful ? [[0, 0], [half, half], [half, -half], [-half, half], [-half, -half]] : [[0, 0]];
+  return (k: number, height: number): boolean => {
+    const top = Math.min(map.h[k]!, emptyTo[k]!);
+    if (top <= height || !stands) return top > height;
+    const [mx, my] = map.middleOf(k);
+    let z = top - TOP_STEP / 2;
+    while (z > height && !corners.some(([a, b]) => stands(mx + a, my + b, z))) z -= TOP_STEP;
+    emptyTo[k] = z + TOP_STEP / 2;
+    return z > height;
   };
 }
 
@@ -246,22 +248,31 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const stock = turnBox(pose, layout.stock);
   const top = stock[5];
   const { floor, findings, reachable } = depthLimit(input, layout, side, fromAbove, stock, boxOf(triangles));
-  if (!reachable) return { plan: null, findings, gouge: 0, depth: 0 };
+  if (!reachable) return { plan: null, findings, gouge: 0, offWalls: 0 };
 
-  // a shank wider than the cutter must stay clear of what stands above the cutting edges
-  const wider = tool.shankDiameter > tool.diameter ? tool.shankDiameter / 2 - radius + rules.shankGap : 0;
+  // the smooth shank must stay clear of what stands above the cutting edges, even when it is no wider than they are
+  const wider = Math.max(0, tool.shankDiameter / 2 - radius + rules.shankGap);
 
   // from a level side, Y of the view is height above the table
   // over a post there is room to pass the holder above the jaws, wherever the vise ends
   const [lowestCut, lowestHolder] = layout.post ? [layout.aboveJaws, layout.aboveJaws - rules.gripGap] : [Math.max(layout.part[2], layout.aboveJaws), layout.table];
-  const minY = fromAbove ? -Infinity : Math.max(lowestCut + radius + wider, lowestHolder + tool.holderRadius + rules.holderGap);
+  const minY = fromAbove ? -Infinity : Math.max(lowestCut + radius + (tool.shankDiameter > tool.diameter ? wider : 0), lowestHolder + tool.holderRadius + rules.holderGap);
   const flats = flatFaces(layout.post ? move(layout.triangles, pose) : triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
   const { rough, fine, allowance } = levels(stops, top, cutting);
   const depths = new Set([...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);
   const atShank = (z: number) => z + tool.cuttingLength;
-  const slices = shadowsAt(triangles, [...new Set([...depths].flatMap((z) => (wider ? [z, atShank(z)] : [z])))].sort((a, b) => b - a));
-  const shadows = new Map([...depths].map((z) => [z, wider ? union([...slices.get(z)!, ...grow(slices.get(atShank(z))!, wider)]) : slices.get(z)!]));
+  const shadows = shadowsAt(triangles, [...depths].sort((a, b) => b - a));
+  // stock beside the shank stands as wide as the first pass below that height left it, which kept its own distance too
+  const offWall = new Map<number, number>();
+  if (wider)
+    for (const z of [...depths].sort((a, b) => b - a)) {
+      const beside = atShank(z) < top && rough.find((l) => l.cut <= atShank(z));
+      if (!beside || beside.cut <= z) continue;
+      const kept = union([...shadows.get(z)!, ...grow(shadows.get(beside.cut)!, wider)]);
+      if (areaOf(kept) - areaOf(shadows.get(z)!) > SAME_AREA) offWall.set(z, wider + (offWall.get(beside.cut) ?? 0));
+      shadows.set(z, kept);
+    }
 
   const heights = new HeightMap(stock, cell);
   const stands = done.length ? standing(layout.stock, done) : null;
@@ -270,8 +281,11 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     const r = Math.max(radius, tool.shankDiameter / 2 - cell * cells);
     return ring(r, Math.ceil((2 * Math.PI * r) / (2 * cell)));
   });
-  const topOf = tops(heights, stock, stands && ((x, y, z) => stands(apply(back, x, y, z))));
-  const shankMeets = (x: number, y: number, z: number) => around.some(([a, b]) => !outside(stock, x + a, y + b) && topOf(x + a, y + b) > atShank(z) + STANDING);
+  const above = standsAbove(heights, stands && ((x, y, z) => stands(apply(back, x, y, z))), tool.shankDiameter > tool.diameter);
+  const wideMeets = (x: number, y: number, low: number) => around.some(([a, b]) => !outside(stock, x + a, y + b) && above(heights.cellAt(x + a, y + b), low));
+  const sameMeets = (x: number, y: number, low: number) => heights.someAround(x, y, radius - cell, radius + rules.shankGap * SHANK_FEEL, (k) => above(k, low));
+  const meets = tool.shankDiameter > tool.diameter ? wideMeets : sameMeets;
+  const shankMeets = (x: number, y: number, z: number) => atShank(z) + STANDING < top && meets(x, y, atShank(z) + STANDING);
   const feeler: Feeler = { stock, radius, minY, back, spots: toolSpots(radius, cell), stands, shankMeets: wider ? shankMeets : null };
   // every cell under the tool, because a sliver can be thinner than the gaps between a few spots
   const underTool: XY[] = [];
@@ -323,7 +337,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     const wanted = new Set(rough.map((l) => l.z));
     fine.forEach((z, i) => {
       const next = fine[i + 1];
-      if (next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > 0.3) wanted.add(z);
+      if (next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > SAME_AREA) wanted.add(z);
     });
     let last = top;
     for (const z of fine) {
@@ -342,17 +356,15 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   }
 
   const path = writer.path.filter((item, i, all) => item.kind !== 'stage' || (all[i + 1] && all[i + 1]!.kind !== 'stage'));
-  if (!path.length) return { plan: null, findings: findings.length ? findings : [{ level: 'note', code: 'nothing-left', side: side.id }], gouge: 0, depth: 0 };
+  if (!path.length) return { plan: null, findings: findings.length ? findings : [{ level: 'note', code: 'nothing-left', side: side.id }], gouge: 0, offWalls: 0 };
 
   const slack = new HeightMap(stock, cell);
   let previous = null;
-  let lowest = top;
   for (const m of path) {
     if (m.kind === 'stage') continue;
     if (previous) slack.cut(previous.x, previous.y, previous.z, m.x, m.y, m.z, radius - FACET_SLACK);
-    lowest = Math.min(lowest, m.z);
     previous = m;
   }
   const gouge = partTops(triangles, slack).reduce((worst, z, i) => Math.max(worst, z - slack.h[i]!), 0);
-  return { plan: { tool: tool.number, side, view: pose, path: turnPath(path, inverse(upright)), heights }, findings, gouge, depth: top - lowest };
+  return { plan: { tool: tool.number, side, view: pose, path: turnPath(path, inverse(upright)), heights }, findings, gouge, offWalls: Math.max(0, ...offWall.values()) };
 }

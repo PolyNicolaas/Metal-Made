@@ -105,7 +105,8 @@ function lieFor(input: AdviceInput, tool: AdviceTool): Advice['lie'] {
     return { turn, sides, left, cost };
   });
   const [now] = tried;
-  const best = tried.reduce((a, b) => (b.cost < a.cost ? b : a));
+  // fewer sides save time, which is no reason to leave more on the part
+  const best = tried.filter((t) => t.left <= now!.left + rules.survey.leastSpot).reduce((a, b) => (b.cost < a.cost ? b : a));
   return now!.cost - best.cost > rules.lie.better ? { turn: best.turn, sides: best.sides, left: best.left, leftNow: now!.left } : null;
 }
 
@@ -147,7 +148,7 @@ export function advise(input: AdviceInput): Advice {
   return {
     lie: lieFor(input, first),
     addSides: sidesFor(new Survey(triangles, rules.survey.coarseCells), input, first, chosen).sides,
-    tool: tools.length === 1 && own && (best.left < own.left - rules.tool.spare || best.tool.diameter > first.diameter) ? { id: best.tool.id, left: best.left, leftNow: own.left } : null,
+    tool: tools.length === 1 && own && (best.left < own.left - rules.tool.spare || (best.tool.diameter > first.diameter && best.left <= own.left + rules.survey.leastSpot)) ? { id: best.tool.id, left: best.left, leftNow: own.left } : null,
     post: low.count > 0,
     step: input.canTurn ? stepFor(triangles, sides.map((s) => s.look)) : null,
     corner: [box[0], box[1], box[2]],

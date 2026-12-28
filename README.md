@@ -48,9 +48,12 @@ npm run check   # types, tests and a full build
 
 Under Plan, each of these can be turned on or off. None changes the design.
 
-- **Standoff post** (off at first): leaves a square post between the part and the vise, so the holder stays clear of the jaws. The app sizes it from the tool's push and the material's `stiffness` and `cuttingForce`. The simulator measures what is really left of the post, and warns when the part could move too much. These are rough estimates.
-- **Small steps** (off at first): turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
+- When a part is opened, the app looks at its shape and turns on the sides, the post and the small steps that it needs. Safety and a clean match to the design come before cutting time, so no advice leaves more on the part to save time.
+- **Standoff post**: leaves a square post between the part and the vise, so the holder stays clear of the jaws. The app sizes it from the tool's push and the material's `stiffness` and `cuttingForce`. The simulator measures what is really left of the post, and warns when the part could move too much. These are rough estimates.
+- **Small steps**: turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
 - **Advice** and **warnings about details** (on at first): work on a coarse grid, so they miss leftovers under about half a millimetre.
+
+A tool only cuts along part of its length. Deeper than that, the planner keeps the smooth shank `shankGap` off the walls (`packages/toolpath/src/rules.json`), and the simulator checks by itself whether it rubs.
 
 Simulate can run the job again without the post and steps, and shows both results side by side.
 

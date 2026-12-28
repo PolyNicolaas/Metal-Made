@@ -1,6 +1,6 @@
 import type { Advice } from '@metal-made/advice';
 import type { Catalog } from '@metal-made/catalog';
-import { adviceInput } from '@metal-made/job';
+import { adviceInput, startAdvised } from '@metal-made/job';
 import { useEffect, useMemo, useState } from 'react';
 import settings from '../config/job.json';
 import type { JobState } from './use-job';
@@ -12,8 +12,8 @@ export interface AdviceState {
 }
 
 /** Looks at the part again after every change that matters to it, away from the page. */
-export function useAdvice({ job, triangles, settled }: JobState, catalog: Catalog, open: boolean): AdviceState {
-  const wanted = open && (job.improve.advice || job.improve.details);
+export function useAdvice({ job, change, triangles, settled }: JobState, catalog: Catalog, open: boolean): AdviceState {
+  const wanted = open && (job.asAdvised || job.improve.advice || job.improve.details);
   // cutting values and most measurements change nothing here, so typing them starts nothing
   const input = useMemo(() => (wanted && settled && triangles ? adviceInput(job, settled, triangles, catalog) : null), [wanted, job, settled, triangles, catalog]);
   const key = input && JSON.stringify({ ...input, triangles: job.turned });
@@ -40,5 +40,9 @@ export function useAdvice({ job, triangles, settled }: JobState, catalog: Catalo
       worker?.terminate();
     };
   }, [key, triangles, known]);
+  // a new part starts with what makes its cut safer and closer to the design
+  useEffect(() => {
+    if (known && job.asAdvised) change((j) => startAdvised(j, known.advice));
+  }, [known, job.asAdvised, change]);
   return { advice: known?.advice ?? null, busy: key !== null && !known };
 }

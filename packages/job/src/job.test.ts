@@ -1,5 +1,6 @@
+import type { Advice } from '@metal-made/advice';
 import { expect, it } from 'vitest';
-import { emptyJob, emptyTool, forNewPart, readJob, settle, suggestCutting, type Job } from './index';
+import { emptyJob, emptyTool, followAdvice, forNewPart, hasMore, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
 import type { Catalog, Material, Mill, Tool } from '@metal-made/catalog';
 
 const v = (value: number) => ({ value });
@@ -78,4 +79,22 @@ it('opens a job kept before it could have several tools', () => {
   const job = readJob(JSON.stringify(old))!;
   expect(job.measured.stockX).toBe(40);
   expect(job.tools).toEqual([{ toolId: 't3', holderId: 'h', number: 4, measured: { stickOut: 31, offset: -70 }, cutting: { ...cutting, feed: 300 } }]);
+});
+
+const spots = { points: new Float32Array(), volume: 0, count: 0 };
+const advice: Advice = { lie: null, addSides: ['near'], tool: null, post: true, step: 15, corner: [0, 0, 0], details: { tight: spots, tightTool: null, hidden: spots } };
+it('starts a new part with the sides, post and steps it needs, and never turns a choice off', () => {
+  const job = startAdvised(emptyJob, advice);
+  expect([job.asAdvised, job.sideIds, job.improve.post, job.improve.steps]).toEqual([false, ['near'], true, true]);
+  expect(hasMore(job, { ...advice, addSides: [] })).toBe(false);
+  expect(startAdvised(job, { ...advice, addSides: ['near'], post: false, step: null })).toEqual(job);
+  // a job still opens when the advice can't be worked out
+  expect(startAdvised(emptyJob, null)).toEqual({ ...emptyJob, asAdvised: false });
+  expect(forNewPart(job).asAdvised).toBe(true);
+});
+it('looks at the part once more when the advice changes the tool or how it lies', () => {
+  const turn = [1, 0, 0, 0, 0, -1, 0, 1, 0] as const;
+  const job = followAdvice({ ...emptyJob, asAdvised: false }, { ...advice, lie: { turn: [...turn], sides: ['near'], left: 1, leftNow: 9 }, tool: { id: 't1', left: 0, leftNow: 9 } });
+  expect([job.asAdvised, job.turned, job.sideIds, job.tools[0]!.toolId]).toEqual([true, [...turn], ['near'], 't1']);
+  expect(followAdvice(emptyJob, advice)).toEqual(startAdvised(emptyJob, advice));
 });

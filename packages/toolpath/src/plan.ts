@@ -76,20 +76,22 @@ export function plan(input: PlanInput): Plan {
     findings.some((g) => g.code === f.code && g.side === f.side && JSON.stringify(g.values) === JSON.stringify(f.values)) || (f.code === 'nothing-left' && sides.some((s) => s.side.id === f.side));
   input.tools.forEach((use) => {
     const { tool } = use;
-    let deepest = 0;
     const own: SidePlan[] = [];
+    let offWalls = 0;
     for (const side of input.sides) {
       const made = planSide({ ...input, ...use }, layout, side, sides, cell);
       // the small turns between sides are the app's own, so what they can't do is no news
-      if (!side.between) for (const f of made.findings) if (!said(f)) findings.push({ ...f, tool: tool.number });
+      if (!side.between)
+        for (const f of made.findings) if (!said(f)) findings.push({ ...f, tool: tool.number });
+      if (!side.between) offWalls = Math.max(offWalls, made.offWalls);
       if (made.plan) {
         own.push(made.plan);
         sides.push(made.plan);
         seconds += secondsOf(made.plan.path, use, input.mill.maxFeed);
       }
       if (made.gouge > rules.maxGouge) findings.push({ level: 'problem', code: 'cuts-into-part', side: side.id, tool: tool.number, values: { depth: made.gouge } });
-      deepest = Math.max(deepest, made.depth);
     }
+    if (offWalls) findings.push({ level: 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
     if (!own.length && input.tools.length > 1) findings.push({ level: 'warning', code: 'tool-not-needed', tool: tool.number });
 
     const moves = own.flatMap((s) => s.path).filter((m) => m.kind !== 'stage');
@@ -99,8 +101,6 @@ export function plan(input: PlanInput): Plan {
       const over = moves.reduce((worst, m) => Math.max(worst, min - (m[axis] + lift), m[axis] + lift - max), 0);
       if (over > TRAVEL_SLACK) findings.push({ level: 'problem', code: 'past-travel', axis, tool: tool.number, values: { distance: over } });
     }
-    // a thicker shank is kept clear of the part, one as wide as the cutter can only rub
-    if (tool.shankDiameter <= tool.diameter && deepest > tool.cuttingLength + SLACK) findings.push({ level: 'warning', code: 'shank-may-rub', tool: tool.number, values: { depth: deepest, length: tool.cuttingLength } });
   });
   if (!sides.length) findings.push({ level: 'problem', code: 'nothing-to-cut' });
   if (sides.length) {

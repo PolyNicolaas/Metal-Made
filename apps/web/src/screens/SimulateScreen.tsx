@@ -43,13 +43,16 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
   const { issues, steps, comparison, load, bend } = simulated.result;
   const bad = issues.some((i) => i.level === 'problem');
   const { time, end, playing, speed, setSpeed, seek, toggle } = playback;
+  const { guessed, all } = settled.asked;
+  const unsure = !bad && guessed > 0;
   const line = steps[stepAt(steps, time)]!.line;
   return (
     <>
       {head}
       <div role="status">
         <p>
-          <strong className={bad ? 'bad' : issues.length ? 'warn' : 'good'}>{bad ? t.bad : issues.length ? t.warned : t.clean}</strong>
+          <strong className={bad ? 'bad' : issues.length || unsure ? 'warn' : 'good'}>{bad ? t.bad : issues.length ? t.warned : unsure ? t.unsure : t.clean}</strong>
+          {unsure && ` ${fill(t.guesses, { n: String(guessed), all: String(all) })}`}
         </p>
       </div>
       <ul className="findings">
@@ -70,8 +73,8 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
         <button type="button" className="link" onClick={() => seek(load.time)}>
           {t.show}
         </button>
-        {settled.post && Number.isFinite(bend) && fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}
       </p>
+      {settled.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
       {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} clock={clock} />}
       <div className="player">
         <button type="button" onClick={toggle}>

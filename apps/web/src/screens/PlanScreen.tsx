@@ -1,5 +1,5 @@
 import type { Catalog, Tool, Unit } from '@metal-made/catalog';
-import { cuttingValues, emptyTool, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
+import { cuttingValues, emptyTool, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
@@ -7,7 +7,7 @@ import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
 import { fill } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
-import { Improvements, laid } from './Improvements';
+import { Improvements } from './Improvements';
 import { PlanResult } from './PlanResult';
 
 const t = text.plan;

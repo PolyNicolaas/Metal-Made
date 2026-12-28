@@ -181,6 +181,10 @@ describe('a job with two tools', () => {
     expect(simulated(edit(gcode))).toContain(code);
   });
 
+  it('notices a shank that rubs on what the cutter left', () => {
+    const run = simulate(gcode, { ...input, tools: input.tools.map((t) => ({ ...t, cuttingLength: 2 })) });
+    expect(run.issues.map((i) => i.code)).toContain('shank-rubs');
+  });
   it('notices a shank that is too thick for the cut', () => {
     const [first, second] = input.tools as [SimulatorInput['tools'][number], SimulatorInput['tools'][number]];
     const run = simulate(gcode, { ...input, tools: [first, { ...second, cuttingLength: 3, shankDiameter: 6 }] });

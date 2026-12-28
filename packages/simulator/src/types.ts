@@ -52,6 +52,7 @@ export type IssueCode =
   | 'past-travel'
   | 'hits'
   | 'hits-guessed-vise'
+  | 'shank-rubs'
   | 'cuts-with-spindle-off'
   | 'turns-inside-stock'
   | 'rapid-through-stock'

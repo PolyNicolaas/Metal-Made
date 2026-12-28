@@ -76,6 +76,8 @@ export const jobSchema = z.strictObject({
   measured,
   // added later, so jobs kept before then still open
   improve: improve.default(noImprovement),
+  /** Whether the app still has to look at the part, and turn on what gives it a safer and cleaner cut. */
+  asAdvised: z.boolean().default(true),
 });
 export type Job = z.infer<typeof jobSchema>;
 export type Measurement = keyof Job['measured'];
@@ -96,10 +98,14 @@ export const emptyJob: Job = {
   finish: true,
   measured: nothing(measurements),
   improve: noImprovement,
+  asAdvised: true,
 };
 
 /** The same job without what the improvements change about the cut. */
 export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details } });
+
+/** The same job with the part turned. The blank's sizes were for the way it lay before. */
+export const laid = (job: Job, turned: Matrix): Job => ({ ...job, turned, measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null } });
 
 /** Another part needs another blank. What belongs to the mill and tools stays. */
 export const forNewPart = (job: Job): Job => ({
@@ -107,6 +113,7 @@ export const forNewPart = (job: Job): Job => ({
   turned: emptyJob.turned,
   sideIds: [],
   improve: plainCut(job).improve,
+  asAdvised: true,
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
 });
 
@@ -114,6 +121,7 @@ export const forNewPart = (job: Job): Job => ({
 export const forNewMill = (job: Job): Job => ({
   ...job,
   sideIds: [],
+  asAdvised: true,
   measured: { ...emptyJob.measured, stockX: job.measured.stockX, stockY: job.measured.stockY, stockZ: job.measured.stockZ },
   tools: job.tools.map((t) => ({ ...emptyTool, toolId: t.toolId })),
 });

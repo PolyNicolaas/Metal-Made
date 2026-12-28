@@ -36,6 +36,7 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
   const [scene, setScene] = useState<PartScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [over, setOver] = useState(false);
+  const [path, setPath] = useState(true);
   const [chosen, setChosen] = useState<Look>('mill');
   // the finished part belongs to the end, so any other moment shows the tool at work
   const look = chosen === 'finished' && job && time < job.result.seconds ? 'part' : chosen;
@@ -57,6 +58,7 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
     return () => made.close();
   }, []);
   useEffect(() => scene?.show(shown), [scene, shown]);
+  useEffect(() => scene?.showPath(path), [scene, path]);
   useEffect(() => scene?.setJob(job), [scene, job]);
   useEffect(() => scene?.lookAt(look), [scene, look]);
   useEffect(() => scene?.playTo(time), [scene, job, time]);
@@ -109,6 +111,13 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
             </dl>
           )}
         </>
+      )}
+      {shown?.plan && !job && !failed && (
+        <div className="looks">
+          <button type="button" aria-pressed={path} onClick={() => setPath(!path)}>
+            {text.viewer.path}
+          </button>
+        </div>
       )}
       {shown?.plan && !job && !failed && (
         <ul className="legend">

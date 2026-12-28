@@ -55,3 +55,9 @@ it('asks for a post when the holder would come down to the vise', () => {
 it('needs no small turns for a square part', () => {
   expect(stepFor(slot(6), sides.map((s) => s.look))).toBeNull();
 });
+it('never offers a thicker tool, or another way to lie, that leaves more', () => {
+  // the thinner tool clears the slot, the thicker one all but a few mm³ of it
+  const { tool: better, lie } = advise(input(slot(6), { chosen: ['near'], tools: [tool(1)], allTools: [tool(3), tool(1)] }));
+  if (better) expect(better.left).toBeLessThanOrEqual(better.leftNow + 1);
+  if (lie) expect(lie.left).toBeLessThanOrEqual(lie.leftNow + 1);
+});

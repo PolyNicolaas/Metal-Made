@@ -65,8 +65,9 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
     camera.forgetBlank();
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
-  const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP && place !== CAMERA);
-  const advice = useAdvice(job, catalog, place === 'plan');
+  const planned = place !== 'part' && place !== WORKSHOP && place !== CAMERA;
+  const plan = usePlan(job, partName, planned && !job.job.asAdvised);
+  const advice = useAdvice(job, catalog, place === 'plan' || (planned && job.job.asAdvised));
   const comparison = useComparison(job);
   const cutPictures = useCutPictures(camera, pictures);
   const partCheck = usePartCheck(camera, mill, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));

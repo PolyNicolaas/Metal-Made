@@ -1,8 +1,8 @@
-import type { AdviceInput } from '@metal-made/advice';
+import type { Advice, AdviceInput } from '@metal-made/advice';
 import { reachOf } from '@metal-made/advice';
 import type { Catalog, Tool } from '@metal-made/catalog';
-import { move, type Triangles } from '@metal-made/toolpath';
-import type { Job } from './job';
+import { move, multiply, type Triangles } from '@metal-made/toolpath';
+import { emptyTool, laid, type Job } from './job';
 import { sideFor, type SettledJob } from './settle';
 import start from './starting-values.json';
 import { levelSides, lookOf } from './turns';
@@ -34,3 +34,24 @@ export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles,
     room: [x - around, y - around, mill.travel.z.max - offset - CLEARANCE + measured.tableOffset - spare],
   };
 }
+
+/** Cuts what the advice found, without changing the tool or the way the part lies. */
+export const startAdvised = (job: Job, advice: Advice | null): Job => ({
+  ...job,
+  asAdvised: false,
+  sideIds: [...job.sideIds, ...(advice?.addSides ?? []).filter((id) => !job.sideIds.includes(id))],
+  improve: { ...job.improve, post: job.improve.post || advice?.post === true, steps: job.improve.steps || advice?.step != null },
+});
+export const layAdvised = (job: Job, { turn, sides }: NonNullable<Advice['lie']>): Job => ({ ...laid(job, multiply(turn, job.turned)), sideIds: sides });
+/** Changed cutting values belong to the tool they were set for. */
+export const toolAdvised = (job: Job, toolId: string): Job => ({ ...job, tools: job.tools.map((own, i) => (i ? own : { ...own, toolId, cutting: emptyTool.cutting })) });
+
+/** Follows everything in the advice. With another tool or another way to lie, the app looks at the part once more. */
+export function followAdvice(job: Job, advice: Advice): Job {
+  const { lie, tool } = advice;
+  if (!lie && !tool) return startAdvised(job, advice);
+  const turned = lie ? layAdvised(job, lie) : job;
+  return { ...(tool ? toolAdvised(turned, tool.id) : turned), asAdvised: true };
+}
+/** Whether the advice asks for anything that the job doesn't do yet. */
+export const hasMore = ({ improve }: Job, { lie, tool, addSides, post, step }: Advice) => Boolean(lie || tool || addSides.length || (post && !improve.post) || (step !== null && !improve.steps));

@@ -3,6 +3,7 @@ import { Collider, type Pose } from './collide';
 import { bend } from './bend';
 import { compare } from './compare';
 import { poseOf } from './pose';
+import { rub } from './rub';
 import { cornersOf, inBox } from './solids';
 import type { Issue, Simulation, SimulatorInput, Step, View } from './types';
 
@@ -116,21 +117,23 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   // how hard the tool works, over stretches as long as the tool is wide
   const load = { share: 0, time: 0 };
   let stretch = { volume: 0, length: 0, seconds: 0 };
+  /** Whether a spot in one view still holds stock, going by what the other sides took. */
+  const standsFor = (own: (typeof views)[number]) => (x: number, y: number, z: number) => {
+    const p = apply(own.at.back, x, y, z);
+    if (!inBox(stock, ...p)) return false;
+    return views.every((v) => {
+      if (v === own || !v.cut) return true;
+      const q = apply(v.pose, ...p);
+      return v.heights.at(q[0], q[1]) > q[2];
+    });
+  };
   /** Stock a cut really takes away. What other sides already took from under it doesn't count. */
   const taken = (own: (typeof views)[number]) => {
     let volume = 0;
+    const stands = standsFor(own);
     const count = (k: number, from: number, to: number) => {
       const [x, y] = own.heights.middleOf(k);
-      for (let z = to + cell / 2; z < from; z += cell) {
-        const p = apply(own.at.back, x, y, z);
-        if (!inBox(stock, ...p)) continue;
-        const stands = views.every((v) => {
-          if (v === own || !v.cut) return true;
-          const q = apply(v.pose, ...p);
-          return v.heights.at(q[0], q[1]) > q[2];
-        });
-        if (stands) volume += cell ** 3;
-      }
+      for (let z = to + cell / 2; z < from; z += cell) if (stands(x, y, z)) volume += cell ** 3;
     };
     return { count, volume: () => volume };
   };
@@ -202,6 +205,9 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
       const { count, volume } = taken(v);
       v.heights.cut(...a, ...b, radius, count);
       if (kind === 'feed') work(volume(), distance, seconds);
+      const { cuttingLength, shankDiameter, diameter } = tools[using]!;
+      const rubbed = shankDiameter <= diameter ? rub(v.heights, a, b, shankDiameter / 2, cuttingLength, standsFor(v)) : 0;
+      if (rubbed) report('warning', 'shank-rubs', { value: rubbed });
       v.slack.cut(...a, ...b, radius - FACET_SLACK);
     }
   };
