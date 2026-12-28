@@ -1,6 +1,6 @@
 import type { Advice, AdviceInput } from '@metal-made/advice';
 import { reachOf } from '@metal-made/advice';
-import { madeForOther, toolsToPlanWith, type Catalog, type Tool } from '@metal-made/catalog';
+import { madeForOther, mayCut, toolsToPlanWith, type Catalog, type Tool } from '@metal-made/catalog';
 import { move, multiply, type Triangles } from '@metal-made/toolpath';
 import { laid, otherTool, type Job } from './job';
 import { sideFor, type SettledJob } from './settle';
@@ -13,7 +13,7 @@ const asTool = ({ id, diameter, cuttingLength }: Tool) => ({ id, diameter: diame
 /** The tools worth advising: one for each diameter. The chosen ones come first, then those known to suit the material. */
 function toolsToAdvise({ mill, material, tools }: SettledJob, catalog: Catalog): Tool[] {
   const chosen = tools.map((t) => t.tool);
-  const others = toolsToPlanWith(catalog, mill).filter((tool) => !madeForOther(tool, material));
+  const others = toolsToPlanWith(catalog, mill).filter((tool) => !madeForOther(tool, material) && mayCut(tool, material));
   const inOrder = [...chosen, ...others.filter((tool) => tool.cuts), ...others.filter((tool) => !tool.cuts)];
   return inOrder.filter((tool, i) => inOrder.findIndex((o) => o.diameter.value === tool.diameter.value) === i);
 }

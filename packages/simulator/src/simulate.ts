@@ -7,6 +7,7 @@ import { poseOf } from './pose';
 import { rub } from './rub';
 import { cornersOf, inBox } from './solids';
 import { readWords, UnreadableSum } from './sums';
+import { WidthGauge } from './width';
 import type { Issue, Moving, Simulation, SimulatorInput, Step, View } from './types';
 
 /** What this reader understands. A code must also be one that the mill knows. */
@@ -23,6 +24,10 @@ const ROUNDED = 0.02;
 const FEED_STEP = 1.5;
 const RAPID_STEP = 0.75;
 const MAX_LOAD = 1.3; // the grid makes a full-width cut look up to a tenth heavier than it is
+const WIDE = 2; // times the advised width. Where a strip meets a wall or a corner it is wider for a moment
+const WIDE_FOR = 0.1; // of the tool's diameter, which a cut may go on being that wide
+const MAX_WIDTH = 3; // never, however short
+const HIGHER = [0.35]; // of the deepest pass
 const MAX_LEFT = 0.5;
 /** How near each piece may pass, in mm. About as far off as a hand measurement and a simple shape can be together. The tip works closer to the jaws than the rest. */
 const NEAR: { of: Moving[]; gap: number }[] = [
@@ -78,7 +83,7 @@ function readLine(raw: string, parameter: (number: number) => number): Line | nu
  * nothing of the plan behind it, so a mistake in planning or writing shows up here.
  * The work offset is taken as the mill's centre, as the program asks for.
  */
-export function simulate(gcode: string, input: SimulatorInput): Simulation {
+export function simulate(gcode: string | readonly string[], input: SimulatorInput): Simulation {
   const { mill, tools, stock } = input;
   // as fine as the part needs, however much of the blank is below it
   const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - boxOf(input.part)[2]]);
@@ -89,7 +94,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const centre = { x: mill.centre.x.value, y: mill.centre.y.value };
   const maxFeed = mill.maxFeed.value;
   const steps: Step[] = [];
-  const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; fine: HeightMap; cut: boolean })[] = [];
+  const views: (View & { id: string; at: Pose; box: Box; slack: HeightMap; fine: HeightMap; cut: boolean; gauge: WidthGauge })[] = [];
   const barrels: Barrel[] = [];
   const cuts = { views, barrels };
   const colliders = tools.map((tool) => new Collider(input, tool, cuts, cell));
@@ -121,7 +126,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
         box[k + 3] = Math.max(box[k + 3]!, v);
       });
     }
-    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, angles), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), fine: new HeightMap(box, fineCell(box)), cut: false }) - 1;
+    return views.push({ id, pose, box, at: colliders[0]!.poseFor(pose, angles), heights: new HeightMap(box, cell), slack: new HeightMap(box, cell), fine: new HeightMap(box, fineCell(box)), cut: false, gauge: new WidthGauge() }) - 1;
   };
 
   // what the controller remembers from line to line
@@ -142,6 +147,8 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
 
   // how hard the tool works, over stretches as long as the tool is wide
   const load = { share: 0, time: 0 };
+  let widest: Simulation['widest'] = null;
+  let wideFor = 0;
   let stretch = { volume: 0, length: 0, seconds: 0 };
   /** Whether a spot in one view still holds stock, going by what the other sides took. */
   const standsFor = (own: (typeof views)[number]) => (x: number, y: number, z: number) => {
@@ -167,7 +174,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     stretch = { volume: stretch.volume + volume, length: stretch.length + length, seconds: stretch.seconds + seconds };
     const { diameter, advised } = tools[using]!;
     if (stretch.length < diameter) return;
-    const share = ((stretch.volume / stretch.seconds) * 60) / (diameter * advised.depthPerPass * advised.feed);
+    const share = ((stretch.volume / stretch.seconds) * 60) / ((advised.narrow?.width ?? diameter) * advised.depthPerPass * advised.feed);
     if (share > load.share) Object.assign(load, { share, time });
     if (share > MAX_LOAD) report('problem', 'overloaded', { value: share });
     stretch = { volume: 0, length: 0, seconds: 0 };
@@ -283,6 +290,16 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     }
     if (Math.min(a[2], b[2]) < v.box[5]) {
       v.cut = true;
+      const { narrow } = tools[using]!.advised;
+      if (narrow) {
+        // where another side cut under this one, what stands higher up can be wider than what stands at the tip
+        const higher = views.some((o) => o !== v && o.cut) ? HIGHER.map((share) => share * tools[using]!.advised.depthPerPass) : [];
+        const width = kind === 'feed' ? v.gauge.widest(a, b, radius, narrow.shallow, higher, standsFor(v)) : 0;
+        if (width > (widest?.width ?? 0)) widest = { width, share: width / (2 * radius), time };
+        wideFor = width > narrow.width * WIDE ? wideFor + distance : 0;
+        if (wideFor > WIDE_FOR * 2 * radius || width > narrow.width * MAX_WIDTH) report('problem', 'cuts-too-wide', { value: Math.round((width / (2 * radius)) * 100) });
+        v.gauge.add(a, b, radius);
+      }
       const { count, volume } = taken(v);
       v.heights.cut(...a, ...b, radius, count);
       if (kind === 'feed') {
@@ -314,9 +331,16 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   };
 
   record('start');
-  for (const raw of gcode.split(/\r?\n/)) {
-    if (ended) break;
+  // every file is a program of its own, and the mill forgets its settings in between
+  const lines = [gcode].flat().flatMap((file, i, all) => file.split(/\r?\n/).slice(0, i + 1 < all.length ? -1 : undefined).map((raw, k) => ({ raw, starts: k === 0 && i > 0 })));
+  for (const { raw, starts } of lines) {
     lineNumber++;
+    if (starts) {
+      if (!ended) report('warning', 'no-end');
+      if (spinning) report('problem', 'change-while-turning');
+      [ended, cutting, unit, lengthOf, feed, speed, next] = [false, false, null, null, 0, 0, null];
+    }
+    if (ended) continue;
     const line = readLine(raw, parameter);
     if (!line) {
       report('problem', 'unreadable-line');
@@ -433,6 +457,7 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     seconds: time,
     issues: [...issues.values()].sort((a, b) => a.level.localeCompare(b.level)),
     load,
+    widest,
     comparison,
     bend: bent,
   };

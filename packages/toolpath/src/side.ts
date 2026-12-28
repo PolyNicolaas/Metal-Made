@@ -1,11 +1,12 @@
-import { areaOf, climbLoops, covers, grow, union, type Shape, type XY } from './flat';
+import { areaOf, climbLoops, coarser, covers, grow, rectangle, union, type Shape, type XY } from './flat';
 import { apply, boxOf, inverse, move, multiply, SAME, turnBox, type Box, type Matrix, type Triangles } from './geometry';
 import { HeightMap, partTops } from './height-map';
 import type { Layout } from './layout';
-import { nearest, PathWriter, trim, type Meets, type Probe, type Track } from './path';
+import { closeTo, nearest, PathWriter, trim, type Meets, type Probe, type Track } from './path';
+import { narrowPath, type Layer } from './narrow';
 import rules from './rules.json';
 import { flatFaces, shadowsAt } from './slices';
-import type { Finding, PlanInput, Side, SidePlan, ToolUse } from './types';
+import type { Finding, Move, PathItem, PlanInput, Side, SidePlan, ToolUse } from './types';
 
 const NOTHING_TO_DO = 0.01;
 const SAME_LEVEL = 0.006;
@@ -18,6 +19,7 @@ const LOOK_DOWN = 0.1;
 const TOP_STEP = 0.1;
 const SAME_AREA = 0.3;
 const SHANK_FEEL = 0.95; // share of its gap that a shank looks into, so walls cut at the full gap stay reachable
+const WALL_FEEL = 0.3; // of a cell: nearer, the coarse maps see the wall itself as stock
 const OPPOSITE = 0.9999;
 
 /** The job as one of its tools sees it. */
@@ -76,7 +78,8 @@ function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse[
     if (finish) {
       // whole finishing passes in each rough one, because on an upright wall only those that end with a rough pass are cut
       const m = n * passes(height / n, finish.depth);
-      for (let i = 1; i <= m; i++) fine.push(i === m ? stop : from - (height * i) / m);
+      const each = m / n;
+      for (let i = 1; i <= m; i++) fine.push(i === m ? stop : i % each === 0 ? from - (height * (i / each)) / n : from - (height * i) / m);
     }
     from = stop;
   }
@@ -116,6 +119,41 @@ function standsAbove(map: HeightMap, stands: ((x: number, y: number, z: number) 
     emptyTo[k] = z + TOP_STEP / 2;
     return z > height;
   };
+}
+
+/** Heights to look at in a layer, its very top included, because other sides can leave a skin there. */
+function looksBetween(z: number, from: number, step: number): number[] {
+  const out = [from - LOOK_DOWN / 10];
+  for (let h = z + LOOK_DOWN / 2; h < from - LOOK_DOWN / 2; h += step) out.push(h);
+  return out;
+}
+
+/** The blank between two heights as a shape, less what the sides before took. Rounded up, because the maps of those sides are coarse. */
+function stockIn(stock: Box, cell: number, z: number, from: number, stands: (x: number, y: number, z: number) => boolean, last: Shape): Shape {
+  const half = cell / 2;
+  const heights = looksBetween(z, from, cell);
+  const found: Shape = [];
+  const holds = (x: number, y: number) => heights.some((h) => stands(x, y, h) || stands(x - half, y - half, h) || stands(x + half, y - half, h) || stands(x - half, y + half, h) || stands(x + half, y + half, h));
+  for (let y = stock[1] + half; y < stock[4] + half; y += cell) {
+    let start: number | null = null;
+    for (let x = stock[0] + half; ; x += cell) {
+      const inside = x < stock[3] + half;
+      const held = inside && holds(x, y);
+      if (held) start ??= x;
+      else if (start !== null) {
+        found.push(rectangle(start - cell, y - cell, x, y + cell));
+        start = null;
+      }
+      if (!inside) break;
+    }
+  }
+  // the same object for the same stock, so the layer below can use its passes again
+  return JSON.stringify(found) === known.get(last) ? last : remember(coarser(union(found), half / 2), JSON.stringify(found));
+}
+const known = new WeakMap<Shape, string>();
+function remember(shape: Shape, from: string): Shape {
+  known.set(shape, from);
+  return shape;
 }
 
 /** Spots spread over the end of the tool, to feel for stock with. */
@@ -162,23 +200,6 @@ function touches(loops: XY[][], stock: Box, radius: number): boolean {
       return false;
     }),
   );
-}
-
-/** Whether a corner of one track lies within a distance of the other. */
-function closeTo(a: Track, b: Track, reach: number): boolean {
-  const last = b.points.length - (b.closed ? 0 : 1);
-  return a.points.some((u) => {
-    for (let i = 0; i < last; i++) {
-      const v = b.points[i]!;
-      const w = b.points[(i + 1) % b.points.length]!;
-      const dx = w[0] - v[0];
-      const dy = w[1] - v[1];
-      const length2 = dx * dx + dy * dy;
-      const t = length2 ? Math.max(0, Math.min(1, ((u[0] - v[0]) * dx + (u[1] - v[1]) * dy) / length2)) : 0;
-      if (Math.hypot(u[0] - v[0] - dx * t, u[1] - v[1] - dy * t) < reach) return true;
-    }
-    return false;
-  });
 }
 
 /** Loops that follow the walls, the one along the wall first. */
@@ -283,13 +304,14 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const minY = fromAbove ? () => -Infinity : side.angled ? tiltedY : () => levelY;
   const flats = flatFaces(layout.post ? move(layout.triangles, pose) : triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
-  const { rough, fine, allowance } = levels(stops, top, cutting);
+  // narrow cuts go straight to a flat face, because a wide pass would have to finish it otherwise
+  const { rough, fine, allowance } = levels(stops, top, cutting.narrow && cutting.finish ? { ...cutting, finish: { ...cutting.finish, leaveFlats: 0 } } : cutting);
   const depths = new Set([...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);
   const atShank = (z: number) => z + tool.cuttingLength;
   const shadows = shadowsAt(triangles, [...depths].sort((a, b) => b - a));
   // stock beside the shank stands as wide as the first pass below that height left it, which kept its own distance too
   const offWall = new Map<number, number>();
-  if (wider)
+  if (wider && !cutting.narrow)
     for (const z of [...depths].sort((a, b) => b - a)) {
       const beside = atShank(z) < top && rough.find((l) => l.cut <= atShank(z));
       if (!beside || beside.cut <= z) continue;
@@ -319,6 +341,12 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   for (let a = -reach; a <= reach; a += cell / 2) for (let b = -reach; b <= reach; b += cell / 2) if (Math.hypot(a, b) <= reach) underTool.push([a, b]);
   // the skin that the rough passes leave on a wall may come off at any depth, so it doesn't count as standing
   const leave = cutting.finish?.leaveWalls ?? 0;
+  // extra fine steps only where the wall is not upright. At an angle nearly all is, and the sides before did those
+  const wanted = new Set(rough.map((l) => l.z));
+  fine.forEach((z, i) => {
+    const next = fine[i + 1];
+    if (!side.angled && next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > SAME_AREA) wanted.add(z);
+  });
   const wellUnder = underTool.filter(([a, b]) => Math.hypot(a, b) <= Math.max(cell / 2, radius - leave - cell));
   const highestOf = (spots: XY[]) => ([x, y]: XY, from: number) => {
     let found = from;
@@ -329,6 +357,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
       }
     return found;
   };
+  const onMove = (a: Move, b: Move) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius);
   const writer = new PathWriter({
     clear: top + rules.clearance,
     sidewaysStep: step,
@@ -336,60 +365,85 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     highest: highestOf(underTool),
     tallest: highestOf(wellUnder),
     depthPerPass: cutting.depthPerPass,
-    onMove: (a, b) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius),
+    onMove,
   });
   const area = (z: number, from: number, probe: Probe, across = step) => {
     const shadow = shadows.get(z)!;
     clearArea(writer, rings(shadow, stock, radius, across, leave, probe), across, { z, from, probe, wall: grow(shadow, radius + leave - WALL_SLACK) });
   };
 
-  writer.stage('rough');
-  let from = top;
-  for (const { cut } of rough) {
-    area(cut, from, feel(feeler, cut, Math.max(0.3, from - cut)));
-    from = cut;
-  }
-  writer.lift();
-
-  if (cutting.finish) {
-    writer.stage('flats');
-    for (const face of flats) {
-      const region = grow(union(face.shape), radius * 0.9);
-      const probe = feel(feeler, face.z, cutting.depthPerPass);
-      const onFace: Probe = (x, y) => {
-        const meets = probe(x, y);
-        if (meets === 'blocked') return meets;
-        // the sides before left stairs on a slanted face that are too fine to feel, so all of it gets a pass
-        return covers(region, x, y) && (side.angled || meets === 'stock') ? 'stock' : 'air';
-      };
-      area(face.z, face.z + allowance, onFace, stepOf(cutting.finish.sidewaysStep));
+  const wide = (): PathItem[] => {
+    writer.stage('rough');
+    let from = top;
+    for (const { cut } of rough) {
+      area(cut, from, feel(feeler, cut, Math.max(0.3, from - cut)));
+      from = cut;
     }
     writer.lift();
 
-    writer.stage('walls');
-    // extra fine steps only where the wall is not upright. At an angle nearly all is, and the sides before did those
-    const wanted = new Set(rough.map((l) => l.z));
-    fine.forEach((z, i) => {
-      const next = fine[i + 1];
-      if (!side.angled && next !== undefined && Math.abs(areaOf(shadows.get(z)!) - areaOf(shadows.get(next)!)) > SAME_AREA) wanted.add(z);
-    });
-    let last = top;
-    for (const z of fine) {
-      if (!wanted.has(z)) continue;
-      const shadow = shadows.get(z)!;
-      const wall = grow(shadow, radius - WALL_SLACK);
-      const probe = feel(feeler, z, Math.max(0.3, last - z));
-      const tracks = climbLoops(grow(shadow, radius)).flatMap((loop) => trim(loop, probe, radius));
-      while (tracks.length) {
-        const [track] = tracks.splice(nearest(tracks, writer.spot, (t) => t.points), 1);
-        writer.cut(track!, { z, from: last, wall, probe: feel(feeler, z, 0.5), leadIn: leave + rules.leadInExtra });
+    if (cutting.finish) {
+      writer.stage('flats');
+      for (const face of flats) {
+        const region = grow(union(face.shape), radius * 0.9);
+        const probe = feel(feeler, face.z, cutting.depthPerPass);
+        const onFace: Probe = (x, y) => {
+          const meets = probe(x, y);
+          if (meets === 'blocked') return meets;
+          // the sides before left stairs on a slanted face that are too fine to feel, so all of it gets a pass
+          return covers(region, x, y) && (side.angled || meets === 'stock') ? 'stock' : 'air';
+        };
+        area(face.z, face.z + allowance, onFace, stepOf(cutting.finish.sidewaysStep));
       }
-      last = z;
-    }
-    writer.lift();
-  }
+      writer.lift();
 
-  const path = writer.path.filter((item, i, all) => item.kind !== 'stage' || (all[i + 1] && all[i + 1]!.kind !== 'stage'));
+      writer.stage('walls');
+      let last = top;
+      for (const z of fine) {
+        if (!wanted.has(z)) continue;
+        const shadow = shadows.get(z)!;
+        const wall = grow(shadow, radius - WALL_SLACK);
+        const probe = feel(feeler, z, Math.max(0.3, last - z));
+        const tracks = climbLoops(grow(shadow, radius)).flatMap((loop) => trim(loop, probe, radius));
+        while (tracks.length) {
+          const [track] = tracks.splice(nearest(tracks, writer.spot, (t) => t.points), 1);
+          writer.cut(track!, { z, from: last, wall, probe: feel(feeler, z, 0.5), leadIn: leave + rules.leadInExtra });
+        }
+        last = z;
+      }
+      writer.lift();
+    }
+    return writer.path;
+  };
+  const narrow = ({ shallow }: NonNullable<ToolUse['cutting']['narrow']>): PathItem[] => {
+    const layers = rough.map(({ z }, i) => ({ z, from: rough[i - 1]?.z ?? top }));
+    const wantedFine = cutting.finish ? fine.filter((z) => wanted.has(z)) : [];
+    let last: Shape = [];
+    const standsIn = (z: number, from: number) => (last = stands ? stockIn(stock, cell, z, from, (x, y, h) => stands(apply(back, x, y, h)), last) : last.length ? last : [rectangle(stock[0], stock[1], stock[3], stock[4])]);
+    return narrowPath({
+      rough: layers.map((l): Layer => ({ ...l, shadow: shadows.get(l.z)!, stock: standsIn(l.z, l.from) })),
+      fine: wantedFine.map((z, i) => ({ z, from: wantedFine[i - 1] ?? top, shadow: shadows.get(z)!, rough: layers.findIndex((l) => l.z <= z + SAME_LEVEL) })),
+      leave,
+      stock,
+      radius,
+      width: cutting.sidewaysStep * tool.diameter,
+      shallow,
+      rampAngle: cutting.rampAngle,
+      minY,
+      meets: stands
+        ? (z, from, finishing) => {
+            // close together at the edge, because a sliver missed here makes the next cut wider
+            const spots = [...ring(finishing ? radius - cell * WALL_FEEL : radius, 72), ...ring(radius / 2, 12)];
+            const looks = looksBetween(z, from, cell);
+            return (x, y) => (spots.some(([a, b]) => looks.some((h) => stands(apply(back, x + a, y + b, h)))) ? 'stock' : 'air');
+          }
+        : () => (x, y) => (Math.hypot(Math.max(stock[0] - x, 0, x - stock[3]), Math.max(stock[1] - y, 0, y - stock[4])) < radius ? 'stock' : 'air'),
+      shank: atShank(floor) < top ? { extra: wider + cell / 2, above: tool.cuttingLength } : null,
+      onMove,
+    });
+  };
+
+  const made = cutting.narrow ? narrow(cutting.narrow) : wide();
+  const path = made.filter((item, i, all) => item.kind !== 'stage' || (all[i + 1] && all[i + 1]!.kind !== 'stage'));
   if (!path.length) return { plan: null, findings: findings.length ? findings : [{ level: 'note', code: 'nothing-left', side: side.id }], gouge: 0, offWalls: 0 };
 
   const slack = new HeightMap(stock, cell);
@@ -400,5 +454,5 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     previous = m;
   }
   const gouge = partTops(triangles, slack).reduce((worst, z, i) => Math.max(worst, z - slack.h[i]!), 0);
-  return { plan: { tool: tool.number, side, view: pose, path: turnPath(path, inverse(upright)), heights }, findings, gouge, offWalls: Math.max(0, ...offWall.values()) };
+  return { plan: { tool: tool.number, side, view: pose, path: turnPath(path, inverse(upright)), heights }, findings, gouge, offWalls: cutting.narrow && atShank(floor) < boxOf(triangles)[5] ? wider : Math.max(0, ...offWall.values()) };
 }

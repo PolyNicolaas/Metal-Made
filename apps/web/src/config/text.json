@@ -243,6 +243,7 @@
       "feed-too-fast": "This mill moves at {max} mm/min at most.",
       "cuts-into-part": "{side}: the path would cut {depth} mm into the part.",
       "past-travel": "The path goes {distance} mm past the end of the mill’s {axis} travel. Move the blank closer to the middle of the table or use a smaller one.",
+      "tool-not-for-material": "This tool isn’t known to be made for {material}, and the wrong one breaks. Choose {tools}.",
       "material-not-ready": "The app can’t plan a safe cut in {material} yet. {why}",
       "nothing-to-cut": "There is nothing to cut with these choices.",
       "deeper-than-tool": "Each pass is deeper than the {length} mm the tool can cut.",
@@ -260,6 +261,8 @@
       "around-not-possible": "The last pass with the turning table is left out. The holder has no room beside this part.",
       "post-not-shaped": "The post is only cut out from the sides. Choose a side to cut from, or turn on small steps."
     },
+    "beta": "Beta.",
+    "inFiles": "The gcode is over the {size} this mill accepts, so it is saved as {n} files that run one after the other.",
     "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool.",
     "tools": "Tools",
     "toolN": "Tool {n}",
@@ -285,6 +288,7 @@
         "around": "After all other cuts, the tool goes around the part once more in thin layers while the table turns. This takes the flat strips off round shapes. It needs the small steps, and adds time.",
         "noAround": "This mill can’t turn the table all the way around while it cuts.",
         "aroundNeedsSteps": "Turn on the small steps first.",
+        "notInMaterial": "Not available in {material} yet.",
         "noAngled": "This mill can’t tilt the part.",
         "noSteps": "This mill can’t turn the part around while it stays level."
       },
@@ -894,6 +898,7 @@
     "often": "{n} times.",
     "finished": "{share}% of the finished surface is within {close} mm of your design. The most that is left is {most} mm.",
     "load": "At its hardest, the tool works at {share}% of what is advised for this material.",
+    "widest": "At its widest, the tool cuts {share}% of its width at once. Advised here: about {advised}%.",
     "moving": {
       "tool": "tool",
       "holder": "tool holder",
@@ -931,6 +936,7 @@
       "rapid-through-stock": "The tool moves at full speed through the blank.",
       "cuts-into-part": "The program cuts {value} mm into the finished part.",
       "overloaded": "The tool removes material {value} times as fast as advised for this material. It could break.",
+      "cuts-too-wide": "The tool cuts {value}% of its width at once, which is too much for this material. It could break.",
       "bites-too-much": "The tool moves {value} times as far per turn as advised for this material. It could break.",
       "plunges-too-fast": "The tool goes down into the blank {value} times as fast as advised. It could break.",
       "unfinished": "Up to {value} mm of material is left on the part.",
@@ -960,6 +966,9 @@
   },
   "make": {
     "save": "Save the gcode",
+    "files": "This job is too long for one file. Save all {n}, and run them in order without moving the blank or changing the setup. Each one checks the position and stops for you before it cuts.",
+    "saveFile": "Save file {i} of {n}",
+    "of": "of-{n}",
     "waiting": "The simulator is still checking this job.",
     "blocked": "This job can’t be saved yet. See Simulate.",
     "noPlan": "This job can’t be saved yet. See Plan.",
@@ -1194,6 +1203,7 @@
     },
     "chosen": "In use",
     "notReady": "Not ready",
+    "beta": "Beta.",
     "otherTool": "Needs another tool",
     "care": "Look out:",
     "use": "Use this material",

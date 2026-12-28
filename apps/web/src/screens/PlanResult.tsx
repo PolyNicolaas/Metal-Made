@@ -7,6 +7,7 @@ import { looselyHeld } from './setup-words';
 
 const t = text.plan;
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
+const either = new Intl.ListFormat('en', { type: 'disjunction' });
 const LEVEL_CLASS = { problem: 'bad', warning: 'warn', note: 'soft' };
 
 function showTime(seconds: number): string {
@@ -14,16 +15,16 @@ function showTime(seconds: number): string {
   return minutes < 60 ? fill(t.minutes, { n: String(minutes) }) : fill(t.hours, { h: String(Math.floor(minutes / 60)), m: String(minutes % 60) });
 }
 
-export const isTooLarge = (gcode: string | null, { mill }: SettledJob) => gcode !== null && gcode.length > mill.controller.maxFileSize.value;
+export const isTooLarge = (files: string[], { mill }: SettledJob) => files.some((file) => file.length > mill.controller.maxFileSize.value);
 
 /** What the planner made of the job, in words. */
 export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: PlanState; settled: SettledJob }) {
   if (failed) return <p role="status" className="bad">{t.failed}</p>;
   if (busy || !answer) return <p role="status">{t.busy}</p>;
-  const { plan, gcode } = answer;
+  const { plan, files } = answer;
   const { guessed, all } = settled.asked;
   const { maxFileSize } = settled.mill.controller;
-  const tooLarge = isTooLarge(gcode, settled);
+  const tooLarge = isTooLarge(files, settled);
   const sideName = (id?: string) => settled.sides.find((s) => s.id === id)?.name ?? '';
   const inWords = ({ code, side, axis, values = {} }: Finding) =>
     fill(t.findings[code], {
@@ -31,6 +32,7 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
       axis: axis?.toUpperCase() ?? '',
       material: settled.material.name,
       why: settled.material.notReady?.why ?? '',
+      tools: either.format(settled.suitable.map((o) => o.name)),
       ...Object.fromEntries(Object.entries(values).map(([k, v]) => [k, showNumber(v, k === 'volume' ? 0 : 1)])),
     });
   const words = (f: Finding) => (f.tool !== undefined && settled.tools.length > 1 ? fill(t.about, { number: String(f.tool), finding: inWords(f) }) : inWords(f));
@@ -41,6 +43,7 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
         {plan.usable && fill(t.time, { minutes: showTime(plan.seconds) })}
       </p>
       <ul className="findings">
+        {files.length > 1 && !tooLarge && <li className="soft">{fill(t.inFiles, { n: String(files.length), size: showAmount(maxFileSize) })}</li>}
         {tooLarge && <li className="bad">{fill(t.tooLarge, { size: showAmount(maxFileSize) })}</li>}
         {settled.tools.map(({ number, past }) =>
           past.length ? (

@@ -37,7 +37,8 @@ function SecondOpinion({ simulator: { name, url }, tools }: { simulator: NonNull
 /** Hands over the gcode, but only when every number is measured and the simulator found no problem in exactly this text. */
 export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled, partName, change, cuts }: Props) {
   const gcode = busy ? null : (answer?.gcode ?? null);
-  const noPlan = failed || (!busy && answer !== null && (gcode === null || isTooLarge(gcode, settled)));
+  const files = busy ? [] : (answer?.files ?? []);
+  const noPlan = failed || (!busy && answer !== null && (gcode === null || isTooLarge(files, settled)));
   const blocked = simulated !== null && simulated.result.issues.some((i) => i.level === 'problem');
   const changes = !busy && answer !== null && new Set(answer.plan.sides.map((s) => s.tool)).size > 1;
   const locked = changes && !change.tested;
@@ -49,9 +50,22 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
     <>
       <h1>{text.steps.make}</h1>
       <p className="soft">{text.workflow.notes.make}</p>
-      <button type="button" className="main button" disabled={!ready} onClick={() => saveFile(gcode!, partName + settled.mill.controller.fileExtension)}>
-        {t.save}
-      </button>
+      {files.length > 1 ? (
+        <>
+          <p>{fill(t.files, { n: String(files.length) })}</p>
+          <div className="buttons">
+            {files.map((file, i) => (
+              <button key={i} type="button" className="main button" disabled={!ready} onClick={() => saveFile(file, `${partName}-${i + 1}-${fill(t.of, { n: String(files.length) })}${settled.mill.controller.fileExtension}`)}>
+                {fill(t.saveFile, { i: String(i + 1), n: String(files.length) })}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <button type="button" className="main button" disabled={!ready} onClick={() => saveFile(gcode!, partName + settled.mill.controller.fileExtension)}>
+          {t.save}
+        </button>
+      )}
       <div role="status">
         {!checked && (!locked || noPlan || blocked) && <p className={noPlan || blocked ? 'bad' : undefined}>{noPlan ? t.noPlan : blocked ? t.blocked : t.waiting}</p>}
         {(guessed > 0 || doubtful) && (
@@ -65,6 +79,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
           </p>
         )}
         {ready && <p>{t.first}</p>}
+        {ready && settled.material.beta && <p className="warn"><strong>{text.plan.beta}</strong> {settled.material.beta.why}</p>}
         {ready && answer?.plan.sides.some((s) => s.side.angled) && <p className="warn">{t.angled}</p>}
         {ready && answer?.plan.around && <p className="warn">{t.around}</p>}
         {ready && settled.post && <p>{t.post}</p>}

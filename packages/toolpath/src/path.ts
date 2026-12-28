@@ -22,7 +22,7 @@ const LOOK_ALONG = 1;
 const DEEPER = 1.25; // share of a pass that may stand, because what is left on a flat face comes on top of the next pass
 
 export const distance = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const lengthOf = (points: XY[]) => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]!), 0);
+export const lengthOf = (points: XY[]) => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]!), 0);
 
 /** The index of the item nearest to a spot, or the first when there is no spot yet. */
 export function nearest<T>(items: T[], from: XY | null, spots: (item: T) => XY[]): number {
@@ -38,34 +38,58 @@ export function nearest<T>(items: T[], from: XY | null, spots: (item: T) => XY[]
   return best;
 }
 
-/** Cuts a loop down to the pieces that meet stock, each running a little into the air around it. */
-export function trim(loop: XY[], probe: Probe, radius: number): Track[] {
+/** Whether a corner of one track lies within a distance of the other. */
+export function closeTo(a: Track, b: Track, reach: number): boolean {
+  const last = b.points.length - (b.closed ? 0 : 1);
+  return a.points.some((u) => {
+    for (let i = 0; i < last; i++) {
+      const v = b.points[i]!;
+      const w = b.points[(i + 1) % b.points.length]!;
+      const dx = w[0] - v[0];
+      const dy = w[1] - v[1];
+      const length2 = dx * dx + dy * dy;
+      const t = length2 ? Math.max(0, Math.min(1, ((u[0] - v[0]) * dx + (u[1] - v[1]) * dy) / length2)) : 0;
+      if (Math.hypot(u[0] - v[0] - dx * t, u[1] - v[1] - dy * t) < reach) return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * Cuts a line down to the pieces that meet stock, each running a little into the air around it. `full` runs on for the
+ * whole distance where the points of the line are close together, which a thin strip needs to be cut to its end.
+ */
+export function trim(loop: XY[], probe: Probe, radius: number, { closed = true, full = false } = {}): Track[] {
   const spots: { at: XY; corner: boolean }[] = [];
   loop.forEach((a, i) => {
     const b = loop[(i + 1) % loop.length]!;
-    const parts = Math.max(1, Math.ceil(distance(b, a) / STEP_ALONG));
+    const parts = !closed && i === loop.length - 1 ? 1 : Math.max(1, Math.ceil(distance(b, a) / STEP_ALONG));
     for (let j = 0; j < parts; j++) spots.push({ at: [a[0] + ((b[0] - a[0]) * j) / parts, a[1] + ((b[1] - a[1]) * j) / parts], corner: j === 0 });
   });
   const n = spots.length;
   const meets = spots.map((s) => probe(s.at[0], s.at[1]));
-  const whole: Track[] = [{ points: loop, closed: true }];
+  const whole: Track[] = [{ points: loop, closed }];
   if (!meets.includes('stock')) return [];
   if (meets.every((m) => m === 'stock')) return whole;
 
   const keep = meets.map((m) => m === 'stock');
-  const runOn = Math.max(1, Math.ceil((radius * RUN_ON) / STEP_ALONG));
   meets.forEach((m, i) => {
     if (m !== 'stock') return;
-    for (const way of [1, -1])
-      for (let k = 1; k <= runOn; k++) {
+    for (const way of [1, -1]) {
+      let gone = 0;
+      for (let k = 1; k <= n && gone < radius * RUN_ON; k++) {
+        if (!closed && (i + way * k < 0 || i + way * k >= n)) break;
         const q = (((i + way * k) % n) + n) % n;
-        if (meets[q] === 'blocked') break;
+        // what meets stock itself runs on from there
+        if (meets[q] !== 'air') break;
+        gone += full ? distance(spots[q]!.at, spots[(q - way + n) % n]!.at) : STEP_ALONG;
         keep[q] = true;
       }
+    }
   });
   if (keep.every(Boolean)) return whole;
 
-  const start = keep.findIndex((k, i) => k && !keep[(i - 1 + n) % n]);
+  const start = closed ? keep.findIndex((k, i) => k && !keep[(i - 1 + n) % n]) : 0;
   const out: Track[] = [];
   let run: XY[] | null = null;
   for (let i = 0; i < n; i++) {
@@ -75,7 +99,7 @@ export function trim(loop: XY[], probe: Probe, radius: number): Track[] {
       continue;
     }
     if (!run) out.push({ points: (run = []), closed: false });
-    const last = !keep[(q + 1) % n];
+    const last = !keep[(q + 1) % n] || (!closed && q === n - 1);
     const spot = spots[q]!;
     if (spot.corner || !run.length || last) run.push(spot.at);
   }

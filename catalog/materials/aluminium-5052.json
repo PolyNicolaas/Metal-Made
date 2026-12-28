@@ -29,11 +29,31 @@
     "force": {
       "basis": "guess",
       "title": "Rough value, only used to estimate bending"
+    },
+    "workshop": {
+      "basis": "guess",
+      "title": "General workshop advice, not from one source"
     }
   },
-  "notReady": {
-    "why": "Metal needs a tool made for it, and cuts that never use the tool’s full width.",
+  "care": {
+    "text": "Wear safety glasses and keep people away: chips fly, are sharp and can be hot. Clear them often with the spindle stopped, because chips that stay in the cut weld to the tool and break it. Clamp the blank firmly in a metal vise.",
+    "from": "workshop"
+  },
+  "beta": {
+    "why": "No aluminium has been cut with this app yet. Start with a small, simple part, stay beside the mill, and stop it if it squeals, shakes or slows down.",
     "from": "cautious"
+  },
+  "narrow": {
+    "width": {
+      "value": 0.1,
+      "unit": "ratio",
+      "from": "penta"
+    },
+    "shallow": {
+      "value": 0.1,
+      "unit": "mm",
+      "from": "cautious"
+    }
   },
   "density": {
     "value": 2.68,
@@ -67,14 +87,24 @@
       "from": "penta"
     },
     "depthPerPass": {
-      "value": 0.2,
+      "value": 2.85,
+      "unit": "mm",
+      "from": "penta"
+    },
+    "carefulDepth": {
+      "value": 1,
+      "unit": "mm",
+      "from": "cautious"
+    },
+    "finishDepth": {
+      "value": 0.5,
       "unit": "mm",
       "from": "cautious"
     },
     "sidewaysStep": {
-      "value": 0.3,
+      "value": 0.1,
       "unit": "ratio",
-      "from": "cautious"
+      "from": "penta"
     },
     "rampAngle": {
       "value": 2,
