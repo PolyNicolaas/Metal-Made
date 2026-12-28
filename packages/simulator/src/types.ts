@@ -1,4 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
+import type { StockMesh } from './stock-mesh';
 import type { Box, HeightMap, Matrix, Point, Triangles } from '@metal-made/toolpath';
 
 export interface SimulatorTool {
@@ -10,6 +11,8 @@ export interface SimulatorTool {
   /** The tool length offset the mill uses. */
   offset: number;
   holder: { radius: number; length: number };
+  /** What is advised for this tool in this material, whatever the person chose. */
+  advised: { depthPerPass: number; feed: number };
 }
 
 /** Everything but the gcode. Positions are measured from the centre of rotation, with Z up from the table. */
@@ -47,7 +50,9 @@ export type IssueCode =
   | 'cuts-with-spindle-off'
   | 'turns-inside-stock'
   | 'rapid-through-stock'
-  | 'cuts-into-part';
+  | 'cuts-into-part'
+  | 'overloaded'
+  | 'unfinished';
 
 /** Something wrong in the program. The app that shows it chooses the words. */
 export interface Issue {
@@ -86,10 +91,25 @@ export interface View {
   heights: HeightMap;
 }
 
+/** The blank as the program leaves it, held against the design. */
+export interface Comparison {
+  mesh: StockMesh;
+  /** For every point of the mesh, how far it stands outside the design. Below zero inside it, and NaN below the part, where the blank is held. */
+  off: Float32Array;
+  /** The most that is left on the part, in mm. */
+  most: number;
+  /** Share of the finished surface that is closer to the design than `close`. */
+  share: number;
+  close: number;
+}
+
 export interface Simulation {
   steps: Step[];
   views: { pose: Matrix; box: Box }[];
   cell: number;
   seconds: number;
   issues: Issue[];
+  /** The hardest any tool works, as a share of cutting its full width at the advised depth and feed. */
+  load: { share: number; time: number };
+  comparison: Comparison;
 }

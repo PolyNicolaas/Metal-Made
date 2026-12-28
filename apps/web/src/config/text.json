@@ -275,7 +275,7 @@
     "clean": "No problems found.",
     "warned": "No problems, but look at this first.",
     "bad": "Don’t run this job.",
-    "limits": "It checks travel limits, collisions, the program itself and cuts into the part. The mill’s shapes are simplified, and covers and cables are left out, so watch the first run closely.",
+    "limits": "It checks travel limits, collisions, the program itself, how hard the tool works and what is left on the part. It doesn’t know if the tool bends or the blank slips. The mill’s shapes are simplified, and covers and cables are left out, so watch the first run closely.",
     "play": "Play",
     "pause": "Pause",
     "position": "Place in the job",
@@ -285,6 +285,8 @@
     "line": "Line {n}",
     "clock": "{now} of {all}",
     "often": "{n} times.",
+    "finished": "{share}% of the finished surface is within {close} mm of your design. The most that is left is {most} mm.",
+    "load": "At its hardest, the tool works at {share}% of what is advised for this material.",
     "moving": {
       "tool": "tool",
       "holder": "tool holder",
@@ -318,6 +320,8 @@
       "turns-inside-stock": "The table turns while the tool is in the blank.",
       "rapid-through-stock": "The tool moves at full speed through the blank.",
       "cuts-into-part": "The program cuts {value} mm into the finished part.",
+      "overloaded": "The tool removes material {value} times as fast as advised for this material. It could break.",
+      "unfinished": "Up to {value} mm of material is left on the part.",
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
       "change-too-low": "The tool is changed too close to the blank, vise or table."
     }

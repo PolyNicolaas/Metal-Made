@@ -27,7 +27,7 @@ npm run check   # types, tests and a full build
 | `packages/job` | The person's choices and measurements, and what follows from them |
 | `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
 | `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
-| `packages/simulator` | Runs finished gcode on a simple copy of the mill and looks for collisions |
+| `packages/simulator` | Runs finished gcode on a simple copy of the mill, looks for collisions and overloaded tools, and compares the result with the design |
 | `packages/camera` | Calibrates a camera, finds the blank in its pictures and compares it with the hand measurements, and the finished part with the design. `sheets.json` holds the printed markers, `rules.json` its tolerances |
 | `packages/connections` | What an app must provide: storage, mill, camera and places for the part and pictures |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |

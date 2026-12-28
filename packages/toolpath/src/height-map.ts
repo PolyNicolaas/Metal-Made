@@ -1,6 +1,8 @@
 import type { Box, Triangles } from './geometry';
 
 const LEVEL = 1e-6;
+/** Told about every cell a cut makes lower. */
+export type Lowered = (cell: number, from: number, to: number) => void;
 /** Marks a cell with no part under it. */
 export const NOTHING = -1e9;
 
@@ -53,20 +55,20 @@ export class HeightMap {
   }
 
   /** Takes away what a flat end mill sweeps between two points. */
-  cut(ax: number, ay: number, az: number, bx: number, by: number, bz: number, radius: number): void {
-    if (Math.abs(az - bz) <= LEVEL) return this.sweep(ax, ay, bx, by, az, radius);
+  cut(ax: number, ay: number, az: number, bx: number, by: number, bz: number, radius: number, lowered?: Lowered): void {
+    if (Math.abs(az - bz) <= LEVEL) return this.sweep(ax, ay, bx, by, az, radius, lowered);
     // a slope becomes short level pieces, each at its higher end
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / this.cell));
     for (let i = 0; i < n; i++) {
       const t = i / n;
       const u = (i + 1) / n;
       const z = Math.max(az + (bz - az) * t, az + (bz - az) * u);
-      this.sweep(ax + (bx - ax) * t, ay + (by - ay) * t, ax + (bx - ax) * u, ay + (by - ay) * u, z, radius);
+      this.sweep(ax + (bx - ax) * t, ay + (by - ay) * t, ax + (bx - ax) * u, ay + (by - ay) * u, z, radius, lowered);
     }
-    this.sweep(bx, by, bx, by, bz, radius);
+    this.sweep(bx, by, bx, by, bz, radius, lowered);
   }
 
-  private sweep(ax: number, ay: number, bx: number, by: number, z: number, r: number): void {
+  private sweep(ax: number, ay: number, bx: number, by: number, z: number, r: number, lowered?: Lowered): void {
     const { cell, x0, y0, nx, ny, h } = this;
     const dx = bx - ax;
     const dy = by - ay;
@@ -84,7 +86,9 @@ export class HeightMap {
         const t = length2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / length2)) : 0;
         const ex = px - dx * t;
         const ey = py - dy * t;
-        if (ex * ex + ey * ey < r * r) h[k] = z;
+        if (ex * ex + ey * ey >= r * r) continue;
+        lowered?.(k, h[k]!, z);
+        h[k] = z;
       }
     }
   }
