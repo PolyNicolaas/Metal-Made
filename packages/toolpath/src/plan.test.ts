@@ -11,7 +11,7 @@ function block([x0, y0, z0]: number[], [x1, y1, z1]: number[]): number[] {
 const steps = new Float32Array([...block([0, 0, 0], [20, 16, 6]), ...block([4, 4, 6], [12, 12, 10])]);
 /** A table that stands upright, tips about X and spins about its own up. */
 const holding: Holding = { lies: { x: [1, 0, 0], z: [0, 1, 0] }, turning: [{ about: [1, 0, 0] }, { about: [0, 1, 0] }] };
-const side = (id: string, angles: number[]) => ({ id, angles, pose: poseAt(holding, angles) });
+const side = (id: string, angles: number[]) => ({ id, name: id, angles, pose: poseAt(holding, angles) });
 const above = side('above', [90, 0]);
 const front = side('front', [0, 0]);
 const input: PlanInput = {

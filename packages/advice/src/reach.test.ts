@@ -1,6 +1,6 @@
 import type { Mill } from '@metal-made/catalog';
 import { expect, it } from 'vitest';
-import { reachOf, withinReach } from './index';
+import { reachOf, withinReach } from './reach';
 
 const range = (min: number, max: number) => ({ min, max, unit: 'mm' as const, from: 'x' });
 const at = (value: number) => ({ value, unit: 'mm' as const, from: 'x' });

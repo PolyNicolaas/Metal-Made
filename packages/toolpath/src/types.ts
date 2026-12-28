@@ -7,6 +7,10 @@ type Axis = 'x' | 'y' | 'z';
 /** A way to hold the part up to the tool: from above, or level. The angles come from the mill, one per turning axis. */
 export interface Side {
   id: string;
+  /** What the person knows it by. */
+  name: string;
+  /** One of the small turns between the sides the person chose. */
+  between?: boolean;
   angles: number[];
   /** Turns table positions into machine positions at those angles. */
   pose: Matrix;
@@ -37,6 +41,8 @@ export interface PlanInput {
   stock: { size: [number, number, number]; centre: [number, number]; top: number; jawTop: number };
   /** The part's place in the stock: sideways from its middle, and how far below its top. */
   part: { shift: [number, number]; below: number };
+  /** Leaves a square post of this width between the part and the vise. */
+  post?: { width: number } | null;
   /** Travel is measured from the centre of rotation. */
   mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
   /** In the order they are used. Each one cuts what the tools before it left. */
@@ -60,7 +66,7 @@ export type Problem =
   | 'past-travel'
   | 'nothing-to-cut'
   | 'same-tool-number';
-export type Warning = 'deeper-than-tool' | 'shank-may-rub' | 'material-left' | 'tool-not-needed';
+export type Warning = 'post-too-short' | 'post-no-room' | 'post-not-shaped' | 'deeper-than-tool' | 'shank-may-rub' | 'material-left' | 'tool-not-needed';
 export type Note = 'bottom-gripped' | 'out-of-reach' | 'nothing-left' | 'limited-by-travel' | 'limited-by-stick-out';
 
 /** Something to tell the person. The app that shows it chooses the words. */
@@ -97,4 +103,6 @@ export interface Plan {
   stock: Box;
   part: Box;
   placed: Triangles;
+  /** What stays under the part to hold it. */
+  post: Box | null;
 }

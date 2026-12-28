@@ -1,5 +1,6 @@
-import { apply, gridFor, HeightMap, move, partTops, type Box, type Point } from '@metal-made/toolpath';
+import { apply, boxOf, gridFor, HeightMap, move, partTops, type Box, type Point } from '@metal-made/toolpath';
 import { Collider, type Pose } from './collide';
+import { bend } from './bend';
 import { compare } from './compare';
 import { poseOf } from './pose';
 import { cornersOf, inBox } from './solids';
@@ -59,7 +60,8 @@ function readLine(raw: string): Line | null {
  */
 export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const { mill, tools, stock } = input;
-  const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]]);
+  // as fine as the part needs, however much of the blank is below it
+  const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - boxOf(input.part)[2]]);
   const { turning } = mill;
   const known = new Set(mill.controller.codes);
   const letters = turning.map((t) => t.letter);
@@ -293,6 +295,9 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
   const comparison = compare(input.part, stock, views.filter((v) => v.cut), cell);
   // a program that only tests the mill leaves the blank as it was
   if (views.some((v) => v.cut) && comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
+  const bent = bend(input, views.filter((v) => v.cut), cell);
+  if (bent === Infinity) report('problem', 'cut-loose');
+  else if (bent > input.mostBend) report('warning', 'bends', { value: bent });
   return {
     steps,
     views: views.map(({ pose, box }) => ({ pose, box })),
@@ -301,5 +306,6 @@ export function simulate(gcode: string, input: SimulatorInput): Simulation {
     issues: [...issues.values()].sort((a, b) => a.level.localeCompare(b.level)),
     load,
     comparison,
+    bend: bent,
   };
 }

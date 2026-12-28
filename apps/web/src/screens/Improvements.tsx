@@ -1,0 +1,114 @@
+import type { Spots } from '@metal-made/advice';
+import type { Catalog } from '@metal-made/catalog';
+import { emptyTool, type Improvement, type Job, type SettledJob } from '@metal-made/job';
+import { multiply } from '@metal-made/toolpath';
+import type { ReactNode } from 'react';
+import text from '../config/text.json';
+import type { AdviceState } from '../job/use-advice';
+import type { JobState } from '../job/use-job';
+import { fill, showNumber } from '../ui/format';
+import { NumberField } from '../ui/NumberField';
+
+const t = text.plan.improve;
+const plural = new Intl.PluralRules('en');
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
+const mm3 = (volume: number) => showNumber(volume, 0);
+const spotsIn = ({ count }: Spots) => fill(plural.select(count) === 'one' ? t.spots.one : t.spots.other, { n: String(count) });
+
+/** The blank's sizes were for the way the part lay before. */
+export const laid = (job: Job, turned: Job['turned']): Job => ({ ...job, turned, measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null } });
+
+interface Props {
+  state: JobState;
+  settled: SettledJob;
+  catalog: Catalog;
+  advice: AdviceState;
+}
+
+/** Ways to a better cut. Each one can be turned on or off, and none changes the design. */
+export function Improvements({ state: { job, change }, settled, catalog, advice: { advice, busy } }: Props) {
+  const { post, steps, canStep, mill } = settled;
+  const on = job.improve;
+  const set = (edit: Partial<Job['improve']>) => change((j) => ({ ...j, improve: { ...j.improve, ...edit } }));
+  const toggle = (id: Improvement, children?: ReactNode, able = true) => (
+    <div className="improve">
+      <label className="check">
+        <input type="checkbox" checked={on[id] && able} disabled={!able} onChange={(e) => set({ [id]: e.target.checked })} />
+        {t.names[id]}
+      </label>
+      {children}
+    </div>
+  );
+  const suggested = (now: boolean) => on.advice && now && <span className="good"> {t.suggested}</span>;
+  const toolName = (id: string) => catalog.tools.find((o) => o.id === id)?.name ?? '';
+  const tip = (words: string, button: string, edit: (job: Job) => Job) => (
+    <li>
+      {words}{' '}
+      <button type="button" className="link" onClick={() => change(edit)}>
+        {button}
+      </button>
+    </li>
+  );
+  const { lie, addSides, tool, details } = advice ?? { lie: null, addSides: [], tool: null, details: null };
+  return (
+    <fieldset>
+      <legend>{t.title}</legend>
+      <small>{t.note}</small>
+      {toggle(
+        'post',
+        <>
+          <small>
+            {t.notes.post}
+            {suggested(!on.post && advice?.post === true)}
+          </small>
+          {post && <NumberField label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} onChange={(postWidth) => set({ postWidth })} />}
+        </>,
+      )}
+      {toggle(
+        'steps',
+        <>
+          <small>
+            {canStep ? t.notes.steps : t.notes.noSteps}
+            {suggested(!on.steps && canStep && advice?.step != null)}
+          </small>
+          {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} onChange={(stepAngle) => set({ stepAngle })} />}
+        </>,
+        canStep,
+      )}
+      {toggle(
+        'advice',
+        on.advice && (
+          <ul className="findings" role="status">
+            {busy && <li className="soft">{t.busy}</li>}
+            {lie &&
+              tip(fill(t.lie, { left: mm3(lie.left), now: mm3(lie.leftNow) }), t.useLie, (j) => ({ ...laid(j, multiply(lie.turn, j.turned)), sideIds: lie.sides }))}
+            {!lie &&
+              addSides.length > 0 &&
+              tip(fill(t.sides, { sides: list.format(addSides.map((id) => mill.sides.find((s) => s.id === id)!.name)) }), t.useSides, (j) => ({ ...j, sideIds: [...j.sideIds, ...addSides] }))}
+            {tool &&
+              tip(fill(t.tool, { tool: toolName(tool.id), left: mm3(tool.left), now: mm3(tool.leftNow) }), t.useTool, (j) => ({
+                ...j,
+                tools: j.tools.map((own, i) => (i ? own : { ...own, toolId: tool.id, cutting: emptyTool.cutting })),
+              }))}
+            {advice && !lie && !addSides.length && !tool && <li className="soft">{t.nothing}</li>}
+          </ul>
+        ),
+      )}
+      {toggle(
+        'details',
+        on.details && (
+          <ul className="findings" role="status">
+            {busy && !on.advice && <li className="soft">{t.busy}</li>}
+            {details && details.tight.count > 0 && (
+              <li className="warn">
+                {fill(t.tight, { n: spotsIn(details.tight), volume: mm3(details.tight.volume) })} {details.tightTool && fill(t.tightTool, { tool: toolName(details.tightTool) })}
+              </li>
+            )}
+            {details && details.hidden.count > 0 && <li className="warn">{fill(t.hidden, { n: spotsIn(details.hidden), volume: mm3(details.hidden.volume) })}</li>}
+            {details && !details.tight.count && !details.hidden.count && <li className="soft">{t.noDetails}</li>}
+          </ul>
+        ),
+      )}
+    </fieldset>
+  );
+}

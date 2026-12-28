@@ -18,6 +18,7 @@ const DIFFERENCE = [
   ['held', { at: 0, colour: settings.colours.blank }],
 ] as const;
 
+const MARKS = ['tight', 'hidden'] as const;
 const COLOURS = [...settings.axes.straight, ...settings.axes.turning];
 
 interface Props {
@@ -114,6 +115,11 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
           {Object.entries(text.viewer.toolpath).map(([id, name]) => (
             <li key={id} style={{ '--colour': settings.colours[id as keyof typeof text.viewer.toolpath] } as CSSProperties}>
               {name}
+            </li>
+          ))}
+          {MARKS.filter((id) => shown.marks?.spots[id].points.length).map((id) => (
+            <li key={id} className="spot" style={{ '--colour': settings.colours[id] } as CSSProperties}>
+              {text.viewer.marks[id]}
             </li>
           ))}
         </ul>

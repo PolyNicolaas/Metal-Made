@@ -14,6 +14,8 @@ import {
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
+  Points,
+  PointsMaterial,
   Scene,
   Sphere,
   Vector3,
@@ -34,7 +36,9 @@ const VIEW_FROM = new Vector3(0.9, -1.4, 1).normalize();
 /** What to draw. With a plan, the part stands in its blank with the toolpath around it. */
 export interface Shown {
   bodies: Float32Array[];
-  plan?: Pick<Plan, 'stock'> & { sides: Pick<Plan['sides'][number], 'side' | 'path'>[] };
+  /** Places that the cut will miss, and how far to move them to where the part stands. */
+  marks?: { spots: Record<'tight' | 'hidden', { points: Float32Array }>; shift: number[] };
+  plan?: Pick<Plan, 'stock' | 'post'> & { sides: Pick<Plan['sides'][number], 'side' | 'path'>[] };
 }
 
 /** The toolpath as pairs of points, seen from the table instead of the machine. */
@@ -89,6 +93,8 @@ export function createScene(host: HTMLElement): PartScene {
   const line = new LineBasicMaterial({ color: settings.colours.edge });
   const stockLine = new LineBasicMaterial({ color: settings.colours.stock });
   const pathLine = { cut: new LineBasicMaterial({ color: settings.colours.cut }), rapid: new LineBasicMaterial({ color: settings.colours.rapid }) };
+  const spot = (color: string) => new PointsMaterial({ color, size: settings.markSize, sizeAttenuation: false, depthTest: false });
+  const mark = { tight: spot(settings.colours.tight), hidden: spot(settings.colours.hidden) };
   const controls = new OrbitControls(camera, renderer.domElement);
   const around = new Sphere(new Vector3(), 1);
   let model = new Group();
@@ -151,7 +157,7 @@ export function createScene(host: HTMLElement): PartScene {
 
   const clear = () => {
     scene.remove(model);
-    for (const child of model.children) if (child instanceof Mesh || child instanceof LineSegments) child.geometry.dispose();
+    for (const child of model.children) if (child instanceof Mesh || child instanceof LineSegments || child instanceof Points) child.geometry.dispose();
     model = new Group();
   };
 
@@ -204,10 +210,13 @@ export function createScene(host: HTMLElement): PartScene {
       }
       const before = around.clone();
       if (shown?.plan) {
-        const [x0, y0, z0, x1, y1, z1] = shown.plan.stock;
-        const block = new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-        model.add(new LineSegments(new EdgesGeometry(block), stockLine));
-        block.dispose();
+        for (const box of [shown.plan.stock, shown.plan.post]) {
+          if (!box) continue;
+          const [x0, y0, z0, x1, y1, z1] = box;
+          const block = new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+          model.add(new LineSegments(new EdgesGeometry(block), stockLine));
+          block.dispose();
+        }
       }
       model.visible = !playing;
       scene.add(model);
@@ -215,6 +224,10 @@ export function createScene(host: HTMLElement): PartScene {
       if (shown?.plan)
         for (const [kind, points] of Object.entries(pathLines(shown.plan.sides)))
           model.add(new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3)), pathLine[kind as 'cut' | 'rapid']));
+      for (const [kind, { points }] of Object.entries(shown?.marks ? { tight: shown.marks.spots.tight, hidden: shown.marks.spots.hidden } : {})) {
+        const [x, y, z] = shown!.marks!.shift as [number, number, number];
+        model.add(new Points(new BufferGeometry().setAttribute('position', new BufferAttribute(points.slice(), 3)).translate(x, y, z), mark[kind as 'tight' | 'hidden']));
+      }
       // a small change to the job must not turn the view back
       if (shown && !before.equals(around)) {
         views.delete('part');
@@ -230,7 +243,7 @@ export function createScene(host: HTMLElement): PartScene {
       stopJob();
       clear();
       surface.dispose();
-      for (const m of [line, stockLine, ...Object.values(pathLine)]) m.dispose();
+      for (const m of [line, stockLine, ...Object.values(pathLine), ...Object.values(mark)]) m.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

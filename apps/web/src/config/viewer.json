@@ -1,5 +1,6 @@
 {
   "edgeAngle": 25,
+  "markSize": 4,
   "colours": {
     "part": "#d9dce3",
     "edge": "#1b1d2b",
@@ -15,7 +16,9 @@
     "platform": "#8d8a92",
     "drive": "#77747d",
     "carriage": "#5f7299",
-    "frame": "#4a5062"
+    "frame": "#4a5062",
+    "tight": "#d1401f",
+    "hidden": "#c2359a"
   },
   "difference": [
     { "at": -0.5, "colour": "#3d49d6" },

@@ -14,12 +14,30 @@
     "density": {
       "basis": "guess",
       "title": "Common value for this material, not from your supplier"
+    },
+    "stiffness": {
+      "basis": "guess",
+      "title": "Common value for this material, not from your supplier"
+    },
+    "force": {
+      "basis": "guess",
+      "title": "Rough value, only used to estimate bending"
     }
   },
   "density": {
     "value": 2.7,
     "unit": "g/cm3",
     "from": "density"
+  },
+  "stiffness": {
+    "value": 69000,
+    "unit": "MPa",
+    "from": "stiffness"
+  },
+  "cuttingForce": {
+    "value": 900,
+    "unit": "N/mm2",
+    "from": "force"
   },
   "cutting": {
     "referenceDiameter": {

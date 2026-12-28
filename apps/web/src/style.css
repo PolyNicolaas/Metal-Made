@@ -129,7 +129,7 @@ a.button { text-decoration: none; }
 .camera text { fill: #fff; stroke: rgb(0 0 0 / 0.7); stroke-width: calc(3px * var(--unit)); paint-order: stroke; font-size: calc(14px * var(--unit)); font-weight: 600; }
 .camera circle { fill: transparent; stroke: #fff; stroke-width: calc(2px * var(--unit)); cursor: grab; touch-action: none; }
 .camera .placed { stroke: #ff8a70; }
-.legend.spots li::before { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgb(27 29 43 / 0.25); }
+.legend.spots li::before, .legend .spot::before { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgb(27 29 43 / 0.25); }
 .camera .legend { color: #fff; background: rgb(20 21 28 / 0.75); padding: 4px 8px; border-radius: 4px; }
 .how { margin: 10px 0; padding-left: 20px; }
 .how li { margin: 6px 0; }
@@ -153,3 +153,6 @@ progress { width: 100%; accent-color: var(--act); }
 .shots small { display: block; margin-top: 4px; }
 .next { margin: 28px 0 8px; }
 .back { display: inline-flex; align-items: center; min-height: 44px; }
+.improve { border-top: 1px solid var(--line); padding: 4px 0 10px; }
+.improve > small { display: block; }
+.improve .field { border: 0; padding-bottom: 0; }

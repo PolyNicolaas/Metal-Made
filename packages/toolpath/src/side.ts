@@ -16,6 +16,7 @@ const STANDING = 0.05;
 const MAX_RINGS = 2000;
 const LOOK_DOWN = 0.1;
 const TOP_STEP = 0.1;
+const OPPOSITE = 0.9999;
 
 /** The job as one of its tools sees it. */
 type SideInput = PlanInput & ToolUse;
@@ -31,9 +32,12 @@ export interface SideResult {
   depth: number;
 }
 
+/** Whether two sides look at the part from opposite directions. */
+const facesAway = ({ pose: a }: Side, { pose: b }: Side) => a[6] * b[6] + a[7] * b[7] + a[8] * b[8] < -OPPOSITE;
+
 /** How deep this side may cut, and what sets that limit. */
 function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boolean, stock: Box, part: Box) {
-  const { tool, mill } = input;
+  const { tool, mill, sides } = input;
   const findings: Finding[] = [];
   const top = stock[5];
   const byTravel = mill.travel.z.min - tool.offset + rules.travelMargin;
@@ -43,6 +47,8 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
   let limit: 'limited-by-travel' | 'limited-by-stick-out' | null = null;
   if (byTravel > floor) [floor, limit] = [byTravel, 'limited-by-travel'];
   if (byStickOut > floor) [floor, limit] = [byStickOut, 'limited-by-stick-out'];
+  // the turn from the other side cuts the far half
+  if (side.between && sides.some((s) => facesAway(s, side))) floor = Math.max(floor, (part[2] + part[5]) / 2 - rules.pastMiddle);
   if (!fromAbove && floor < part[2]) floor = part[2];
   if (floor >= top - NOTHING_TO_DO) return { floor, findings: [{ level: 'note', code: 'out-of-reach', side: side.id } satisfies Finding], reachable: false };
   if (limit) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
@@ -236,7 +242,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
 
   const radius = tool.diameter / 2;
   const step = Math.max(rules.minSidewaysStep, cutting.sidewaysStep * tool.diameter);
-  const triangles: Triangles = move(layout.triangles, pose);
+  const triangles: Triangles = move(layout.solid, pose);
   const stock = turnBox(pose, layout.stock);
   const top = stock[5];
   const { floor, findings, reachable } = depthLimit(input, layout, side, fromAbove, stock, boxOf(triangles));
@@ -246,8 +252,10 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const wider = tool.shankDiameter > tool.diameter ? tool.shankDiameter / 2 - radius + rules.shankGap : 0;
 
   // from a level side, Y of the view is height above the table
-  const minY = fromAbove ? -Infinity : Math.max(Math.max(layout.part[2], layout.aboveJaws) + radius + wider, layout.table + tool.holderRadius + rules.holderGap);
-  const flats = flatFaces(triangles, floor, top - 0.02);
+  // over a post there is room to pass the holder above the jaws, wherever the vise ends
+  const [lowestCut, lowestHolder] = layout.post ? [layout.aboveJaws, layout.aboveJaws - rules.gripGap] : [Math.max(layout.part[2], layout.aboveJaws), layout.table];
+  const minY = fromAbove ? -Infinity : Math.max(lowestCut + radius + wider, lowestHolder + tool.holderRadius + rules.holderGap);
+  const flats = flatFaces(layout.post ? move(layout.triangles, pose) : triangles, floor, top - 0.02);
   const stops = [...new Set([...flats.map((f) => f.z), Math.round(floor * 1000) / 1000])].sort((a, b) => b - a);
   const { rough, fine, allowance } = levels(stops, top, cutting);
   const depths = new Set([...rough.flatMap((l) => [l.cut, l.z]), ...fine, ...flats.map((f) => f.z)]);

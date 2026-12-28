@@ -18,5 +18,11 @@
   "coarsestGrid": 0.5,
   "maxFlats": 80,
   "smallestFlat": 0.8,
-  "secondsPerSide": 6
+  "secondsPerSide": 6,
+  "pastMiddle": 1,
+  "postSlack": 0.5,
+  "postSlender": 0.5,
+  "thinnestPost": 4,
+  "postInMiddle": 0.7,
+  "mostBend": 0.1
 }

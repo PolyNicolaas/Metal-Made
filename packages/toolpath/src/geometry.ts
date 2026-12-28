@@ -76,3 +76,10 @@ export function poseAt({ lies, turning }: Holding, angles: readonly number[]): M
   const pose = turning.reduceRight((m, { about }, i) => multiply(turnAbout(about, angles[i]!), m), lying);
   return pose.map((v) => (Math.abs(v - Math.round(v)) < ROUNDING ? Math.round(v) || 0 : v)) as unknown as Matrix;
 }
+
+/** Which corners of a box make the two triangles of each face, seen from outside. */
+const FACES = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] as const;
+export function trianglesOf(b: Box): Triangles {
+  const corner = (i: number): Point => [b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]];
+  return new Float32Array(FACES.flatMap(([p, q, r, s]) => [p, q, r, p, r, s].flatMap(corner)));
+}

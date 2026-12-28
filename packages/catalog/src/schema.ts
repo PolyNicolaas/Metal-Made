@@ -16,6 +16,8 @@ const units = {
   spindle: 'rpm',
   mass: 'g',
   density: 'g/cm3',
+  stiffness: 'MPa',
+  cuttingForce: 'N/mm2',
   chip: 'mm/tooth',
   share: 'ratio',
   size: 'byte',
@@ -199,6 +201,10 @@ export const materialSchema = z.strictObject({
   kind: z.literal('material'),
   ...entry,
   density: positive('density'),
+  /** How hard it is to bend (its elastic modulus). */
+  stiffness: positive('stiffness'),
+  /** Force on a tooth for each square millimetre of chip it cuts. */
+  cuttingForce: positive('cuttingForce'),
   /** Starting values. Chip and depth are for a tool of the reference diameter and scale with it. */
   cutting: z.strictObject({
     referenceDiameter: positive('length'),

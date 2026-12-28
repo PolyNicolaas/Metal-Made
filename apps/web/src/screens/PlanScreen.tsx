@@ -2,10 +2,12 @@ import type { Catalog, Tool, Unit } from '@metal-made/catalog';
 import { cuttingValues, emptyTool, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
+import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
 import { fill } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
+import { Improvements, laid } from './Improvements';
 import { PlanResult } from './PlanResult';
 
 const t = text.plan;
@@ -32,9 +34,11 @@ interface Props {
   settled: SettledJob;
   catalog: Catalog;
   plan: PlanState;
+  advice: AdviceState;
 }
 
-export function PlanScreen({ state: { job, change }, settled, catalog, plan }: Props) {
+export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
+  const { job, change } = state;
   const changeTool = (at: number, edit: (tool: JobTool) => JobTool) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? edit(own) : own)) }));
   // changed cutting values belong to the material and tool they were set for
   const pick = (label: string, list: { id: string; name: string }[], value: string, onPick: (id: string) => void) => (
@@ -104,10 +108,7 @@ export function PlanScreen({ state: { job, change }, settled, catalog, plan }: P
           <button
             key={axis}
             type="button"
-            onClick={() =>
-              // the blank's sizes were for the way it lay before
-              change((j) => ({ ...j, turned: multiply(quarter, j.turned), measured: { ...j.measured, stockX: null, stockY: null, stockZ: null, stockTop: null } }))
-            }
+            onClick={() => change((j) => laid(j, multiply(quarter, j.turned)))}
           >
             {t.turn[axis as keyof typeof t.turn]}
           </button>
@@ -135,6 +136,7 @@ export function PlanScreen({ state: { job, change }, settled, catalog, plan }: P
         </div>
         <small>{t.sidesNote}</small>
       </fieldset>
+      <Improvements state={state} settled={settled} catalog={catalog} advice={advice} />
     </>
   );
 }

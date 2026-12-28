@@ -9,6 +9,8 @@ import { usePartCheck } from './camera/use-part-check';
 import app from './config/app.json';
 import preferred from './config/job.json';
 import text from './config/text.json';
+import { useAdvice } from './job/use-advice';
+import { useComparison } from './job/use-comparison';
 import { useJob } from './job/use-job';
 import { useChangeTested } from './job/use-change-tested';
 import { usePlan } from './job/use-plan';
@@ -64,13 +66,19 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const plan = usePlan(job, partName, place !== 'part' && place !== WORKSHOP && place !== CAMERA);
+  const advice = useAdvice(job, catalog, place === 'plan');
+  const comparison = useComparison(job);
   const cutPictures = useCutPictures(camera, pictures);
   const partCheck = usePartCheck(camera, mill, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));
   const playback = usePlayback(plan.simulated, place === 'simulate');
   const shown = useMemo<Shown | null>(() => {
-    if (place !== 'part' && plan.answer) return { bodies: [plan.answer.plan.placed], plan: plan.answer.plan };
+    if (place !== 'part' && plan.answer) {
+      const { plan: made } = plan.answer;
+      const found = place === 'plan' && !plan.busy && job.job.improve.details ? advice.advice : null;
+      return { bodies: [made.placed], plan: made, ...(found && { marks: { spots: found.details, shift: [0, 1, 2].map((k) => made.part[k]! - found.corner[k]!) } }) };
+    }
     return part.part && { bodies: part.part.bodies.map((b) => b.triangles) };
-  }, [place === 'part', plan.answer, part.part]);
+  }, [place === 'part', place === 'plan', plan.answer, plan.busy, part.part, advice.advice, job.job.improve.details]);
 
   const next = steps[steps.findIndex((id) => id === place) + 1];
   return (
@@ -119,11 +127,11 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
                 <OpenFirst busy={part.busy} />
               </>
             ) : place === 'plan' ? (
-              <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} />
+              <PlanScreen state={job} settled={job.settled} catalog={catalog} plan={plan} advice={advice} />
             ) : place === 'setup' ? (
               <SetupScreen state={job} settled={job.settled} catalog={catalog} camera={camera} />
             ) : place === 'simulate' ? (
-              <SimulateScreen plan={plan} playback={playback} />
+              <SimulateScreen plan={plan} playback={playback} settled={job.settled} comparison={comparison} />
             ) : (
               <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} />
             )}

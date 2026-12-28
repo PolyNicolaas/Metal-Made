@@ -5,6 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
+    "@metal-made/advice": "*",
     "@metal-made/catalog": "*",
     "@metal-made/gcode": "*",
     "@metal-made/simulator": "*",

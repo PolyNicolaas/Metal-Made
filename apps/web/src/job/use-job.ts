@@ -48,7 +48,9 @@ export function useJob(storage: Storage, catalog: Catalog, mill: Mill, part: Par
   const newPart = useCallback(() => change(forNewPart), [change]);
 
   const triangles = useMemo(() => part && joined(part), [part]);
-  const settled = useMemo(() => (triangles && readFrom === key ? settle(job, triangles, mill, catalog, preferred) : null), [job, triangles, mill, catalog, readFrom, key]);
-  return { job, change, newPart, triangles, settled };
+  /** What would follow from other choices. */
+  const settleAs = useCallback((other: Job) => (triangles && readFrom === key ? settle(other, triangles, mill, catalog, preferred) : null), [triangles, mill, catalog, readFrom, key]);
+  const settled = useMemo(() => settleAs(job), [settleAs, job]);
+  return { job, change, newPart, triangles, settled, settleAs };
 }
 export type JobState = ReturnType<typeof useJob>;

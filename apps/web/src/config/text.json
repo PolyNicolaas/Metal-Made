@@ -61,7 +61,8 @@
     "g/cm3": "g/cm³",
     "mm/tooth": "mm",
     "ratio": "",
-    "count": ""
+    "count": "",
+    "N/mm2": "N/mm²"
   },
   "noLimit": "No limit",
   "range": "{min} to {max}",
@@ -115,7 +116,11 @@
       "left": "{mm} mm or more left",
       "held": "Still in the vise"
     },
-    "position": "Position of the mill"
+    "position": "Position of the mill",
+    "marks": {
+      "tight": "Too narrow for the tools",
+      "hidden": "Out of sight of these sides"
+    }
   },
   "part": {
     "open": "Open a part",
@@ -213,7 +218,10 @@
       "limited-by-travel": "{side}: the cut stops {depth} mm down, where the mill’s Z travel ends.",
       "limited-by-stick-out": "{side}: the cut stops {depth} mm down, before the holder touches the blank.",
       "same-tool-number": "Another tool has this number too. Give each its own under Setup.",
-      "tool-not-needed": "This tool has nothing left to cut. You can remove it."
+      "tool-not-needed": "This tool has nothing left to cut. You can remove it.",
+      "post-too-short": "The post needs {height} mm more room under the part. Use a taller blank, or lower the vise’s jaws.",
+      "post-no-room": "There is no room for a post under this part.",
+      "post-not-shaped": "The post is only cut out from the sides. Choose a side to cut from, or turn on small steps."
     },
     "tooLarge": "The gcode is larger than the {size} this mill accepts. Use deeper passes or a larger tool.",
     "tools": "Tools",
@@ -221,7 +229,42 @@
     "addTool": "Add a tool",
     "removeTool": "Remove",
     "toolsNote": "They cut in this order. Start with the thickest: each next tool cuts only what is left.",
-    "about": "T{number}: {finding}"
+    "about": "T{number}: {finding}",
+    "improve": {
+      "title": "Improvements",
+      "note": "Turn on what helps this part. Your design file never changes.",
+      "names": {
+        "post": "Leave a standoff post under the part",
+        "steps": "Turn in small steps between the sides",
+        "advice": "Advise me on sides, tool and how the part lies",
+        "details": "Warn me about details the tool can’t make"
+      },
+      "notes": {
+        "post": "The vise holds extra material below the part, so the tool and its holder stay clear of the jaws. The blank gets taller, and you saw the post off afterwards.",
+        "steps": "For round shapes that can’t be reached from above. The mill turns the part by itself at each step, without waiting for you.",
+        "noSteps": "This mill can’t turn the part around while it stays level."
+      },
+      "suggested": "Suggested for this part.",
+      "postWidth": "Width of the post",
+      "postNote": "At most {widest} mm fits under this part.",
+      "stepAngle": "Turn per step",
+      "busy": "Looking at the part…",
+      "nothing": "The sides, tool and way it lies suit this part.",
+      "noDetails": "No spots found that these tools and sides miss. Leftovers under about half a millimetre don’t show here, but the simulator finds them.",
+      "lie": "Laid another way, the tool should miss about {left} mm³ instead of {now} mm³, or need fewer sides.",
+      "useLie": "Lay it that way",
+      "sides": "Cutting from these sides too reaches more of the part: {sides}.",
+      "useSides": "Add these sides",
+      "tool": "{tool} suits this part better. It misses about {left} mm³ instead of {now} mm³.",
+      "useTool": "Use that tool",
+      "tight": "{n} too narrow for these tools, about {volume} mm³ in all. See the 3D view.",
+      "tightTool": "{tool} gets into nearly all of it.",
+      "hidden": "{n} out of sight of the sides you cut from, about {volume} mm³ in all. See the 3D view.",
+      "spots": {
+        "one": "{n} spot is",
+        "other": "{n} spots are"
+      }
+    }
   },
   "setup": {
     "count": "{n} of {all} measured. The rest are guesses.",
@@ -340,7 +383,26 @@
       "overloaded": "The tool removes material {value} times as fast as advised for this material. It could break.",
       "unfinished": "Up to {value} mm of material is left on the part.",
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
-      "change-too-low": "The tool is changed too close to the blank, vise or table."
+      "change-too-low": "The tool is changed too close to the blank, vise or table.",
+      "bends": "What is left under the part is thin. The part could move about {value} mm while it is cut. Use a wider post or lighter passes.",
+      "cut-loose": "The program cuts the part loose from the vise."
+    },
+    "bend": "The post lets the part move about {mm} mm at most. This is a rough estimate.",
+    "compare": {
+      "start": "Compare with the improvements off",
+      "busy": "Running the job without the improvements…",
+      "failed": "The comparison didn’t work. Try again.",
+      "none": "Without the improvements, this job can’t be cut at all. Turn them off under Plan to see why.",
+      "head": {
+        "off": "Off",
+        "on": "On"
+      },
+      "rows": {
+        "share": "Within {close} mm of the design",
+        "most": "Most left",
+        "time": "Time",
+        "issues": "Problems and warnings"
+      }
     }
   },
   "make": {
@@ -370,7 +432,8 @@
       "forget": "Test again"
     },
     "second": "For a second opinion, open the saved file in {simulator}. Enter these length offsets under Summary there: {offsets}. It shows wrong moves, but not collisions.",
-    "offset": "T{number} {offset} mm"
+    "offset": "T{number} {offset} mm",
+    "post": "After the cut, saw the part off its post and finish the underside by hand."
   },
   "camera": {
     "title": "Camera check",

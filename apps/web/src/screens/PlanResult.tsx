@@ -22,7 +22,7 @@ export function PlanResult({ plan: { answer, busy, failed }, settled }: { plan: 
   const { guessed, all } = settled.asked;
   const { maxFileSize } = settled.mill.controller;
   const tooLarge = isTooLarge(gcode, settled);
-  const sideName = (id?: string) => settled.mill.sides.find((s) => s.id === id)?.name ?? '';
+  const sideName = (id?: string) => settled.sides.find((s) => s.id === id)?.name ?? '';
   const inWords = ({ code, side, axis, values = {} }: Finding) =>
     fill(t.findings[code], {
       side: sideName(side),
