@@ -104,9 +104,16 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
   if (mill.turning.length) comment(words.rotation, { offset: short(job.tableOffset) });
   comment(words.centre, { x: short(stock.centre[0]), y: short(stock.centre[1]) });
   for (const tool of tools) comment(words.tool, toolWords(tool));
+  if (plan.post) {
+    const [x0, y0, z0, x1, y1] = plan.post;
+    comment(words.post, { x: short(x1 - x0), y: short(y1 - y0), z: short(plan.part[2] - z0) });
+  }
+  const turns = new Set(plan.sides.filter((s) => s.side.between).map((s) => s.side.id)).size;
+  if (turns) comment(words.steps, { n: turns });
   p.zero();
   p.begin();
 
+  let looked = false; // whether the person has seen the table turned to a level side
   let loaded: number | null = null;
   for (const { side, path, tool: toolNumber } of plan.sides) {
     const tool = tools.find((t) => t.number === toolNumber)!;
@@ -115,12 +122,16 @@ export function writeGcode(plan: Plan, job: GcodeJob): string {
       p.load(tool);
       loaded = toolNumber;
     }
-    const { name } = mill.sides.find((s) => s.id === side.id)!;
-    comment(words.side, { side: name });
+    comment(words.side, { side: side.name });
     p.pullBack();
     p.turnTable(side);
-    p.message(words.check, { side: name.toLowerCase() });
-    p.pause();
+    // a small step from a side that was right is right too, and a stop at each would take all day
+    if (!side.between || !looked) {
+      if (side.between) p.message(words.checkTurn, { side: side.name });
+      else p.message(words.check, { side: side.name.toLowerCase() });
+      p.pause();
+    }
+    looked ||= side.pose[8] === 0;
     p.spindleOn(tool.cutting.spindle);
     p.useOffsets(tool);
     let last: { x: string; y: string; z: string } | null = null;

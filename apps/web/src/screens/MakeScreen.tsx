@@ -51,6 +51,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated }, settled,
         {!ready && (!locked || noPlan || blocked) && <p className={noPlan || blocked ? 'bad' : undefined}>{noPlan ? t.noPlan : blocked ? t.blocked : t.waiting}</p>}
         {ready && guessed > 0 && <p className="warn">{fill(t.guesses, { n: String(guessed), all: String(all) })}</p>}
         {ready && <p>{t.first}</p>}
+        {ready && settled.post && <p>{t.post}</p>}
       </div>
       {ready && settled.mill.simulator && <SecondOpinion simulator={settled.mill.simulator} tools={settled.tools} />}
       {locked && !noPlan && <ChangeTest settled={settled} plan={answer.plan} change={change} />}

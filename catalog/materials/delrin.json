@@ -10,12 +10,31 @@
     "density": {
       "basis": "guess",
       "title": "Common value for this material, not from your supplier"
+    },
+    "stiffness": {
+      "basis": "published",
+      "title": "Curbell’s data sheet for acetal homopolymer (flexural modulus)",
+      "url": "https://www.curbellplastics.com/wp-content/uploads/2022/11/Acetal-Data-Sheet.pdf"
+    },
+    "force": {
+      "basis": "guess",
+      "title": "Rough value, only used to estimate bending"
     }
   },
   "density": {
     "value": 1.41,
     "unit": "g/cm3",
     "from": "density"
+  },
+  "stiffness": {
+    "value": 2900,
+    "unit": "MPa",
+    "from": "stiffness"
+  },
+  "cuttingForce": {
+    "value": 150,
+    "unit": "N/mm2",
+    "from": "force"
   },
   "cutting": {
     "referenceDiameter": {

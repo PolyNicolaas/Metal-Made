@@ -6,6 +6,8 @@
   "heights": "Stock underside {underside} mm and stock top {top} mm above the table.",
   "rotation": "Centre of rotation {offset} mm above the table",
   "centre": "Stock centre X{x} Y{y} mm from the middle of the table, seen from the top",
+  "post": "Leaves a post of {x} x {y} x {z} mm under the part. Saw it off after the cut.",
+  "steps": "Turns the part in {n} small steps, without stopping at each.",
   "tool": "T{number}: {tool}, {stickOut} mm out of the holder",
   "zero": {
     "turning": "centre of rotation",
@@ -16,6 +18,7 @@
   "side": "--- {side} ---",
   "fit": "Fit T{number}: {tool}, {stickOut} mm out of the holder",
   "check": "Check: the {side} face of the part must point at the spindle",
+  "checkTurn": "Check: the table must stand at {side}, with the part clear of the spindle",
   "test": {
     "title": "Tool change test for {mill}",
     "empty": "Cuts nothing. Take the blank out first. The spindle stays off.",

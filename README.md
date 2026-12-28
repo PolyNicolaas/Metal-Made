@@ -23,7 +23,7 @@ npm run check   # types, tests and a full build
 | `catalog/` | Mills, holders, tools and materials, one JSON file each |
 | `packages/catalog` | Reads and checks the catalog |
 | `packages/import` | Turns a STEP, 3MF or STL file into one kind of part |
-| `packages/advice` | Works out what suits a part, such as whether the mill can reach it |
+| `packages/advice` | Works out what suits a part: whether the mill can reach it, how to lay it, which sides and tool to use, and which details the tools can't make. `rules.json` says when it speaks up |
 | `packages/job` | The person's choices and measurements, and what follows from them |
 | `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
 | `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
@@ -41,8 +41,18 @@ npm run check   # types, tests and a full build
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
 - A plan with a problem never becomes gcode.
 - The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem.
-- The gcode stops for the person at every tool change and after every turn of the table, and applies the length of the new tool before it moves down.
+- The gcode stops for the person at every tool change and after every turn to a chosen side, and applies the length of the new tool before it moves down.
 - A later tool only cuts what the earlier ones left. A shank thicker than its cutter stays clear of the part.
+
+## Improvements
+
+Under Plan, each of these can be turned on or off. None changes the design.
+
+- **Standoff post** (off at first): leaves a square post between the part and the vise, so the holder stays clear of the jaws. The app sizes it from the tool's push and the material's `stiffness` and `cuttingForce`. The simulator measures what is really left of the post, and warns when the part could move too much. These are rough estimates.
+- **Small steps** (off at first): turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
+- **Advice** and **warnings about details** (on at first): work on a coarse grid, so they miss leftovers under about half a millimetre.
+
+Simulate can run the job again without the post and steps, and shows both results side by side.
 
 ## Camera check
 
@@ -66,7 +76,7 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a side that faces down, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 
-**A tool's file holds** its diameter, cutting length, shank and flutes. Flat end mills are the only shape so far. Another shape, such as a ball end, also needs code in `packages/toolpath` and `packages/simulator`. Feeds and speeds follow from the material's file.
+**A tool's file holds** its diameter, cutting length, shank and flutes. Flat end mills are the only shape so far. Another shape, such as a ball end, also needs code in `packages/toolpath` and `packages/simulator`. Feeds and speeds follow from the material's file, and so does how easily a post bends.
 
 `checks/made-up-mills.ts` has two mills that don't exist, one with other turning axes and one with none. `checks/other-mills.test.ts` plans, writes and simulates the sample on both.
 

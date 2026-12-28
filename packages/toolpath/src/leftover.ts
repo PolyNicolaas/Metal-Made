@@ -8,7 +8,7 @@ const FINEST = 0.3;
 const STANDING = 0.05;
 
 /** Marks the cells of a box that lie inside a closed part. */
-function insideOf(triangles: Triangles, box: Box, cell: number) {
+export function insideOf(triangles: Triangles, box: Box, cell: number) {
   const [nx, ny, nz] = [0, 1, 2].map((k) => Math.ceil((box[k + 3]! - box[k]!) / cell)) as [number, number, number];
   const columns = new Map<number, { z: number; facing: number }[]>();
   eachSpot(triangles, { x0: box[0], y0: box[1], cell, nx, ny }, (k, z, facing) => {

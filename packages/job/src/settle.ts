@@ -1,9 +1,11 @@
+import { stepFor } from '@metal-made/advice';
 import type { Catalog, Holder, Material, Mill, Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
-import { apply, boxOf, move, poseAt, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { measurements, toolMeasurements, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
+import { canGoAround, levelSides, lookOf, turnsBetween } from './turns';
 
 const clamp = (v: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, v));
 const roundTo = (v: number, step: number) => Number(Math.max(step, Math.round(v / step) * step).toFixed(6));
@@ -45,8 +47,14 @@ export interface SettledJob {
   guesses: Measurement[];
   /** Every measurement the job asks for, those of the tools included. */
   asked: { all: number; guessed: number };
-  sides: Mill['sides'];
+  /** The chosen sides, then the small turns between them. */
+  sides: Side[];
   finish: boolean;
+  /** The post under the part, when it is on. */
+  post: { width: number; suggested: number; widest: number } | null;
+  /** The small turns, when they are on and the mill can make them. */
+  steps: { angle: number; suggested: number; least: number } | null;
+  canStep: boolean;
 }
 
 const choose = <T extends { id: string }>(list: T[], id: string | null, fallback?: string): T =>
@@ -55,8 +63,8 @@ const prefer = <K extends string>(chosen: Record<K, number | null>, suggested: R
   Object.fromEntries(Object.entries(suggested).map(([k, v]) => [k, chosen[k as K] ?? v])) as Record<K, number>;
 
 /** Whether the tool comes from above on this side. */
-export const looksDown = (mill: Mill, side: Mill['sides'][number]) => apply(poseAt(mill, side.angles), 0, 0, 1)[2] === 1;
-export const sideFor = (mill: Mill, { id, angles }: Mill['sides'][number]): Side => ({ id, angles, pose: poseAt(mill, angles) });
+export const looksDown = (mill: Mill, side: Pick<Side, 'angles'>) => apply(poseAt(mill, side.angles), 0, 0, 1)[2] === 1;
+export const sideFor = (mill: Mill, { id, name, angles }: Mill['sides'][number]): Side => ({ id, name, angles, pose: poseAt(mill, angles) });
 /** What the person has to measure on this mill. */
 export const measurementsFor = (mill: Mill) => measurements.filter((k) => k !== 'tableOffset' || mill.turning.length > 0);
 
@@ -80,14 +88,30 @@ function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog,
   });
 }
 
+const known = new WeakMap<Triangles, Map<string, unknown>>();
+/** Works something out about a part once, because a job is settled again at every key the person presses. */
+function remembered<T>(triangles: Triangles, key: string, work: () => T): T {
+  const own = known.get(triangles) ?? new Map<string, unknown>();
+  known.set(triangles, own);
+  if (!own.has(key)) own.set(key, work());
+  return own.get(key) as T;
+}
+
+/** The most any of the tools pushes on the part, in newton. A rough estimate for one tooth at full depth. */
+const pushOf = ({ cuttingForce }: Material, tools: SettledTool[]) =>
+  Math.max(...tools.map(({ tool, cutting }) => (cuttingForce.value * cutting.depthPerPass * cutting.feed) / (cutting.spindle * tool.flutes.value)));
+
 /** Fills in everything the person left open. */
 export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Catalog, preferred: { material?: string; tool?: string } = {}): SettledJob {
   const material = choose(catalog.materials, job.materialId, preferred.material);
   const m = job.measured;
 
-  const b = boxOf(move(triangles, job.turned));
+  const tools = settleTools(job, material, mill, catalog, preferred.tool);
+  const lying = move(triangles, job.turned);
+  const b = boxOf(lying);
+  const clear = job.improve.post ? Math.max(start.belowPart, ...tools.map(({ tool, holder }) => postHeight({ diameter: tool.diameter.value, holderRadius: holder.nutRadius.value }))) : start.belowPart;
   const stock = (size: number) => roundUpTo(size + 2 * start.besidePart, start.roundStockTo);
-  const stockZ = roundUpTo(b[5] - b[2] + start.abovePart + start.belowPart + start.held, start.roundStockTo);
+  const stockZ = roundUpTo(b[5] - b[2] + start.abovePart + clear + start.held, start.roundStockTo);
   const stockTop = start.underside + (m.stockZ ?? stockZ);
   const underside = (m.stockTop ?? stockTop) - (m.stockZ ?? stockZ);
   const suggested = {
@@ -107,11 +131,28 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     },
   };
   const asks = measurementsFor(mill);
+  const all = mill.sides.map((s) => sideFor(mill, s));
+  let sides = all.filter((s) => looksDown(mill, s) || job.sideIds.includes(s.id));
+  let steps: SettledJob['steps'] = null;
+  if (job.improve.steps && canGoAround(mill, all)) {
+    const looks = levelSides(all).map((s) => lookOf(s.pose));
+    const suggestedAngle = remembered(triangles, `steps ${job.turned} ${looks}`, () => stepFor(lying, looks) ?? start.steps);
+    const angle = Math.max(start.leastStep, job.improve.stepAngle ?? suggestedAngle);
+    steps = { angle, suggested: suggestedAngle, least: start.leastStep };
+    sides = [...sides, ...turnsBetween(mill, all, sides, angle)];
+  }
+  let post: SettledJob['post'] = null;
+  if (job.improve.post) {
+    const { width: widest } = remembered(triangles, `post ${job.turned}`, () => widestPost(lying));
+    const thin = postWidth(clear, b[5] - b[2], { force: pushOf(material, tools), stiffness: material.stiffness.value });
+    const suggestedWidth = Math.min(roundUpTo(thin, start.roundStockTo), Math.floor(widest * 10) / 10);
+    post = { width: Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest };
+  }
   const guesses = asks.filter((k) => m[k] === null);
   return {
     mill,
     material,
-    tools: settleTools(job, material, mill, catalog, preferred.tool),
+    tools,
     measured: prefer(m, suggested.measured),
     suggested,
     guesses,
@@ -119,8 +160,11 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
       all: asks.length + job.tools.length * toolMeasurements.length,
       guessed: guesses.length + job.tools.reduce((n, t) => n + toolMeasurements.filter((k) => t.measured[k] === null).length, 0),
     },
-    sides: mill.sides.filter((s) => looksDown(mill, s) || job.sideIds.includes(s.id)),
+    sides,
     finish: job.finish,
+    post,
+    steps,
+    canStep: canGoAround(mill, all),
   };
 }
 
@@ -131,6 +175,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
     triangles: move(triangles, job.turned),
     stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop, jawTop: m.jawTop },
     part: { shift: [0, 0], below: start.abovePart },
+    post: settled.post && { width: settled.post.width },
     mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
     tools: settled.tools.map(({ tool, holder, number, measured, cutting }) => {
       const small = tool.diameter.value / material.cutting.referenceDiameter.value < start.finish.smallToolShare;
@@ -140,7 +185,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
         cutting: { ...cutting, finish: settled.finish ? finish : null },
       };
     }),
-    sides: settled.sides.map((s) => sideFor(mill, s)),
+    sides: settled.sides,
   };
 }
 
@@ -161,7 +206,7 @@ const VISE: Measurement[] = ['viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'ja
 
 /** What the simulator may know: the machine, the tools and the blank, but nothing about the planned path. */
 export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan, 'stock' | 'placed'>): SimulatorInput {
-  const { mill, measured: m, guesses } = settled;
+  const { mill, material, measured: m, guesses } = settled;
   const table = -m.tableOffset;
   return {
     mill,
@@ -181,5 +226,7 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
       guessed: VISE.some((k) => guesses.includes(k)),
     },
     part: placed,
+    push: { force: pushOf(material, settled.tools), stiffness: material.stiffness.value },
+    mostBend,
   };
 }

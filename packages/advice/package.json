@@ -5,6 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@metal-made/catalog": "*"
+    "@metal-made/catalog": "*",
+    "@metal-made/toolpath": "*"
   }
 }

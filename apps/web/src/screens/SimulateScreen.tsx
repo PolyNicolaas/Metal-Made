@@ -1,13 +1,17 @@
 import type { Mill } from '@metal-made/catalog';
+import type { SettledJob } from '@metal-made/job';
 import type { Issue } from '@metal-made/simulator';
 import settings from '../config/simulate.json';
 import text from '../config/text.json';
+import type { ComparisonState } from '../job/use-comparison';
 import type { PlanState } from '../job/use-plan';
 import type { Playback } from '../job/use-playback';
 import { fill, showNumber } from '../ui/format';
+import { Comparison } from './Comparison';
 import { stepAt } from '../viewer/replay';
 
 const t = text.simulate;
+const LEAST_BEND = 0.01; // less would promise more than the estimate can
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
 function clock(seconds: number): string {
@@ -25,7 +29,7 @@ function axesOf({ carriedBy, turning }: Mill): string {
 const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
   fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : t.obstacle[obstacle], detail, value: showNumber(value, 2) });
 
-export function SimulateScreen({ plan: { answer, busy, failed, simulated }, playback }: { plan: PlanState; playback: Playback }) {
+export function SimulateScreen({ plan: { answer, busy, failed, simulated }, playback, settled, comparison: before }: { plan: PlanState; playback: Playback; settled: SettledJob; comparison: ComparisonState }) {
   const head = (
     <>
       <h1>{text.steps.simulate}</h1>
@@ -36,7 +40,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
   if (!busy && answer && answer.gcode === null) return <>{head}<p role="status"><a href="#plan">{t.blocked}</a></p></>;
   if (busy || !simulated || !answer?.gcode) return <>{head}<p role="status">{t.busy}</p></>;
 
-  const { issues, steps, comparison, load } = simulated.result;
+  const { issues, steps, comparison, load, bend } = simulated.result;
   const bad = issues.some((i) => i.level === 'problem');
   const { time, end, playing, speed, setSpeed, seek, toggle } = playback;
   const line = steps[stepAt(steps, time)]!.line;
@@ -66,7 +70,9 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
         <button type="button" className="link" onClick={() => seek(load.time)}>
           {t.show}
         </button>
+        {settled.post && Number.isFinite(bend) && fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}
       </p>
+      {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} clock={clock} />}
       <div className="player">
         <button type="button" onClick={toggle}>
           {playing ? t.pause : t.play}

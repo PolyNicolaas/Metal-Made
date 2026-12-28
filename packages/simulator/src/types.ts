@@ -25,6 +25,10 @@ export interface SimulatorInput {
   stock: Box;
   vise: { box: Box; guessed: boolean };
   part: Triangles;
+  /** How hard the tools push, in newton, and how hard the material is to bend, in newton per square mm. Rough estimates. */
+  push: { force: number; stiffness: number };
+  /** The most the part may move from that, in mm. */
+  mostBend: number;
 }
 
 export type Moving = 'tool' | 'shank' | 'holder' | 'spindle';
@@ -53,7 +57,9 @@ export type IssueCode =
   | 'rapid-through-stock'
   | 'cuts-into-part'
   | 'overloaded'
-  | 'unfinished';
+  | 'unfinished'
+  | 'bends'
+  | 'cut-loose';
 
 /** Something wrong in the program. The app that shows it chooses the words. */
 export interface Issue {
@@ -113,4 +119,6 @@ export interface Simulation {
   /** The hardest any tool works, as a share of cutting its full width at the advised depth and feed. */
   load: { share: number; time: number };
   comparison: Comparison;
+  /** How far the top of the part can move at the end of the job, in mm, by the bending of what is left between it and the vise. Infinity when nothing is. */
+  bend: number;
 }

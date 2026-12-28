@@ -47,6 +47,22 @@ const jobTool = z.strictObject({
 export type JobTool = z.infer<typeof jobTool>;
 export type ToolMeasurement = keyof JobTool['measured'];
 
+/** Ways to a better cut, each of which the person can turn on or off. */
+const improve = z.strictObject({
+  /** Leave a post of extra material between the part and the vise. */
+  post: z.boolean(),
+  /** Turn the part in small steps between the sides. */
+  steps: z.boolean(),
+  /** Say how to lay the part, and which sides and tool suit it. */
+  advice: z.boolean(),
+  /** Warn about details that the tools can't make. */
+  details: z.boolean(),
+  postWidth: above.nullable(),
+  stepAngle: above.max(90).nullable(),
+});
+export type Improvement = 'post' | 'steps' | 'advice' | 'details';
+const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, stepAngle: null };
+
 /** The person's choices for one job. It holds only what they chose, never what the app worked out. */
 export const jobSchema = z.strictObject({
   materialId: id,
@@ -58,6 +74,8 @@ export const jobSchema = z.strictObject({
   sideIds: z.array(z.string()),
   finish: z.boolean(),
   measured,
+  // added later, so jobs kept before then still open
+  improve: improve.default(noImprovement),
 });
 export type Job = z.infer<typeof jobSchema>;
 export type Measurement = keyof Job['measured'];
@@ -77,13 +95,18 @@ export const emptyJob: Job = {
   sideIds: [],
   finish: true,
   measured: nothing(measurements),
+  improve: noImprovement,
 };
+
+/** The same job without what the improvements change about the cut. */
+export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details } });
 
 /** Another part needs another blank. What belongs to the mill and tools stays. */
 export const forNewPart = (job: Job): Job => ({
   ...job,
   turned: emptyJob.turned,
   sideIds: [],
+  improve: plainCut(job).improve,
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
 });
 

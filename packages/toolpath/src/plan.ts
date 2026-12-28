@@ -1,6 +1,7 @@
-import { layOut } from './layout';
+import { layOut, type Layout } from './layout';
 import { leftover } from './leftover';
 import rules from './rules.json';
+import { postHeight } from './post';
 import { planSide } from './side';
 import type { Finding, Plan, PlanInput, SidePlan, ToolUse } from './types';
 
@@ -9,7 +10,7 @@ const TRAVEL_SLACK = 0.005;
 const AXES = ['x', 'y', 'z'] as const;
 
 /** What is wrong before any path is made. */
-function check({ stock, mill, tools }: PlanInput, { stock: s, part: p }: Pick<Plan, 'stock' | 'part'>): Finding[] {
+function check({ stock, mill, tools, sides, post: wanted }: PlanInput, { stock: s, part: p, post, aboveJaws }: Layout): Finding[] {
   const out: Finding[] = [];
   const problem = (wrong: boolean, code: Finding['code'], more?: Partial<Finding>) => {
     if (wrong) out.push({ level: 'problem', code, ...more });
@@ -19,6 +20,13 @@ function check({ stock, mill, tools }: PlanInput, { stock: s, part: p }: Pick<Pl
   problem(p[2] < s[2] - SLACK, 'part-too-tall');
   problem(underside < -SLACK, 'stock-below-table');
   problem(stock.jawTop < underside - SLACK, 'stock-not-held');
+  if (wanted) {
+    const warn = (code: Finding['code'], values?: Record<string, number>) => out.push({ level: 'warning', code, ...(values && { values }) });
+    const missing = Math.max(...tools.map(({ tool }) => postHeight(tool))) - (p[2] - (aboveJaws - rules.gripGap));
+    if (missing > rules.postSlack) warn('post-too-short', { height: missing });
+    else if (!post) warn('post-no-room');
+    if (sides.every(({ pose }) => pose[8] === 1)) warn('post-not-shaped');
+  }
   tools.forEach(({ tool, cutting }, i) => {
     problem(cutting.spindle < mill.spindle.min || cutting.spindle > mill.spindle.max, 'spindle-speed', { tool: tool.number, values: { min: mill.spindle.min, max: mill.spindle.max } });
     problem(Math.max(cutting.feed, cutting.plunge) > mill.maxFeed, 'feed-too-fast', { tool: tool.number, values: { max: mill.maxFeed } });
@@ -56,10 +64,12 @@ export function plan(input: PlanInput): Plan {
     stock: layout.stock,
     part: layout.part,
     placed: layout.triangles,
+    post: layout.post,
   });
   if (findings.some((f) => f.level === 'problem')) return result(0);
 
-  const cell = gridFor(input.stock.size);
+  // as fine as the part needs, however much of the blank is below it
+  const cell = gridFor([input.stock.size[0], input.stock.size[1], layout.stock[5] - layout.part[2]]);
   let seconds = 0;
   // a later tool has nothing to add when an earlier one met the same limit, or left nothing
   const said = (f: Finding) =>
@@ -70,7 +80,8 @@ export function plan(input: PlanInput): Plan {
     const own: SidePlan[] = [];
     for (const side of input.sides) {
       const made = planSide({ ...input, ...use }, layout, side, sides, cell);
-      for (const f of made.findings) if (!said(f)) findings.push({ ...f, tool: tool.number });
+      // the small turns between sides are the app's own, so what they can't do is no news
+      if (!side.between) for (const f of made.findings) if (!said(f)) findings.push({ ...f, tool: tool.number });
       if (made.plan) {
         own.push(made.plan);
         sides.push(made.plan);

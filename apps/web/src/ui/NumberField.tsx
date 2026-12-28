@@ -15,6 +15,7 @@ interface Props {
   /** How the value is kept, for one shown in another unit. */
   scale?: number;
   mayBeNegative?: boolean;
+  min?: number;
   max?: number;
   whole?: boolean;
   note?: string;
@@ -23,13 +24,13 @@ interface Props {
   onChange: (value: number | null) => void;
 }
 
-export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNegative, max, whole, note, measure, onChange }: Props) {
+export function NumberField({ label, value, suggested, unit, scale = 1, mayBeNegative, min, max, whole, note, measure, onChange }: Props) {
   const id = useId();
   const shown = value === null ? '' : String(Number((value * scale).toFixed(DECIMALS)));
   const [draft, setDraft] = useState<string | null>(null); // what is being typed, until it is a number
   const read = (raw: string) => {
     const n = readNumber(raw);
-    return n !== null && (mayBeNegative || n > 0) && (max === undefined || n <= max) && (!whole || Number.isInteger(n)) ? n : undefined;
+    return n !== null && (mayBeNegative || n > 0) && (min === undefined || n >= min) && (max === undefined || n <= max) && (!whole || Number.isInteger(n)) ? n : undefined;
   };
   const wrong = draft !== null && draft.trim() !== '' && read(draft) === undefined;
   const words = measure ? text.fields.measure : text.fields.choose;
