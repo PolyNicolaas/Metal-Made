@@ -1,0 +1,50 @@
+{
+  "kind": "tool",
+  "id": "flat-datron-1mm",
+  "name": "Flat end mill, 1 mm, Datron",
+  "sources": {
+    "maker": {
+      "basis": "published",
+      "title": "Penta’s shop",
+      "url": "https://www.pentamachine.com/all-products/p/datron-single-flute-end-mill-1mm-dia-18-in-shank"
+    },
+    "cuts": {
+      "basis": "guess",
+      "title": "Penta’s shop lists aluminium and plastic. Wax is softer."
+    }
+  },
+  "shape": "flat-end-mill",
+  "diameter": {
+    "value": 1,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "flutes": {
+    "value": 1,
+    "unit": "count",
+    "from": "maker"
+  },
+  "cuttingLength": {
+    "value": 3,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "shankDiameter": {
+    "value": 3.175,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "overallLength": {
+    "value": 58,
+    "unit": "mm",
+    "from": "maker"
+  },
+  "cuts": {
+    "materials": [
+      "aluminium-6061",
+      "machinable-wax",
+      "delrin"
+    ],
+    "from": "cuts"
+  }
+}

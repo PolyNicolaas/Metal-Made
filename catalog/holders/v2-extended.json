@@ -11,6 +11,11 @@
     "start": {
       "basis": "guess",
       "title": "Starting value. Measure the nut on your holder."
+    },
+    "collets": {
+      "basis": "published",
+      "title": "Penta’s ER11 collets. Its FAQ says shanks up to 1/4 inch, so the 5/16 inch collet is left out",
+      "url": "https://www.pentamachine.com/all-products/p/er11-collet"
     }
   },
   "length": {
@@ -22,5 +27,19 @@
     "value": 11.5,
     "unit": "mm",
     "from": "start"
+  },
+  "collets": {
+    "sizes": [
+      3,
+      3.175,
+      4,
+      4.7625,
+      5,
+      6,
+      6.35
+    ],
+    "closes": 0.508,
+    "unit": "mm",
+    "from": "collets"
   }
 }

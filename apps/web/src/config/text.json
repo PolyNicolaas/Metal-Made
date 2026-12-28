@@ -46,7 +46,13 @@
     "depthPerPass": "Deepest advised pass",
     "carefulDepth": "Suggested depth per pass",
     "finishDepth": "Depth per finishing pass",
-    "chipPerTooth": "Chip per tooth"
+    "chipPerTooth": "Chip per tooth",
+    "shape": "Shape",
+    "product": "Part number",
+    "reach": "Reach along a wall",
+    "collet": "Collet",
+    "overallLength": "Overall length",
+    "cuts": "Made for"
   },
   "toolChange": {
     "tested": "In one gcode file",
@@ -296,7 +302,8 @@
         "one": "{n} spot is",
         "other": "{n} spots are"
       }
-    }
+    },
+    "madeForOther": "This tool is made for: {materials}. In other materials, such as {material}, it may cut badly or break. Pick another tool, or check with its maker."
   },
   "setup": {
     "intro": "One small thing at a time, with a picture of what to measure. You need calipers, a ruler, the blank, the vise and the tools of this job.",
@@ -826,5 +833,18 @@
       "unclear": "Can’t tell"
     },
     "hidden": "The keep-still marker is hidden, so the app can’t tell if the camera moved. Clear the view and try again."
+  },
+  "tools": {
+    "intro": "These fit the holders of this mill. When you design a part, round its inside corners at least as much as the tool does, and keep its walls no deeper than the tool reaches.",
+    "design": "Inside corners: {radius} mm radius or more. Walls: up to {depth} mm deep.",
+    "shapes": {
+      "flat-end-mill": "Flat end",
+      "ball-end-mill": "Ball end"
+    },
+    "notPlanned": {
+      "shape": "The app can’t plan with ball ends yet.",
+      "neck": "The app can’t plan with this long, thin neck yet."
+    },
+    "cutsUnknown": "Not known. Ask the maker."
   }
 }

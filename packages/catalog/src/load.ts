@@ -49,10 +49,14 @@ export function loadCatalog(files: Record<string, unknown>): Catalog {
       .sort((a, b) => a.name.localeCompare(b.name));
   const catalog: Catalog = { mills: pick('mill'), holders: pick('holder'), tools: pick('tool'), materials: pick('material') };
 
-  for (const { file, entry } of entries)
+  for (const { file, entry } of entries) {
     if (entry.kind === 'mill')
       for (const holder of entry.holders)
         if (!catalog.holders.some((h) => h.id === holder)) problems.push(`${file}: holder "${holder}" does not exist`);
+    if (entry.kind === 'tool')
+      for (const material of entry.cuts?.materials ?? [])
+        if (!catalog.materials.some((m) => m.id === material)) problems.push(`${file}: material "${material}" does not exist`);
+  }
 
   if (problems.length) throw new CatalogError(problems);
   return catalog;

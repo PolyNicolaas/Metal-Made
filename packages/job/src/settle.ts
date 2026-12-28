@@ -1,5 +1,5 @@
 import { stepFor } from '@metal-made/advice';
-import type { Catalog, Holder, Material, Mill, Tool } from '@metal-made/catalog';
+import { toolsToPlanWith, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
@@ -84,10 +84,11 @@ export const measurementsFor = (mill: Mill) => measurements.filter((k) => k !== 
 
 function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog, preferred?: string): SettledTool[] {
   const holders = mill.holders.map((id) => catalog.holders.find((h) => h.id === id)!);
+  const usable = toolsToPlanWith(catalog, mill);
   const taken = new Set(job.tools.map((t) => t.number));
   let free = start.toolNumber;
   return job.tools.map((own: JobTool) => {
-    const tool = choose(catalog.tools, own.toolId, preferred);
+    const tool = choose(usable, own.toolId, preferred);
     const holder = choose(holders, own.holderId);
     while (taken.has(free)) free++;
     const suggestedNumber = free;

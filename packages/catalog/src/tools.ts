@@ -1,0 +1,30 @@
+import type { Catalog } from './load';
+import type { Holder, Material, Mill, Tool } from './schema';
+
+const SLACK = 1e-6;
+
+/** The smallest collet of a holder that takes this tool. Undefined if the holder doesn't say what it takes, null if nothing fits. */
+export function colletFor(tool: Tool, { collets }: Holder): number | null | undefined {
+  if (!collets) return undefined;
+  const shank = tool.shankDiameter.value;
+  const fits = collets.sizes.filter((size) => shank <= size + SLACK && shank >= size - collets.closes - SLACK);
+  return fits.length ? Math.min(...fits) : null;
+}
+
+/** The tools that one of the mill's holders can hold. */
+export function toolsThatFit({ tools, holders }: Catalog, mill: Mill): Tool[] {
+  const own = holders.filter((h) => mill.holders.includes(h.id));
+  return tools.filter((tool) => own.some((h) => colletFor(tool, h) !== null));
+}
+
+/** Why the app can't plan with a tool yet: its shape, or a thin neck that the planner and the simulator don't know. */
+export function notPlannedFor({ shape, reach }: Tool): 'shape' | 'neck' | null {
+  if (shape !== 'flat-end-mill') return 'shape';
+  return reach ? 'neck' : null;
+}
+
+/** The tools that a job on this mill can use. */
+export const toolsToPlanWith = (catalog: Catalog, mill: Mill) => toolsThatFit(catalog, mill).filter((tool) => notPlannedFor(tool) === null);
+
+/** Whether a tool is made for something else than this material. */
+export const madeForOther = ({ cuts }: Tool, material: Material) => cuts !== undefined && !cuts.materials.includes(material.id);

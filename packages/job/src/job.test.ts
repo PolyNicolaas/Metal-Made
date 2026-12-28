@@ -1,6 +1,6 @@
 import type { Advice } from '@metal-made/advice';
 import { expect, it } from 'vitest';
-import { emptyJob, emptyTool, followAdvice, forNewPart, hasMore, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
+import { adviceInput, emptyJob, emptyTool, followAdvice, forNewPart, hasMore, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
 import type { Catalog, Material, Mill, Tool } from '@metal-made/catalog';
 
 const v = (value: number) => ({ value });
@@ -19,7 +19,7 @@ const mill = {
   ],
 } as unknown as Mill;
 const material = { id: 'm', cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;
-const tool = (diameter: number) => ({ id: `t${diameter}`, diameter: v(diameter), flutes: v(1), cuttingLength: v(10), shankDiameter: v(diameter) }) as unknown as Tool;
+const tool = (diameter: number) => ({ id: `t${diameter}`, shape: 'flat-end-mill', diameter: v(diameter), flutes: v(1), cuttingLength: v(10), shankDiameter: v(diameter) }) as unknown as Tool;
 const catalog = { mills: [mill], materials: [material], tools: [tool(3), tool(6)], holders: [{ id: 'h', length: v(50), nutRadius: v(10) }] } as unknown as Catalog;
 const flat = new Float32Array([0, 0, 0, 10, 0, 0, 10, 20, 5]);
 const settled = (job: Partial<Job>) => settle({ ...emptyJob, ...job }, flat, mill, catalog);
@@ -114,4 +114,15 @@ it('suggests a careful depth where the material has one, and warns only past the
   const catalog = { materials: [careful], tools: [tool(3)], holders: [{ id: 'h', length: v(20), nutRadius: v(5) }] } as unknown as Catalog;
   const past = (depthPerPass: number) => settle({ ...emptyJob, tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, depthPerPass } }] }, new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 1]), mill, catalog).tools[0]!.past;
   expect([past(0.9), past(1.1)]).toEqual([[], ['depthPerPass']]);
+});
+
+it('never plans with or advises a tool the app can’t simulate, or one made for another material', () => {
+  const ball = { ...tool(1), id: 'ball', shape: 'ball-end-mill' } as Tool;
+  const other = { ...tool(2), cuts: { materials: ['x'], from: 'made-up' } } as Tool;
+  const twin = { ...tool(6), id: 'twin', cuts: { materials: ['m'], from: 'made-up' } } as Tool;
+  const more = { ...catalog, tools: [ball, other, tool(3), tool(6), twin] };
+  const s = settle({ ...emptyJob, tools: [{ ...emptyTool, toolId: 'ball' }] }, flat, mill, more, { tool: 't3' });
+  expect(s.tools[0]!.tool.id).toBe('t3');
+  const reaches = { ...mill, travel: { x: { min: -50, max: 50 }, y: { min: -50, max: 50 }, z: { min: -80, max: 0 } } } as unknown as Mill;
+  expect(adviceInput(emptyJob, { ...s, mill: reaches }, flat, more).allTools.map((t) => t.id)).toEqual(['t3', 'twin']);
 });

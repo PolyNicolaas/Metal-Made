@@ -1,6 +1,7 @@
-import type { Catalog, CatalogEntry, Mill } from '@metal-made/catalog';
+import { colletFor, notPlannedFor, toolsThatFit, type Catalog, type CatalogEntry, type Mill, type Tool } from '@metal-made/catalog';
+import type { ReactNode } from 'react';
 import text from '../config/text.json';
-import { fill } from '../ui/format';
+import { fill, namesOf, showNumber } from '../ui/format';
 import { ValueList, type Row } from '../ui/ValueList';
 
 const t = text.values;
@@ -48,16 +49,64 @@ function millGroups(mill: Mill, changeTested: boolean): { title: string; rows: R
   ];
 }
 
-function Entries<T extends CatalogEntry>({ title, entries, rows }: { title: string; entries: T[]; rows: (entry: T) => Row[] }) {
+/** What a tool means for the design: the corners it leaves, and how deep it gets along a wall. */
+function ToolNote({ tool }: { tool: Tool }) {
+  const why = notPlannedFor(tool);
+  const size = { radius: showNumber(tool.diameter.value / 2, 2), depth: showNumber((tool.reach ?? tool.cuttingLength).value, 1) };
+  return (
+    <>
+      <small className="note">{fill(text.tools.design, size)}</small>
+      {why && <small className="note warn">{text.tools.notPlanned[why]}</small>}
+    </>
+  );
+}
+
+/** What the app can plan with first, then from thin to thick. */
+const inOrder = (tools: Tool[]) =>
+  [...tools].sort((a, b) => Number(notPlannedFor(a) !== null) - Number(notPlannedFor(b) !== null) || a.diameter.value - b.diameter.value);
+
+function toolRows(tool: Tool, { materials, holders }: Catalog, mill: Mill): Row[] {
+  const holder = holders.find((h) => mill.holders.includes(h.id) && colletFor(tool, h));
+  return [
+    { label: t.shape, value: text.tools.shapes[tool.shape] },
+    ...(tool.product ? [{ label: t.product, value: `${tool.product.maker} ${tool.product.number}`, from: tool.product }] : []),
+    { label: t.diameter, value: tool.diameter },
+    { label: t.flutes, value: tool.flutes },
+    { label: t.cuttingLength, value: tool.cuttingLength },
+    ...(tool.reach ? [{ label: t.reach, value: tool.reach }] : []),
+    { label: t.shankDiameter, value: tool.shankDiameter },
+    ...(holder ? [{ label: t.collet, value: { value: colletFor(tool, holder)!, unit: holder.collets!.unit, from: holder.collets!.from }, entry: holder }] : []),
+    ...(tool.overallLength ? [{ label: t.overallLength, value: tool.overallLength }] : []),
+    tool.cuts ? { label: t.cuts, value: namesOf(materials, tool.cuts.materials), from: tool.cuts } : { label: t.cuts, value: text.tools.cutsUnknown },
+  ];
+}
+
+interface EntriesProps<T> {
+  title: string;
+  intro?: string;
+  /** Side by side, for a long list. */
+  wide?: boolean;
+  entries: T[];
+  rows: (entry: T) => Row[];
+  note?: (entry: T) => ReactNode;
+}
+
+function Entries<T extends CatalogEntry>({ title, intro, wide, entries, rows, note }: EntriesProps<T>) {
   return (
     <section>
       <h2>{title}</h2>
-      {entries.map((entry) => (
-        <details key={entry.id}>
-          <summary>{entry.name}</summary>
-          <ValueList entry={entry} rows={rows(entry)} />
-        </details>
-      ))}
+      {intro && <p className="soft">{intro}</p>}
+      <div className={wide ? 'entries' : undefined}>
+        {entries.map((entry) => (
+          <details key={entry.id}>
+            <summary>
+              {entry.name}
+              {note?.(entry)}
+            </summary>
+            <ValueList entry={entry} rows={rows(entry)} />
+          </details>
+        ))}
+      </div>
     </section>
   );
 }
@@ -93,17 +142,15 @@ export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
           </section>
         ))}
       </div>
+      <Entries
+        title={text.workshop.tools}
+        intro={text.tools.intro}
+        entries={inOrder(toolsThatFit(catalog, mill))}
+        rows={(e) => toolRows(e, catalog, mill)}
+        wide
+        note={(e) => <ToolNote tool={e} />}
+      />
       <div className="groups">
-        <Entries
-          title={text.workshop.tools}
-          entries={catalog.tools}
-          rows={(e) => [
-            { label: t.diameter, value: e.diameter },
-            { label: t.flutes, value: e.flutes },
-            { label: t.cuttingLength, value: e.cuttingLength },
-            { label: t.shankDiameter, value: e.shankDiameter },
-          ]}
-        />
         <Entries
           title={text.workshop.holders}
           entries={holders}
