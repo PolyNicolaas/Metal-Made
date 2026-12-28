@@ -1,5 +1,5 @@
 import { stepFor } from '@metal-made/advice';
-import { toolsToPlanWith, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
+import { toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
 import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
@@ -11,15 +11,21 @@ const clamp = (v: number, { min, max }: { min: number; max: number }) => Math.mi
 const roundTo = (v: number, step: number) => Number(Math.max(step, Math.round(v / step) * step).toFixed(6));
 const roundUpTo = (v: number, step: number) => Number((Math.ceil(v / step - 1e-6) * step).toFixed(6));
 
-/** Starting values for a material and tool, within what the mill can do. */
-export function suggestCutting({ cutting: c }: Material, tool: Tool, mill: Mill): Record<CuttingValue, number> {
+type Speeds = Partial<Pick<JobTool['cutting'], 'spindle' | 'feed'>>;
+
+/**
+ * Starting values for a material and tool, within what the mill can do. The feed follows the spindle speed that is
+ * chosen, so that each tooth keeps cutting the same chip, and the feed going down is never raised by a faster feed.
+ */
+export function suggestCutting({ cutting: c }: Material, tool: Tool, mill: Mill, chosen: Speeds = {}): Record<CuttingValue, number> {
   const scale = tool.diameter.value / c.referenceDiameter.value;
   const spindle = clamp(c.spindle.value, mill.spindle);
-  const feed = Math.min(mill.maxFeed.value, roundTo(spindle * tool.flutes.value * c.chipPerTooth.value * scale, start.roundFeedTo));
+  const turning = clamp(chosen.spindle ?? spindle, mill.spindle);
+  const feed = Math.min(mill.maxFeed.value, roundTo(turning * tool.flutes.value * c.chipPerTooth.value * scale, start.roundFeedTo));
   return {
     spindle,
     feed,
-    plunge: roundTo(feed * start.plungeShare, start.roundFeedTo),
+    plunge: roundTo(Math.min(feed, chosen.feed ?? feed) * start.plungeShare, start.roundFeedTo),
     depthPerPass: roundTo((c.carefulDepth ?? c.depthPerPass).value * scale, start.roundDepthTo),
     sidewaysStep: c.sidewaysStep.value,
     rampAngle: c.rampAngle.value,
@@ -29,12 +35,34 @@ export function suggestCutting({ cutting: c }: Material, tool: Tool, mill: Mill)
     finishStep: c.sidewaysStep.value,
   };
 }
+
+/** Where a suggestion comes from: a value of the material's file, or null when the app chose it. */
+export function sourceOfCutting({ cutting: c }: Material, key: CuttingValue): Amount | null {
+  switch (key) {
+    case 'spindle':
+      return c.spindle;
+    case 'feed':
+      return c.chipPerTooth;
+    case 'depthPerPass':
+      return c.carefulDepth ?? c.depthPerPass;
+    case 'sidewaysStep':
+    case 'finishStep':
+      return c.sidewaysStep;
+    case 'rampAngle':
+      return c.rampAngle;
+    case 'finishDepth':
+      return c.finishDepth ?? null;
+    default:
+      return null;
+  }
+}
+
 /** The deepest advised pass, which can be more than what the app suggests. */
 const deepestAdvised = ({ cutting: c }: Material, tool: Tool) => roundTo((c.depthPerPass.value * tool.diameter.value) / c.referenceDiameter.value, start.roundDepthTo);
 
-/** Changed values that ask more of the tool, or leave a rougher part, than what is advised. A slower spindle makes each tooth bite deeper. */
+/** Changed values that ask more of the tool, or leave a rougher part, than what is advised. The advised feed already follows the chosen spindle speed. */
 const pastAdvice = (chosen: Record<CuttingValue, number>, advised: Record<CuttingValue, number>, finish: boolean) =>
-  cuttingValues.filter((k) => (finish || !finishingValues.includes(k)) && (k === 'spindle' ? chosen[k] < advised[k] : chosen[k] > advised[k]));
+  cuttingValues.filter((k) => (finish || !finishingValues.includes(k)) && chosen[k] > advised[k]);
 
 export interface SettledTool {
   tool: Tool;
@@ -44,6 +72,8 @@ export interface SettledTool {
   cutting: Record<CuttingValue, number>;
   /** Cutting values past what is advised. */
   past: CuttingValue[];
+  /** Whether it moves so slowly for its spindle speed that its teeth rub instead of cut. */
+  rubs: boolean;
   /** The furthest it can stick out with enough of it left in the holder. Null when its length isn't known. */
   mostStickOut: number | null;
   suggested: { number: number; measured: Record<ToolMeasurement, number>; cutting: Record<CuttingValue, number> };
@@ -102,13 +132,13 @@ function settleTools(job: Job, material: Material, mill: Mill, catalog: Catalog,
     const stickOut = own.measured.stickOut ?? suggestedStickOut;
     const suggested = {
       number: suggestedNumber,
-      cutting: suggestCutting(material, tool, mill),
+      cutting: suggestCutting(material, tool, mill, own.cutting),
       measured: { stickOut: suggestedStickOut, offset: Number((holder.length.value + stickOut - mill.spindleFace.value).toFixed(3)) },
     };
     // the finishing passes are never deeper than the rough ones, unless the person says so
     suggested.cutting.finishDepth = Math.min(suggested.cutting.finishDepth, own.cutting.depthPerPass ?? suggested.cutting.depthPerPass);
     const cutting = prefer(own.cutting, suggested.cutting);
-    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) }, job.finish), mostStickOut, suggested };
+    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) }, job.finish), rubs: cutting.feed < suggested.cutting.feed * start.leastFeedShare, mostStickOut, suggested };
   });
 }
 
@@ -237,14 +267,14 @@ export function simulatorInput(settled: SettledJob, { stock, placed }: Pick<Plan
   const table = -m.tableOffset;
   return {
     mill,
-    tools: settled.tools.map(({ tool, holder, number, measured, suggested }) => ({
+    tools: settled.tools.map(({ tool, holder, number, measured, cutting, suggested }) => ({
       number,
       diameter: tool.diameter.value,
       cuttingLength: tool.cuttingLength.value,
       shankDiameter: tool.shankDiameter.value,
       ...measured,
       holder: { radius: holder.nutRadius.value, length: holder.length.value },
-      advised: { depthPerPass: deepestAdvised(material, tool), feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / suggested.cutting.spindle },
+      advised: { depthPerPass: deepestAdvised(material, tool), feed: suggested.cutting.feed, plunge: suggested.cutting.plunge, bite: suggested.cutting.feed / clamp(cutting.spindle, mill.spindle) },
     })),
     table,
     stock,

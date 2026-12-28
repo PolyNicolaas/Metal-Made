@@ -1,12 +1,13 @@
-import { madeForOther, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
-import { emptyTool, otherTool, finishingValues, laid, looksDown, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
+import { madeForOther, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
+import { emptyTool, otherTool, finishingValues, laid, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import { multiply, type Matrix } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
-import { fill, namesOf } from '../ui/format';
+import { fill, namesOf, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
+import { TroubleToggle } from '../ui/TroubleToggle';
 import { Improvements } from './Improvements';
 import { PlanResult } from './PlanResult';
 
@@ -73,7 +74,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       )}
 
       <h2>{t.tools}</h2>
-      {settled.tools.map(({ tool, cutting, past, suggested }, at) => {
+      {settled.tools.map(({ tool, cutting, past, rubs, suggested }, at) => {
         const name = settled.tools.length > 1 ? fill(t.toolN, { n: String(at + 1) }) : t.tool;
         return (
           <div key={at} className="tool">
@@ -93,9 +94,18 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
               return (
                 used.length > 0 && (
                   <details key={id} open={open}>
-                    <summary>{t.groups[id]}</summary>
+                    <summary>
+                      {t.groups[id]}
+                      {id === 'speeds' && (
+                        <small className="note">
+                          {fill(t.speedsNow, { spindle: showNumber(cutting.spindle, 0), feed: showNumber(cutting.feed, 0), material: settled.material.name })}
+                        </small>
+                      )}
+                    </summary>
                     {used.map((key) => {
                       const { unit, percent, max } = FIELDS[key];
+                      const from = sourceOfCutting(settled.material, key);
+                      const source = from && sourceOf(settled.material, from);
                       return (
                         <NumberField
                           key={`${key} ${settled.material.id} ${tool.id}`}
@@ -105,7 +115,13 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
                           unit={unit}
                           scale={percent ? 100 : 1}
                           {...(max !== undefined && { max })}
-                          warning={past.includes(key) && t.cautions[key]}
+                          note={
+                            <>
+                              {t.suggestedFrom[source?.basis ?? 'guess']} {key in t.notes && t.notes[key as keyof typeof t.notes]}
+                            </>
+                          }
+                          warning={past.includes(key) ? t.cautions[key] : key === 'feed' && rubs && t.rubs}
+                          trouble={{ setting: key, source }}
                           onChange={(value) => changeTool(at, (own) => ({ ...own, cutting: { ...own.cutting, [key]: value } }))}
                         />
                       );
@@ -126,10 +142,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
         {t.addTool}
       </button>
       {settled.tools.length > 1 && <p className="soft">{t.toolsNote}</p>}
-      <label className="check">
-        <input type="checkbox" checked={job.finish} onChange={(e) => change((j) => ({ ...j, finish: e.target.checked }))} />
-        {t.finish}
-      </label>
+      <TroubleToggle setting="finish" label={t.finish} checked={job.finish} onChange={(finish) => change((j) => ({ ...j, finish }))} />
 
       <h2>{t.lie}</h2>
       <div className="buttons">

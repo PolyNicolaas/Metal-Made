@@ -97,7 +97,12 @@ it('the simulator checks the cutting values that were chosen', () => {
   const cutting = { ...emptyTool.cutting, feed: 700, spindle: 5000, plunge: 700, depthPerPass: 3 };
   const hard = run(real, {}, { tools: [{ ...emptyTool, cutting }] });
   expect(codes(hard.result)).toEqual(expect.arrayContaining(['overloaded', 'bites-too-much', 'plunges-too-fast']));
-  expect(hard.settled.tools[0]!.past).toEqual(expect.arrayContaining(['spindle', 'plunge', 'depthPerPass']));
+  expect(hard.settled.tools[0]!.past).toEqual(expect.arrayContaining(['feed', 'plunge', 'depthPerPass']));
+});
+it('a slower spindle with the feed that follows it does not bite too much', () => {
+  const slow = run(real, {}, { tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, spindle: 5000 } }] });
+  expect(slow.settled.tools[0]!.past).toEqual([]);
+  for (const code of ['bites-too-much', 'plunges-too-fast', 'overloaded']) expect(codes(slow.result)).not.toContain(code);
 });
 it('suggests a turn that follows from how round the part is', () => {
   const looks = levelSides(real.sides.map((s) => sideFor(real, s))).map((s) => [s.pose[6], s.pose[7], s.pose[8]] as [number, number, number]);

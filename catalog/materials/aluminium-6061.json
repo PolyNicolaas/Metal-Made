@@ -5,7 +5,13 @@
   "sources": {
     "penta": {
       "basis": "published",
-      "title": "Penta’s cutting advice"
+      "title": "Penta’s V2-10 speeds and feeds, for a 1/8 inch tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    },
+    "ramp": {
+      "basis": "published",
+      "title": "Penta’s first-part tutorial: 2 degrees suits aluminium",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1415381955/V2+Series+First+Part+Tutorial+Rev-B"
     },
     "cautious": {
       "basis": "guess",
@@ -72,7 +78,7 @@
     "rampAngle": {
       "value": 2,
       "unit": "deg",
-      "from": "penta"
+      "from": "ramp"
     }
   }
 }

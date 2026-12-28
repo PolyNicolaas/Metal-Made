@@ -93,6 +93,18 @@ summary .note.warn { color: var(--warn); }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 2px 12px; align-items: center; border-top: 1px solid var(--line); padding: 10px 0; }
 .field small { grid-column: 1 / -1; }
 .field strong { display: block; font-weight: 500; }
+.name { display: flex; align-items: center; gap: 4px; }
+.wrench { flex: none; justify-content: center; width: 44px; padding: 0; border-color: transparent; background: none; color: var(--act); }
+.wrench[aria-expanded='true'] { background: var(--field); border-color: var(--act); }
+.trouble { grid-column: 1 / -1; background: var(--field); border-radius: 5px; margin: 6px 0; padding: 12px 14px; font-size: 14px; }
+.trouble[hidden] { display: none; }
+.trouble dl { margin: 4px 0 10px; }
+.trouble dl > div { border-top: 1px solid var(--line); padding: 8px 0; }
+.trouble dl > div:first-child { border: 0; }
+.trouble dt { font-weight: 500; }
+.trouble dd { margin: 2px 0 0; }
+.trouble b { font-weight: 600; }
+.trouble p { margin: 6px 0 0; color: var(--soft); }
 .entry { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 14px; }
 .entry input { font: inherit; font-size: 16px; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 5px; min-height: 44px; width: 90px; padding: 8px 10px; font-variant-numeric: tabular-nums; }
 .entry input::placeholder { color: var(--soft); opacity: 1; }

@@ -5,7 +5,8 @@
   "sources": {
     "tutorial": {
       "basis": "published",
-      "title": "Penta’s first-part tutorial, for a 3 mm single-flute tool"
+      "title": "Penta’s first-part tutorial, for a 3 mm single-flute tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1415381955/V2+Series+First+Part+Tutorial+Rev-B"
     },
     "cautious": {
       "basis": "guess",

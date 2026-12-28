@@ -14,6 +14,7 @@
   "leastPostHeight": 2,
   "finish": { "leaveWalls": 0.2, "leaveWallsSmallTool": 0.1, "smallToolShare": 0.6, "leaveFlats": 0.15, "depth": 0.5 },
   "plungeShare": 0.3333333333333333,
+  "leastFeedShare": 0.5,
   "roundFeedTo": 10,
   "roundDepthTo": 0.05,
   "unitSlip": 0.35,

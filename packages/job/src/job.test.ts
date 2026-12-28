@@ -104,7 +104,10 @@ it('names the cutting values that go past the advice', () => {
     settle({ ...emptyJob, finish, tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, ...cutting } }] }, new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 1]), mill, catalog).tools[0]!.past;
   expect(past({})).toEqual([]);
   expect(past({ depthPerPass: 0.5, feed: 100, spindle: 9000, sidewaysStep: 0.2 })).toEqual([]);
-  expect(past({ depthPerPass: 2, spindle: 5000, finishStep: 0.8 })).toEqual(['spindle', 'depthPerPass', 'finishStep']);
+  expect(past({ depthPerPass: 2, finishStep: 0.8 })).toEqual(['depthPerPass', 'finishStep']);
+  // the feed follows a slower spindle, so only a feed that stays behind bites too deep
+  expect(past({ spindle: 5000 })).toEqual([]);
+  expect(past({ spindle: 5000, feed: 450 })).toEqual(['feed']);
   expect(past({ finishStep: 0.8 }, false)).toEqual([]);
 });
 it('suggests a careful depth where the material has one, and warns only past the deepest advised', () => {
@@ -132,4 +135,19 @@ it('keeps enough of a tool in the holder, and notices when the person does not',
   const held = (stickOut: number | null) => settle({ ...emptyJob, tools: [{ ...emptyTool, measured: { stickOut, offset: null } }] }, flat, mill, short).tools[0]!;
   expect(held(null).measured.stickOut).toBe(28);
   expect([null, 28, 35].map((n) => isLooselyHeld(held(n)))).toEqual([false, false, true]);
+});
+
+it('keeps the bite of each tooth when the spindle speed changes', () => {
+  const at = (cutting: Partial<Job['tools'][number]['cutting']>) => settled({ tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, ...cutting } }] }).tools[0]!;
+  expect(at({ spindle: 6000 }).cutting).toMatchObject({ spindle: 6000, feed: 300, plunge: 100 });
+  expect(at({ spindle: 6000 }).suggested.cutting.spindle).toBe(9000);
+  expect(at({ feed: 150 }).cutting.plunge).toBe(50);
+  expect(at({ feed: 690 }).cutting.plunge).toBe(150); // a faster feed doesn't go down faster
+  expect([at({}).rubs, at({ feed: 300 }).rubs, at({ feed: 200 }).rubs]).toEqual([false, false, true]);
+});
+
+it('warns about a spindle that turns faster than suits the material', () => {
+  const slow = { ...material, cutting: { ...material.cutting, spindle: v(5000) } } as unknown as Material;
+  const tools = [{ ...emptyTool, cutting: { ...emptyTool.cutting, spindle: 8000 } }];
+  expect(settle({ ...emptyJob, tools }, flat, mill, { ...catalog, materials: [slow] }).tools[0]!.past).toEqual(['spindle']);
 });
