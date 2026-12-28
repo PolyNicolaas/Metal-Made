@@ -8,6 +8,9 @@ const labels: Partial<Record<Unit, string>> = text.units;
 
 export const showNumber = (value: number, decimals: number) =>
   new Intl.NumberFormat('en', { maximumFractionDigits: decimals }).format(value);
+/** Always the same number of decimals, for a number that keeps changing. */
+export const showSteady = (value: number, decimals: number) =>
+  new Intl.NumberFormat('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, signDisplay: 'negative' }).format(value);
 export const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
 export const unitLabel = (unit: Unit) => labels[unit] ?? unit;

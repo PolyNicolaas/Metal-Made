@@ -1,3 +1,4 @@
+import type { Mill } from '@metal-made/catalog';
 import type { Issue } from '@metal-made/simulator';
 import settings from '../config/simulate.json';
 import text from '../config/text.json';
@@ -13,6 +14,12 @@ function clock(seconds: number): string {
   const two = (n: number) => String(n).padStart(2, '0');
   const hours = Math.floor(s / 3600);
   return `${hours ? `${hours}:` : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+/** Which axes the tool and the part move along on this mill. */
+function axesOf({ carriedBy }: Mill): string {
+  const names = text.viewer.axes;
+  const by = (what: 'spindle' | 'table') => (['x', 'y', 'z'] as const).filter((axis) => carriedBy[axis] === what).map((axis) => names[axis]);
+  return fill(t.axes, { spindle: by('spindle').join(t.and), table: by('table').join(t.and), tilt: names.a, turn: names.b });
 }
 const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
   fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: obstacle ? t.obstacle[obstacle] : '', detail, value: showNumber(value, 2) });
@@ -81,6 +88,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated }, play
           {line > 0 && `${fill(t.line, { n: String(line) })}: ${answer.gcode.split('\n', line)[line - 1]}`}
         </code>
       </div>
+      <p className="soft">{axesOf(simulated.input.mill)}</p>
       <p className="soft">{t.limits}</p>
     </>
   );

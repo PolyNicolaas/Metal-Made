@@ -10,6 +10,18 @@
     "tool": "#3d49d6",
     "holder": "#5d6270",
     "vise": "#8a93a8",
-    "table": "#a3a9b8"
+    "table": "#a3a9b8",
+    "spindle": "#8fa3c8",
+    "platform": "#8d8a92",
+    "drive": "#77747d",
+    "carriage": "#5f7299",
+    "frame": "#4a5062"
+  },
+  "axes": {
+    "x": "#e5484d",
+    "y": "#2f9e58",
+    "z": "#2f7de1",
+    "a": "#d97a00",
+    "b": "#a04fd0"
   }
 }

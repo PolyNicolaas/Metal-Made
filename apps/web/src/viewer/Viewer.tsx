@@ -2,7 +2,12 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import settings from '../config/viewer.json';
 import text from '../config/text.json';
 import type { SimulatedJob } from '../job/plan-worker';
+import { showSteady } from '../ui/format';
+import type { Look } from './machine';
+import { positionAt } from './replay';
 import { createScene, type PartScene, type Shown } from './scene';
+
+const LOOKS = Object.keys(text.viewer.views) as Look[];
 
 interface Props {
   shown: Shown | null;
@@ -17,6 +22,7 @@ export function Viewer({ shown, job, time, onFile }: Props) {
   const [scene, setScene] = useState<PartScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [over, setOver] = useState(false);
+  const [look, setLook] = useState<Look>('mill');
 
   useEffect(() => {
     let made: PartScene;
@@ -32,6 +38,7 @@ export function Viewer({ shown, job, time, onFile }: Props) {
   }, []);
   useEffect(() => scene?.show(shown), [scene, shown]);
   useEffect(() => scene?.setJob(job), [scene, job]);
+  useEffect(() => scene?.lookAt(look), [scene, look]);
   useEffect(() => scene?.playTo(time), [scene, job, time]);
 
   return (
@@ -51,6 +58,28 @@ export function Viewer({ shown, job, time, onFile }: Props) {
     >
       <div ref={host} className="canvas" role="img" aria-label={text.viewer.label} />
       {(failed || !shown) && <p>{failed ? text.viewer.failed : text.viewer.empty}</p>}
+      {job && !failed && (
+        <>
+          <div className="looks" role="group" aria-label={text.viewer.from}>
+            {LOOKS.map((id) => (
+              <button key={id} type="button" aria-pressed={id === look} onClick={() => setLook(id)}>
+                {text.viewer.views[id]}
+              </button>
+            ))}
+          </div>
+          <dl className="axes" aria-label={text.viewer.position}>
+            {positionAt(job, time).map(({ axis, value, inside }) => (
+              <div key={axis} className={inside ? '' : 'bad'} style={{ '--colour': settings.axes[axis] } as CSSProperties}>
+                <dt>{text.viewer.axes[axis]}</dt>
+                <dd>
+                  {showSteady(value, 1)}
+                  {(axis === 'a' || axis === 'b') && text.units.deg}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
       {shown?.plan && !job && !failed && (
         <ul className="legend">
           {Object.entries(text.viewer.toolpath).map(([id, name]) => (

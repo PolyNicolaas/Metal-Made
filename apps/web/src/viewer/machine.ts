@@ -1,12 +1,14 @@
 import type { Solid } from '@metal-made/catalog';
-import type { StockMesh } from '@metal-made/simulator';
-import type { Matrix, Point } from '@metal-made/toolpath';
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshStandardMaterial } from 'three';
+import { poseOf, type Step, type StockMesh } from '@metal-made/simulator';
+import type { Point } from '@metal-made/toolpath';
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Sprite, type Material } from 'three';
 import settings from '../config/viewer.json';
 import type { SimulatedJob } from '../job/plan-worker';
+import { axisArrows } from './axis-arrows';
 
 const SIDES = 40;
 const SEE_THROUGH = 0.45;
+const AXES = ['x', 'y', 'z'] as const;
 
 function geometryOf(s: Solid): BufferGeometry {
   if (s.shape === 'box') {
@@ -21,23 +23,41 @@ function geometryOf(s: Solid): BufferGeometry {
   return g.translate(0, middle, 0);
 }
 
-/** The blank, vise and table, and the tool that moves over them. */
+/** What to look at: the mill as it stands in the shop, or the part with the tool moving around it. */
+export type Look = 'mill' | 'part';
+
+/** Machine Y is up in the shop, and Z is up in the scene. */
+const UPRIGHT = new Matrix4().makeRotationX(Math.PI / 2);
+
+/** The simulated job on its mill. Each piece hangs from the piece that carries it, as on the real machine. */
 export function buildMachine({ input }: SimulatedJob) {
   const { tools, mill, vise, table } = input;
+  const { shapes, carriedBy } = mill;
   const { colours } = settings;
-  const group = new Group();
-  const moving = new Group();
-  moving.matrixAutoUpdate = false;
+
   const material = (color: string, clear = false) =>
     new MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.1, ...(clear && { transparent: true, opacity: SEE_THROUGH, depthWrite: false }) });
   const add = (to: Group, solid: Solid, m: MeshStandardMaterial) => to.add(new Mesh(geometryOf(solid), m));
   const upright = (radius: number, from: number, to: number): Solid => ({ shape: 'cylinder', axis: 'z', radius, from, to });
+  const piece = (solids: Solid[], color: string) => {
+    const g = new Group();
+    const m = material(color);
+    for (const s of solids) add(g, s, m);
+    return g;
+  };
 
-  const body = material(colours.holder, true);
+  const group = new Group();
+  group.matrixAutoUpdate = false;
+
+  // the spindle's side, measured from the tip of the tool
+  const toolSide = new Group();
+  const body = material(colours.spindle, true);
+  const nut = material(colours.holder, true);
   const steel = material(colours.tool);
   const spindle = new Group();
-  for (const s of mill.shapes.spindle) add(spindle, s, body);
-  moving.add(spindle);
+  for (const s of shapes.spindle) add(spindle, s, body);
+  toolSide.name = 'tool-side';
+  toolSide.add(spindle);
   // every tool is there, but only the one in the spindle shows
   const held = tools.map((tool) => {
     const face = tool.stickOut + tool.holder.length;
@@ -45,24 +65,85 @@ export function buildMachine({ input }: SimulatedJob) {
     const each = new Group();
     add(each, upright(tool.diameter / 2, 0, cutter), steel);
     if (cutter < tool.stickOut) add(each, upright(tool.shankDiameter / 2, cutter, tool.stickOut), steel);
-    add(each, upright(tool.holder.radius, tool.stickOut, face), body);
-    moving.add(each);
+    add(each, upright(tool.holder.radius, tool.stickOut, face), nut);
+    toolSide.add(each);
     return { each, face };
   });
 
+  // the table's side, measured from the centre of rotation
+  const tableSide = new Group();
+  const tilting = new Group();
+  const turning = new Group();
+  turning.matrixAutoUpdate = false;
   const [x0, y0, z0, x1, y1, z1] = vise.box;
-  add(group, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
-  add(group, upright(mill.shapes.table.radius, table - mill.shapes.table.thickness, table), material(colours.table));
+  add(turning, { shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1] }, material(colours.vise, true));
+  add(turning, upright(shapes.table.radius, table - shapes.table.thickness, table), material(colours.table));
   const blank = new Mesh(new BufferGeometry(), new MeshStandardMaterial({ color: colours.blank, roughness: 0.8, flatShading: true }));
-  group.add(blank, moving);
+  turning.name = 'on-the-table';
+  turning.add(blank);
+  tilting.add(turning);
+  tableSide.add(tilting);
+
+  // the rest of the mill, which would only be in the way close up
+  const frame = piece(shapes.frame, colours.frame);
+  const carriage = piece(shapes.carriage, colours.carriage);
+  const drive = piece(shapes.drive, colours.drive);
+  const platform = piece(shapes.platform, colours.platform);
+  tableSide.add(drive);
+  tilting.add(platform);
+  const arrows = axisArrows(mill, table);
+  carriage.add(arrows.x);
+  spindle.add(arrows.z);
+  tableSide.add(arrows.y);
+  tilting.add(arrows.a);
+  tilting.add(arrows.b);
+  const wholeMillOnly = [frame, carriage, drive, platform, ...Object.values(arrows)];
+  group.add(frame, carriage, toolSide, tableSide);
+
+  let look: Look = 'part';
+  const stand = () => {
+    for (const each of wholeMillOnly) each.visible = look === 'mill';
+    // close up, the part must stay visible behind the spindle
+    for (const m of [body, nut]) {
+      m.opacity = look === 'mill' ? 1 : SEE_THROUGH;
+      m.depthWrite = look === 'mill';
+    }
+    if (look === 'mill') group.matrix.copy(UPRIGHT);
+    else {
+      tableSide.updateMatrix();
+      tilting.updateMatrix();
+      group.matrix.copy(tableSide.matrix).multiply(tilting.matrix).multiply(turning.matrix).invert();
+    }
+    group.matrixWorldNeedsUpdate = true;
+  };
 
   return {
     group,
-    moveTool(tip: Point, m: Matrix, tool: number) {
+    lookAt(next: Look) {
+      look = next;
+      stand();
+    },
+    /** What should fit on the screen when the whole mill shows: the pieces around the part. */
+    middle(): Box3 {
+      group.updateMatrixWorld(true);
+      const box = new Box3();
+      for (const each of [drive, platform]) box.expandByObject(each);
+      return box;
+    },
+    moveTo({ tip, tilt, turn, tool }: Pick<Step, 'tip' | 'tilt' | 'turn' | 'tool'>) {
       held.forEach(({ each }, i) => (each.visible = i === tool));
       spindle.position.z = held[tool]!.face;
-      moving.matrix.copy(new Matrix4().set(m[0], m[1], m[2], tip[0], m[3], m[4], m[5], tip[1], m[6], m[7], m[8], tip[2], 0, 0, 0, 1));
-      moving.matrixWorldNeedsUpdate = true;
+      AXES.forEach((axis, i) => {
+        const bySpindle = carriedBy[axis] === 'spindle';
+        toolSide.position[axis] = bySpindle ? tip[i]! : 0;
+        tableSide.position[axis] = bySpindle ? 0 : -tip[i]!;
+      });
+      carriage.position.x = toolSide.position.x;
+      tilting.rotation.x = MathUtils.degToRad(tilt);
+      const m = poseOf(0, turn);
+      turning.matrix.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+      turning.matrixWorldNeedsUpdate = true;
+      stand();
     },
     setBlank({ positions, indices }: StockMesh) {
       blank.geometry.dispose();
@@ -71,9 +152,13 @@ export function buildMachine({ input }: SimulatedJob) {
     },
     close() {
       group.traverse((o) => {
+        if (o instanceof Sprite) {
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
         if (!(o instanceof Mesh)) return;
         (o.geometry as BufferGeometry).dispose();
-        (o.material as MeshStandardMaterial).dispose();
+        (o.material as Material).dispose();
       });
     },
   };
