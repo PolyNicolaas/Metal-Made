@@ -1,5 +1,5 @@
-import { areaOf, climbLoops, covers, grow, type Shape, type XY } from './flat';
-import { boxOf, move, type Box, type Matrix, type Triangles } from './geometry';
+import { areaOf, climbLoops, covers, grow, overlap, point, type Shape, type XY } from './flat';
+import { boxOf, move, roundTriangles, trianglesOf, type Box, type Matrix, type Triangles } from './geometry';
 import rules from './rules.json';
 import { shadowsAt } from './slices';
 
@@ -7,6 +7,7 @@ import { shadowsAt } from './slices';
 const JOIN = 0.1;
 const UPSIDE_DOWN: Matrix = [1, 0, 0, 0, -1, 0, 0, 0, -1];
 const CLOSE = 0.05;
+const AROUND = 72;
 const ALONG_EDGE = [-1, -0.5, 0, 0.5, 1];
 
 /** The most a part may move under the tool before the app warns, in mm. */
@@ -34,27 +35,57 @@ function largest(most: number, works: (v: number) => boolean): number {
   return low;
 }
 
-/** The widest square post that stays within the underside of the part, and where its middle goes. */
-export function widestPost(triangles: Triangles): { centre: XY; width: number } {
+/** What stays under a part to hold it: a square post, or a round one under a part that is hollow in the middle, such as a ring. */
+export interface Post {
+  box: Box;
+  round: boolean;
+}
+export const postSolid = ({ box, round }: Post): Triangles => (round ? roundTriangles(box) : trianglesOf(box));
+
+export interface PostRoom {
+  centre: XY;
+  width: number;
+  round: boolean;
+}
+/** Whether there is room for a post that can hold the part. */
+export const canCarry = ({ width }: PostRoom) => width >= rules.thinnestPost;
+
+/** The widest round post under a part with a hole in its underside. It closes the hole from below, so the whole rim stands on it. */
+function widestRound(under: Shape, centre: XY, most: number): number {
+  const filled = under.filter((loop) => areaOf([loop]) > 0);
+  if (filled.length !== 1 || filled.length === under.length) return 0;
+  const width = largest(most, (w) => Array.from({ length: AROUND }, (_, i) => (2 * Math.PI * i) / AROUND).every((a) => covers(filled, centre[0] + (Math.cos(a) * w) / 2, centre[1] + (Math.sin(a) * w) / 2)));
+  // a rim that mostly hangs over is not held
+  const [x, y] = centre;
+  const disc = [Array.from({ length: AROUND }, (_, i) => point(x + (Math.cos((2 * Math.PI * i) / AROUND) * width) / 2, y + (Math.sin((2 * Math.PI * i) / AROUND) * width) / 2))];
+  return areaOf(overlap(under, disc)) >= areaOf(under) * rules.rimHeld ? width : 0;
+}
+
+/** The widest post that stays within the underside of the part, and where its middle goes. */
+export function widestPost(triangles: Triangles): PostRoom {
   const b = boxOf(triangles);
   const centre: XY = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2];
   const height = -b[2] - JOIN;
   const under = shadowsAt(move(triangles, UPSIDE_DOWN), [height]).get(height)!.map((p) => p.map(({ X, Y }) => ({ X, Y: -Y })).reverse());
   const most = Math.max(b[3] - b[0], b[4] - b[1]);
-  if (areaOf(under) < rules.smallestFlat) return { centre, width: 0 };
+  if (areaOf(under) < rules.smallestFlat) return { centre, width: 0, round: false };
   const fits = ([x, y]: XY) => largest(most, (w) => ALONG_EDGE.every((f) => [-1, 1].every((s) => covers(under, x + (f * w) / 2, y + (s * w) / 2) && covers(under, x + (s * w) / 2, y + (f * w) / 2))));
   // the middle of the part is the best place, unless there is much more room elsewhere
   const roomiest = middleOf(grow(under, -Math.max(0, largest(most / 2, (d) => grow(under, -d).length > 0) - CLOSE)));
   const [own, other] = [fits(centre), fits(roomiest)];
-  return own >= other * rules.postInMiddle ? { centre, width: own } : { centre: roomiest, width: other };
+  const square: PostRoom = own >= other * rules.postInMiddle ? { centre, width: own, round: false } : { centre: roomiest, width: other, round: false };
+  if (canCarry(square)) return square;
+  const round: PostRoom = { centre, width: widestRound(under, centre, most), round: true };
+  return canCarry(round) ? round : square;
 }
 
-/** The post under a part that is in its place, down to the lowest height the tool may cut. Null when there is no room for one. */
-export function postUnder(placed: Triangles, bottom: number, width: number): Box | null {
-  const { centre, width: widest } = widestPost(placed);
-  const half = Math.min(width, widest) / 2;
-  const top = boxOf(placed)[2];
-  return half > 0 && top > bottom ? [centre[0] - half, centre[1] - half, bottom, centre[0] + half, centre[1] + half, top + JOIN] : null;
+/** The post under a part whose underside is at `top`, down to the lowest height the tool may cut. Null when there is no room for one. */
+export function postUnder(top: number, bottom: number, width: number, { centre, width: widest, round }: PostRoom): Post | null {
+  // a thinner round post would not reach the rim
+  const half = (round ? widest : Math.min(width, widest)) / 2;
+  if (!(half > 0 && top > bottom)) return null;
+  // a round post must not stick up into the hole of the part
+  return { box: [centre[0] - half, centre[1] - half, bottom, centre[0] + half, centre[1] + half, round ? top : top + JOIN], round };
 }
 
 /** A piece of what holds the part up, with its resistance to bending in mm to the fourth power. */

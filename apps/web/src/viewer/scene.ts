@@ -4,6 +4,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CylinderGeometry,
   DirectionalLight,
   EdgesGeometry,
   Float32BufferAttribute,
@@ -218,11 +219,12 @@ export function createScene(host: HTMLElement): PartScene {
       }
       const before = around.clone();
       if (shown?.plan) {
-        for (const box of [shown.plan.stock, shown.plan.post]) {
-          if (!box) continue;
+        const { stock, post } = shown.plan;
+        for (const { box, round } of [{ box: stock, round: false }, ...(post ? [post] : [])]) {
           const [x0, y0, z0, x1, y1, z1] = box;
-          const block = new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-          model.add(new LineSegments(new EdgesGeometry(block), stockLine));
+          const [w, d, h] = [x1 - x0, y1 - y0, z1 - z0];
+          const block = (round ? new CylinderGeometry(w / 2, w / 2, h, 48).rotateX(Math.PI / 2) : new BoxGeometry(w, d, h)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+          model.add(new LineSegments(new EdgesGeometry(block, settings.edgeAngle), stockLine));
           block.dispose();
         }
       }

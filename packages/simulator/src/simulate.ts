@@ -1,4 +1,4 @@
-import { apply, boxOf, gridFor, HeightMap, move, partTops, trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, gridFor, HeightMap, move, partTops, postSolid, type Box, type Point, type Triangles } from '@metal-made/toolpath';
 import { Collider, type Pose } from './collide';
 import { Barrel } from './barrel';
 import { bend } from './bend';
@@ -433,13 +433,13 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
     const deepIn = (solid: Triangles) => partTops(move(solid, v.pose), v.slack).reduce((worst, z, i) => Math.max(worst, z - v.slack.h[i]!), 0);
     const deep = deepIn(input.part);
     if (deep > MAX_GOUGE) report('problem', 'cuts-into-part', { value: deep, detail: v.id });
-    const intoPost = input.post ? deepIn(trianglesOf(input.post)) : 0;
+    const intoPost = input.post ? deepIn(postSolid(input.post)) : 0;
     if (intoPost > MAX_GOUGE) report('problem', 'cuts-into-post', { value: intoPost, detail: v.id });
   }
   for (const barrel of barrels) {
     const deep = barrel.gouge(input.part, FACET_SLACK);
     if (deep > MAX_GOUGE) report('problem', 'cuts-into-part', { value: deep, detail: turning[barrel.axis]!.letter });
-    const intoPost = input.post ? barrel.gouge(trianglesOf(input.post), FACET_SLACK) : 0;
+    const intoPost = input.post ? barrel.gouge(postSolid(input.post), FACET_SLACK) : 0;
     if (intoPost > MAX_GOUGE) report('problem', 'cuts-into-post', { value: intoPost, detail: turning[barrel.axis]!.letter });
   }
   const left = { views: views.filter((v) => v.cut), barrels };

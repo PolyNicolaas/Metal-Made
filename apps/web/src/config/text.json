@@ -371,8 +371,8 @@
         "fix": "Use a taller post or blank, or lower the vise’s jaws."
       },
       "post-no-room": {
-        "why": "There is no room for a post under this part.",
-        "fix": "Turn the post off, or lay the part with a flat face down."
+        "why": "There is no room for a post that can hold this part. At most {width} mm fits under it, and it needs {needed} mm.",
+        "fix": "Lay the part on a wider flat face, or turn the post off."
       },
       "around-not-possible": {
         "why": "The last pass with the turning table is left out. The holder has no room beside this part.",
@@ -418,6 +418,8 @@
       },
       "suggested": "Suggested for this part.",
       "postWidth": "Width of the post",
+      "postRound": "This part is hollow underneath, so the post is round and as wide as fits, {width} mm. The whole rim then stands on it.",
+      "postMissing": "A post would keep the tool clear of the vise, but none that is strong enough fits under the part this way. Lay it on a wider flat face if you can.",
       "postNote": "At most {widest} mm fits under this part.",
       "postWarning": "Thinner than advised. The part could move while it is cut.",
       "postHeight": "Height of the post",
@@ -1184,6 +1186,7 @@
     "angled": "Use caution: this program tilts the part. It stops at every angled side, for every tool. Each time, check the angle, the vise and its clamps before you go on.",
     "around": "Use caution: this program ends with a pass where the table turns while the tool cuts. It first turns once around with the spindle off. Watch that nothing on the table catches.",
     "post": "After the cut, saw the part off its post and finish the underside by hand.",
+    "noPost": "After the cut, the part is still joined to the rest of the blank. Saw it off and finish the underside by hand.",
     "extras": "First check if anything sticks out further than the vise."
   },
   "camera": {

@@ -196,8 +196,8 @@ function writeProgram(plan: Plan, job: GcodeJob, sides: Piece[], part?: { file: 
   comment(words.centre, { x: short(stock.centre[0]), y: short(stock.centre[1]) });
   for (const tool of tools) comment(words.tool, toolWords(tool));
   if (plan.post) {
-    const [x0, y0, z0, x1, y1] = plan.post;
-    comment(words.post, { x: short(x1 - x0), y: short(y1 - y0), z: short(plan.part[2] - z0) });
+    const [x0, y0, z0, x1, y1] = plan.post.box;
+    comment(plan.post.round ? words.roundPost : words.post, { x: short(x1 - x0), y: short(y1 - y0), z: short(plan.part[2] - z0) });
   }
   const turns = new Set(sides.filter((s) => s.side.between).map((s) => s.side.id)).size;
   if (turns) comment(words.steps, { n: turns });

@@ -1,7 +1,7 @@
 import type { Mill } from '@metal-made/catalog';
 import type { Barrel } from './barrel';
 import type { StockMesh } from './stock-mesh';
-import type { Box, HeightMap, Matrix, Point, Triangles } from '@metal-made/toolpath';
+import type { Box, HeightMap, Matrix, Point, Post, Triangles } from '@metal-made/toolpath';
 
 export interface SimulatorTool {
   number: number;
@@ -40,7 +40,7 @@ export interface SimulatorInput {
   clamps: { name: string; box: Box }[];
   part: Triangles;
   /** What must stay under the part to hold it. */
-  post: Box | null;
+  post: Post | null;
   /** How hard the tools push, in newton, and how hard the material is to bend, in newton per square mm. Rough estimates. */
   push: { force: number; stiffness: number };
   /** The most the part may move from that, in mm. */

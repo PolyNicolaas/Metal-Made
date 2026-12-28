@@ -83,7 +83,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
           </button>
         </p>
       )}
-      {settled.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
+      {answer.plan.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
       {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} settled={settled} clock={clock} />}
       <div className="player">
         <button type="button" onClick={toggle}>

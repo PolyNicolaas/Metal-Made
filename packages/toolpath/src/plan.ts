@@ -2,7 +2,7 @@ import { planAround } from './around';
 import { layOut, type Layout } from './layout';
 import { leftover } from './leftover';
 import rules from './rules.json';
-import { postHeight } from './post';
+import { canCarry, postHeight } from './post';
 import { planSide } from './side';
 import { pastTravel } from './travel';
 import type { AroundPlan, Finding, Plan, PlanInput, PlanStep, SidePlan, ToolUse } from './types';
@@ -10,7 +10,7 @@ import type { AroundPlan, Finding, Plan, PlanInput, PlanStep, SidePlan, ToolUse 
 const SLACK = 0.01;
 
 /** What is wrong before any path is made. */
-function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, post, aboveJaws }: Layout): Finding[] {
+function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, room, aboveJaws }: Layout): Finding[] {
   const out: Finding[] = [];
   const problem = (wrong: boolean, code: Finding['code'], more?: Partial<Finding>) => {
     if (wrong) out.push({ level: 'problem', code, ...more });
@@ -25,7 +25,7 @@ function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMat
     const warn = (code: Finding['code'], values?: Record<string, number>) => out.push({ level: 'warning', code, ...(values && { values }) });
     const missing = Math.max(...tools.map(({ tool }) => postHeight(tool))) - (p[2] - (aboveJaws - rules.gripGap));
     if (missing > rules.postSlack) warn('post-too-short', { height: missing });
-    else if (!post) warn('post-no-room');
+    if (room && !canCarry(room)) warn('post-no-room', { width: room.width, needed: rules.thinnestPost });
     if (sides.every(({ pose }) => pose[8] === 1)) warn('post-not-shaped');
   }
   tools.forEach(({ tool, cutting }, i) => {

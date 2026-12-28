@@ -67,7 +67,9 @@ function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boo
     return { floor, findings: [{ level: 'note', code: 'out-of-reach', side: side.id, cause, values: { distance: floor - top } } satisfies Finding], reachable: false };
   }
   // at an angle, the depth counts from the corner of the tilted blank and says little
-  if (limit && !side.angled) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
+  // no news when the side across cuts the rest
+  const restCut = !fromAbove && sides.some((s) => facesAway(s, side)) && floor < (part[2] + part[5]) / 2;
+  if (limit && !side.angled && !restCut) findings.push({ level: 'note', code: limit, side: side.id, values: { depth: top - floor } });
   return { floor, findings, reachable: true };
 }
 

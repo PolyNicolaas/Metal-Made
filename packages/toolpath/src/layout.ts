@@ -1,5 +1,5 @@
-import { boxOf, move, trianglesOf, SAME, type Box, type Triangles } from './geometry';
-import { postUnder } from './post';
+import { boxOf, move, SAME, type Box, type Triangles } from './geometry';
+import { postSolid, postUnder, widestPost, type Post, type PostRoom } from './post';
 import type { PlanInput } from './types';
 
 export interface Layout {
@@ -8,7 +8,9 @@ export interface Layout {
   part: Box;
   triangles: Triangles;
   /** The post under the part. */
-  post: Box | null;
+  post: Post | null;
+  /** What there is room for under the part. Null when no post is wanted. */
+  room: PostRoom | null;
   /** The part and its post, which the tool must stay out of. */
   solid: Triangles;
   /** Height of the table. */
@@ -27,6 +29,7 @@ export function layOut({ triangles, stock, part, mill, post: wanted }: PlanInput
   const b = boxOf(triangles);
   const placed = move(triangles, SAME, [x + part.shift[0] - (b[0] + b[3]) / 2, y + part.shift[1] - (b[1] + b[4]) / 2, box[5] - part.below - b[5]]);
   const aboveJaws = table + stock.jawTop + gripGap;
-  const post = wanted ? postUnder(placed, aboveJaws, wanted.width) : null;
-  return { stock: box, part: boxOf(placed), triangles: placed, post, solid: post ? new Float32Array([...placed, ...trianglesOf(post)]) : placed, table, aboveJaws };
+  const room = wanted ? widestPost(placed) : null;
+  const post = wanted && room ? postUnder(boxOf(placed)[2], aboveJaws, wanted.width, room) : null;
+  return { stock: box, part: boxOf(placed), triangles: placed, post, room, solid: post ? new Float32Array([...placed, ...postSolid(post)]) : placed, table, aboveJaws };
 }
