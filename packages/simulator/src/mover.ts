@@ -9,7 +9,7 @@ import { rub } from './rub';
 import { Touch } from './touch';
 import type { Simulation, SimulatorInput, SimulatorTool, Step } from './types';
 
-export const FACET_SLACK = 0.02;
+export const FACET_SLACK = 0.03; // a path may sit this much inside a facet of a curve
 const TURN_STEP = 2; // degrees
 const AROUND_STEP = 4;
 const ROUNDED = 0.02;
