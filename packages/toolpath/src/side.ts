@@ -14,7 +14,7 @@ import { tableDown, turnPath } from './views';
 import { SAME_AREA, wallsFor, type Walls } from './walls';
 import { widePath } from './wide';
 
-const FACET_SLACK = 0.02; // curves are flat facets, so the path may sit this much inside one
+const FACET_SLACK = 0.03; // curves are flat facets, and each step from them to a path rounds a little. So the path may sit this much inside one
 const SHANK_FEEL = 0.95; // share of its gap that a shank looks into, so walls cut at the full gap stay reachable
 const WALL_FEEL = 0.3; // of a cell: nearer, the coarse maps see the wall itself as stock
 
