@@ -1,0 +1,4 @@
+{
+  "//": "How the app judges which way a part lies. Millimetres and degrees.",
+  "lie": { "sameLevel": 0.02, "alike": 0.5 }
+}

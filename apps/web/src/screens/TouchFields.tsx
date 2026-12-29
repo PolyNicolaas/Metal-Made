@@ -1,4 +1,5 @@
 import { correct, enterTouch, largeCorrection, touchOff, usualPaper, type SettledJob, type Touch, type TouchDoubt, type TouchKey, type TouchOff } from '@metal-made/job';
+import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { Units } from '../job/use-units';
 import { fill, showNumber } from '../ui/format';
@@ -23,6 +24,12 @@ function turning({ mill }: SettledJob, { side }: Touch, units: Units): string[] 
 /** The numbers of Setup that a touch is compared with have to be there first. */
 function Missing({ off: { missing, tool }, settled }: { off: TouchOff; settled: SettledJob }) {
   const { values } = wordsOf(settled.bar);
+  if (missing.length > settings.mostLinks)
+    return (
+      <p className="bad">
+        {fill(t.missingMany, { n: String(missing.length) })} <a href="#setup">{text.steps.setup}</a>.
+      </p>
+    );
   return (
     <p className="bad">
       {t.missing}{' '}

@@ -4,13 +4,8 @@ import settings from '../config/viewer.json';
 
 const AXES = ['x', 'y', 'z'] as const;
 // millimetres on the mill
-const LENGTH = 62;
-const THICK = 2;
-const HEAD = { radius: 6, length: 15 };
-const LABEL = 26;
-const GAP = 12;
-const LABEL_PIXELS = 128;
-const SWEEP = MathUtils.degToRad(100);
+const { length: LENGTH, thick: THICK, head: HEAD, label: LABEL, gap: GAP, labelPixels: LABEL_PIXELS, sweep } = settings.arrows;
+const SWEEP = MathUtils.degToRad(sweep);
 const BESIDE_NORMAL = 0.7; // how closely an axis must follow the table's own up to count as spinning the table
 const IN_FRONT = 10; // drawn after the mill, so a piece of it never hides an arrow
 

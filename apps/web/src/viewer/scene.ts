@@ -31,10 +31,10 @@ import type { SimulatedProgram } from '../job/plan-worker';
 import { buildMachine, type Look } from './machine';
 import { momentAt, Replay } from './replay';
 
-const VIEW_ANGLE = 35;
-const MARGIN = 1.15;
+const VIEW_ANGLE = settings.camera.angle;
+const MARGIN = settings.camera.margin;
 /** From the front, right and above. Z points up, as in the design. */
-const VIEW_FROM = new Vector3(0.9, -1.4, 1).normalize();
+const VIEW_FROM = new Vector3(...(settings.camera.from as [number, number, number])).normalize();
 
 /** What to draw. With a plan, the part stands in its blank with the toolpath around it. */
 export interface Shown {

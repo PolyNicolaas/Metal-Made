@@ -9,14 +9,14 @@ import { linesOf, readLine } from './read-line';
 import { UnreadableSum } from './sums';
 import { inUpright } from './solids';
 import type { Simulation, SimulatorInput } from './types';
+import rules from './rules.json';
 
 /** What this reader understands. A code must also be one that the mill knows. */
 const KNOWN_G = new Set([0, 1, 4, 17, 20, 21, 40, 43, 49, 53, 54, 55, 56, 57, 58, 59, 61, 64, 90, 93, 94]);
 const KNOWN_M = new Set([0, 1, 2, 3, 5, 6, 30]);
 const MM_PER_INCH = 25.4;
-const FIRST_POSITION = 5420; // where LinuxCNC keeps X, followed by the other axes in order
-const TRAVEL_SLACK = 0.006;
-const FEED_SLACK = 0.5;
+const TRAVEL_SLACK = rules.simulate.travelSlack;
+const FEED_SLACK = rules.simulate.feedSlack;
 const STRAIGHT = ['x', 'y', 'z'] as const;
 const TURNING_LETTERS = ['A', 'B', 'C', 'U', 'V', 'W'];
 
@@ -67,7 +67,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
 
   /** What a program can ask the controller: where it stands, in the program's own units and with every offset counted. */
   const parameter = (number: number): number => {
-    const axis = number - FIRST_POSITION;
+    const axis = number - controller.firstPosition;
     const straight = STRAIGHT[axis];
     if (straight) return (mover.at[straight] - originOf(straight)) / (mode.unit ?? 1);
     const turned = letters.indexOf(TURNING_LETTERS[axis - STRAIGHT.length] ?? '');

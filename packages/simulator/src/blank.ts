@@ -7,11 +7,12 @@ import { poseOf } from './pose';
 import { cornersOf, inUpright } from './solids';
 import type { Cuts, View } from './types';
 import { WidthGauge } from './width';
+import rules from './rules.json';
 
-const FINE_CELL = 0.1;
-const MOST_FINE_CELLS = 4e6;
-const BARREL_CELL = 0.15;
-const BARREL_STEP = 0.5; // degrees
+const FINE_CELL = rules.blank.fineCell;
+const MOST_FINE_CELLS = rules.blank.mostFineCells;
+const BARREL_CELL = rules.blank.barrelCell;
+const BARREL_STEP = rules.blank.barrelStep; // degrees
 
 /** One way the table stands, with what was cut from there. */
 export interface OwnView extends View {

@@ -1,10 +1,11 @@
 import { areaOf, grow, union, without, type Shape } from './flat';
 import type { FlatFace } from './slices';
 import type { ToolUse } from './types';
+import rules from './rules.json';
 
-export const SAME_LEVEL = 0.006;
-const LEAST_STEP = 0.004;
-const UNCUT = 0.02; // mm² between two passes that neither comes near
+export const SAME_LEVEL = rules.levels.sameLevel;
+const LEAST_STEP = rules.levels.leastStep;
+const UNCUT = rules.levels.uncut; // mm² between two passes that neither comes near
 
 /** Heights to cut at, from the top down. */
 export interface Levels {

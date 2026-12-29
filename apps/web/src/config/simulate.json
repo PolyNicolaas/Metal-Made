@@ -4,5 +4,6 @@
   "stockDetail": 90,
   "stockCell": 0.3,
   "turnStep": 1,
-  "redrawStockEvery": 150
+  "redrawStockEvery": 150,
+  "leastBend": 0.01
 }

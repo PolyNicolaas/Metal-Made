@@ -5,6 +5,10 @@
   "waitBeforePlanning": 400,
   "slowAfter": 45000,
   "calipers": "mm",
+  "mostLinks": 3,
+  "steepestRamp": 45,
+  "turn": { "suggested": 90, "min": 0.1, "max": 180 },
+  "lieOffer": { "leastLeft": 1, "leastShare": 0.02 },
   "changeTest": {
     "clearance": 20,
     "tellApart": 5,

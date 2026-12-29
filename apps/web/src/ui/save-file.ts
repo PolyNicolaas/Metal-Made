@@ -1,5 +1,7 @@
+import app from '../config/app.json';
+
 /** Phones ask before they save, and need the file until the person has answered. */
-const KEEP = 60_000;
+const KEEP = app.keepSavedFile;
 
 /** Hands a file to the person through the browser's own downloads. */
 export function saveFile(content: BlobPart, name: string, type = 'application/octet-stream') {

@@ -15,6 +15,7 @@
     "tools": "Tools",
     "materials": "Materials",
     "materialsNote": "{n} materials, each with its suggested settings, what others report, and your own cuts.",
+    "otherTools": "{n} more tools the app can’t plan with yet",
     "openMaterials": "Open the materials table",
     "fixtures": "For round bar"
   },
@@ -87,7 +88,7 @@
   "source": "Code on GitHub",
   "workflow": {
     "planned": "Not built yet",
-    "needsMill": "Needs the desktop app",
+    "needsMill": "Later, with the desktop app",
     "parts": {
       "open-design": "Open a STEP, 3MF or STL file",
       "check-fit": "Check that it fits the mill",
@@ -142,6 +143,7 @@
   },
   "part": {
     "open": "Open a part",
+    "openAnother": "Open another part",
     "sample": "Use the sample",
     "formats": "In Shapr3D, export the body as STEP or 3MF. STL works too, but doesn’t say its units.",
     "busy": "Reading the file…",
@@ -225,7 +227,8 @@
       "clockwise": "Turn right"
     },
     "turnBy": "Each press turns it by",
-    "asDrawn": "Back to how it was drawn",
+    "turnByHand": "Turn it by hand",
+    "asDrawn": "As drawn",
     "lieNote": "Up is where the tool comes from. The vise or collet holds the bottom of the blank. After a turn, the app chooses the sides again, and the size and height of the blank have to be measured again.",
     "lieOffer": {
       "title": "Laid another way, this part should come out better:",
@@ -248,14 +251,20 @@
       "up": "Up",
       "down": "Down",
       "pick": "Click or tap a face of the part in the 3D view.",
-      "here": "Point a face up or down"
+      "here": "Turn the part"
     },
     "sides": "Cut from",
     "sidesNote": "From a side, the tool reaches walls and pockets it can’t reach from above.",
     "groups": {
-      "rough": "How much each rough pass cuts",
-      "finish": "How much each finishing pass cuts",
+      "rough": "Rough passes",
+      "finish": "Finishing passes",
       "speeds": "Speeds"
+    },
+    "groupsNow": {
+      "rough": "{depthPerPass} mm deep, {sidewaysStep}% sideways",
+      "finish": "{finishDepth} mm deep, {finishStep}% sideways",
+      "finishNarrow": "{finishDepth} mm deep",
+      "speeds": "{spindle} rpm, {feed} mm/min"
     },
     "resetAll": "Use all suggested values",
     "pastAdvice": "Past what is advised for this tool and material: {values}. See below.",
@@ -542,6 +551,9 @@
         "thin": "Works out how far thin legs, necks and prongs bend under the tool. A small bend gives a warning, and a larger one stops you from saving the gcode. It is a rough estimate. It turns on again for each new part.",
         "notInBar": "Not for a round bar, because it can’t go back into the collet at the same height."
       },
+      "others": "More ways to cut",
+      "othersNote": "Underside first, slanted faces, turning while cutting",
+      "othersSuggested": "Cutting the underside first is suggested for this part.",
       "suggested": "Suggested for this part.",
       "thinOff": "Off. Thin places could bend or snap without a warning. The app still checks the post, and if the part comes loose.",
       "underCaution": "Use caution. This hasn’t been tried on a real mill yet. The blank must have flat, square sides and go back in exactly the same place, or the two halves won’t line up.",
@@ -583,7 +595,6 @@
     },
     "madeForOther": "This tool is made for: {materials}. In other materials, such as {material}, it may cut badly or break. Pick another tool, or check with its maker.",
     "rubs": "Much slower than advised for this spindle speed. The teeth rub instead of cut, which makes heat.",
-    "speedsNow": "{spindle} rpm, {feed} mm/min in {material}",
     "notes": {
       "feed": "Follows the spindle speed, so that each tooth cuts the same chip.",
       "plunge": "Follows the feed."
@@ -924,6 +935,8 @@
     },
     "holding": {
       "title": "What do you cut it from?",
+      "now": "You cut it from:",
+      "change": "Change",
       "block": "Block in the vise",
       "bar": "Round bar in the {fixture}",
       "diameter": "Diameter of the bar",
@@ -1258,7 +1271,7 @@
     }
   },
   "gcode": {
-    "label": "Gcode",
+    "label": "Look at the gcode",
     "lines": "{n} lines, {size}"
   },
   "simulate": {
@@ -1402,6 +1415,7 @@
       "away": "Pull the tool away before the table turns. First move Z back as far as it goes. Then move X to {x} and Y to {y}.",
       "turn": "Then turn {angles}. Watch that nothing touches.",
       "missing": "First measure these under Setup:",
+      "missingMany": "The app needs {n} more of your measurements for this. Enter them under",
       "tooLow": "Too little of the blank stands above what holds it, so the tool can’t touch its sides safely. Measure with calipers only, or clamp the blank higher.",
       "beyond": "The mill can’t reach this far with this blank: {names}. Skip touching off, and measure with calipers only.",
       "either": "{n} (or {other}, if your screen leaves out the length of the tool)",

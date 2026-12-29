@@ -1,10 +1,11 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { ImportError, MM_PER_UNIT, type Body, type LengthUnit, type Part } from './part';
+import rules from './rules.json';
 
 /** 3 x 3 turn and scale, then a shift. 3MF multiplies from the left: p' = p * M. */
 type Transform = readonly number[];
 const SAME: Transform = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
-const MAX_DEPTH = 20;
+const MAX_DEPTH = rules.threemf.maxDepth;
 
 interface Placed {
   key: string;

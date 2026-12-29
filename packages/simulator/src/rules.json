@@ -1,0 +1,19 @@
+{
+  "//": "How strict and how fine the simulator is, apart from any mill, tool or material. Millimetres, degrees and shares. Each group is used by the file of that name, which says what every number does.",
+  "judge": { "maxGouge": 0.06, "maxLeft": 0.5, "maxThick": 0.1, "farBent": 2 },
+  "load": { "maxLoad": 1.3 },
+  "compare": { "close": 0.2, "tooThick": 0.15, "halvings": 6, "furthest": 3, "held": 0.6, "nearby": 0.25 },
+  "rub": { "touch": 0.05, "leastHeight": 0.5 },
+  "bend": { "slice": 1, "foot": 3, "footShare": 0.2 },
+  "simulate": { "travelSlack": 0.006, "feedSlack": 0.5 },
+  "blank": { "fineCell": 0.1, "mostFineCells": 4000000, "barrelCell": 0.15, "barrelStep": 0.5 },
+  "barrel": { "room": 0.3, "sample": 0.25 },
+  "collide": { "touch": 0.01, "standing": 0.05, "stockHeights": [0.35, 1.5, 4, 9], "room": 0.5, "rim": 36, "parts": [0, 0.25, 0.5, 0.75, 1], "spacing": { "tool": 3, "shank": 1.5, "holder": 6, "spindle": 8 }, "spots": { "tool": 6, "shank": 12, "holder": 14, "insideHolder": 6 } },
+  "mover": { "facetSlack": 0.03, "turnStep": 2, "aroundStep": 4, "rounded": 0.02, "feedStep": 1.5, "rapidStep": 0.75, "wide": 2, "wideFor": 0.1, "maxWidth": 3, "higher": [0.35], "depths": [1, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.05], "thinnestChip": 0.3, "next": 1.4, "shankIn": 0.5 },
+  "flex": { "thick": 0.5, "finest": 0.25, "mostCells": 2000000, "spot": 2, "often": 100, "loose": 5 },
+  "frame": { "spread": 1, "same": 0.8, "straight": 0.1, "steepest": 0.5, "most": 8 },
+  "slices": { "clearly": 1 },
+  "solids": { "around": 36 },
+  "width": { "every": 5, "along": 0.4, "inside": 0.01, "behind": 0.05, "scrape": 0.1, "flake": 0.05, "layer": 0.02 },
+  "touch": { "tool": 1, "holder": 2 }
+}

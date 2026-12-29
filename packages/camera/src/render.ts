@@ -2,6 +2,7 @@ import { apply, type Point } from '@metal-made/toolpath';
 import { direction, eyeOf, project } from './lens';
 import { add, between, cross, dot, subtract, unit } from './linear';
 import type { Lens, Picture, Pose } from './types';
+import rules from './rules.json';
 
 export type Colour = [number, number, number];
 /** A flat piece: from a corner along two sides. A triangle is half of that. */
@@ -27,7 +28,7 @@ export interface Look {
 }
 
 const SAMPLES = [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]] as const;
-const EDGE_STEPS = 8; // a bent lens curves straight edges, so more than the corners is needed
+const EDGE_STEPS = rules.render.edgeSteps; // a bent lens curves straight edges, so more than the corners is needed
 
 /** Draws simple scenes the way a camera with a bent lens would see them. Used for practice and for tests. */
 export function renderer(l: Lens, noise: number, seed: number) {

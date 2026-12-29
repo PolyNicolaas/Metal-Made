@@ -40,7 +40,7 @@ describe('a job that can’t be cut says why, in its own numbers, and where to c
     const own = found.find((f) => f.why.includes(why));
     expect(own, JSON.stringify(found)).toBeDefined();
     expect(own!.fix).not.toBe('');
-    expect(own!.change.map((c) => (c.setup ? `#${c.setup}` : c.plan))[0]).toBe(place);
+    expect(own!.change.map((c) => (c.setup ? `#${c.setup}` : c.on!.id))[0]).toBe(place);
   });
 
   it('says which numbers behind it are still guesses', () => {

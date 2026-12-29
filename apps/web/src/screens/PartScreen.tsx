@@ -31,8 +31,8 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
     <>
       <h1>{text.steps.part}</h1>
       <div className="buttons">
-        <label className="button main">
-          {t.open}
+        <label className={part ? 'button' : 'button main'}>
+          {part ? t.openAnother : t.open}
           <input
             type="file" // without a list of types, because iPhones then gray out the ones they don't know
             onChange={(e) => {
@@ -46,9 +46,11 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
           {t.sample}
         </button>
       </div>
-      <p className="soft">
-        {t.formats} <span className="mouse-only">{t.drop}</span>
-      </p>
+      {!part && (
+        <p className="soft">
+          {t.formats} <span className="mouse-only">{t.drop}</span>
+        </p>
+      )}
       <div role="status">
         {state.busy && <p>{t.busy}</p>}
         {state.problem && <p className="bad">{state.problem}</p>}
@@ -88,15 +90,6 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
             </label>
           )}
           <Confirm size={drawn} volume={volume} confirmed={job.job.confirmed} onConfirm={(confirmed) => job.change((j) => ({ ...j, confirmed }))} />
-          <h2>{text.plan.lie}</h2>
-          {job.job.improve.advice && (
-            <div role="status">
-              {advice.busy && <p className="soft">{text.plan.lieOffer.busy}</p>}
-              {advice.advice && !advice.advice.lie && <p className="soft">{text.plan.lieOffer.none}</p>}
-              {advice.advice?.lie && <LieOffer lie={advice.advice.lie} change={job.change} />}
-            </div>
-          )}
-          <Lie state={job} picking={picking} />
           <h2>{t.fitTitle}</h2>
           {withinReachAsLaid(size, mill) ? (
             <p>
@@ -111,6 +104,15 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
               <strong className="bad">{t.tooBig}</strong> {fill(t.tooBigNote, { mill: mill.name, size: showSize(reachOf(mill)) })}
             </p>
           )}
+          <h2>{text.plan.lie}</h2>
+          {job.job.improve.advice && (
+            <div role="status">
+              {advice.busy && <p className="soft">{text.plan.lieOffer.busy}</p>}
+              {advice.advice && !advice.advice.lie && <p className="soft">{text.plan.lieOffer.none}</p>}
+              {advice.advice?.lie && <LieOffer lie={advice.advice.lie} change={job.change} />}
+            </div>
+          )}
+          <Lie state={job} picking={picking} />
         </>
       )}
     </>

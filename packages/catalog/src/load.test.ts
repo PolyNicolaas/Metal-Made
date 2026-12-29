@@ -37,6 +37,7 @@ const mill = {
     maxLineLength: { value: 100, unit: 'count', from: 'made-up' },
     codes: ['G0', 'G1'],
     waitsIn: 'seconds',
+    firstPosition: 5420,
     pages: [{ system: 'Any', url: 'http://mill.test', from: 'made-up' }],
     toolChange: { stopCode: 'M0', tested: true },
     program: {

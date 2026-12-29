@@ -105,10 +105,12 @@ export function Materials({ catalog, mill, state: { job, change }, cuts }: Props
             <button type="button" className="link" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : material.id)}>
               {material.name}
             </button>
-            {material.id === chosen && <small> {t.chosen}</small>}
-            {material.notReady && <small className="warn"> {t.notReady}</small>}
-            {material.beta && <small className="warn"> {t.beta}</small>}
-            {(madeForOther(tool, material) || !mayCut(tool, material)) && <small className="warn"> {t.otherTool}</small>}
+            <small className="marks">
+              {material.id === chosen && <span>{t.chosen}</span>}
+              {material.notReady && <span className="warn">{t.notReady}</span>}
+              {material.beta && <span className="warn">{t.beta}</span>}
+              {(madeForOther(tool, material) || !mayCut(tool, material)) && <span className="warn">{t.otherTool}</span>}
+            </small>
           </th>
           <td>{showNumber(spindle, 0)}</td>
           <td>{showNumber(feed, 0)}</td>

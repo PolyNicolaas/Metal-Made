@@ -164,7 +164,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
         <MillStepScreen key={millStep.id} step={millStep} steps={atMill} state={job} units={units} plan={plan} settled={job.settled} partName={partName} change={change} milled={milled} />
       ) : (
         <main className="job">
-          <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} pick={place === 'part' && pointing ? { way: text.plan.faces[pointing].toLowerCase(), onPick: point } : null} />
+          <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} withPath={place === 'plan'} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} pick={place === 'part' && pointing ? { way: text.plan.faces[pointing].toLowerCase(), onPick: point } : null} />
           <section className="panel">
             {place === 'part' ? (
               <PartScreen state={part} mill={mill} job={job} advice={advice} picking={{ way: pointing, choose: setPointing }} />

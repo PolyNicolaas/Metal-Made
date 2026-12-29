@@ -2,9 +2,10 @@ import type { Plan } from '@metal-made/toolpath';
 import { inPieces } from './pieces';
 import { writeProgram } from './program';
 import type { GcodeJob } from './types';
+import rules from './rules.json';
 
-const FILL = 0.95; // of the largest file, because the pieces never come out equally long
-const MOST_FILES = 60;
+const FILL = rules.files.fill; // of the largest file, because the pieces never come out equally long
+const MOST_FILES = rules.files.mostFiles;
 
 /**
  * Writes a plan as gcode, in as many files as the mill needs to accept their size. They run one after the other with the

@@ -1,12 +1,13 @@
 import { isRound, type Solid } from '@metal-made/catalog';
 import type { Job, SettledJob, SetupStep } from '@metal-made/job';
 import text from '../config/text.json';
+import settings from '../config/viewer.json';
 import type { ReadFrom, Units } from '../job/use-units';
 import { Box, Disc, Drawing, EDGE, LETTER, Line, Size, Word, type Frame } from './drawing';
 import { readFrom } from './setup-words';
 
 const t = text.setup.picture;
-const JAW_WALL = 0.16; // of the vise's width, only for the drawing
+const JAW_WALL = settings.drawing.jawWall; // of the vise's width, only for the drawing
 
 /** Left, front, right and back of the table's top, and how thick it is. */
 export function tableFrame(table: Solid): { top: Frame; thick: number; round: boolean } {

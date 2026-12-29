@@ -1,9 +1,10 @@
+import { MM_PER_UNIT } from '@metal-made/import';
 import { Fragment } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber } from '../ui/format';
 
 const t = text.part.confirm;
-const MM_PER_INCH = 25.4;
+const MM_PER_INCH = MM_PER_UNIT.inch;
 const MM3_PER_CM3 = 1000;
 const SIDES = ['width', 'depth', 'height'] as const;
 
@@ -35,7 +36,7 @@ export function Confirm({ size, volume, confirmed, onConfirm }: Props) {
           {fill(t.cubic, { cm3: showNumber(volume / MM3_PER_CM3, 3) })} <span className="soft">{fill(t.cubicInches, { in3: showNumber(volume / MM_PER_INCH ** 3, 4) })}</span>
         </dd>
       </dl>
-      <p>{t.how}</p>
+      {!confirmed && <p>{t.how}</p>}
       <div className="buttons" role="status">
         {confirmed ? (
           <>

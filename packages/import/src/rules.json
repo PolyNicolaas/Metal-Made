@@ -1,0 +1,5 @@
+{
+  "//": "What the app accepts from a file. `gaps` are shares of the part’s size, and `maxDepth` is how many parts may sit inside each other.",
+  "gaps": { "sameSpot": 1e-05, "least": 1e-05 },
+  "threemf": { "maxDepth": 20 }
+}

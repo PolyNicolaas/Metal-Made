@@ -7,11 +7,12 @@ import type { Log } from './log';
 import { FACET_SLACK } from './mover';
 import { turnedOver } from './over';
 import type { Comparison, SimulatorInput, Weakest } from './types';
+import rules from './rules.json';
 
-const MAX_GOUGE = 0.06;
-const MAX_LEFT = 0.5;
-const MAX_THICK = 0.1; // share of the surface
-const FAR_BENT = 2; // times the most it may bend. The estimate is rough, so a little more only warns
+const MAX_GOUGE = rules.judge.maxGouge;
+const MAX_LEFT = rules.judge.maxLeft;
+const MAX_THICK = rules.judge.maxThick; // share of the surface
+const FAR_BENT = rules.judge.farBent; // times the most it may bend. The estimate is rough, so a little more only warns
 
 /** Reports every side from which the program cut into the part or the post. */
 function findGouges({ part, post, mill }: SimulatorInput, { views, barrels }: Blank, log: Log): void {

@@ -4,9 +4,9 @@ import type { Layout } from './layout';
 import rules from './rules.json';
 import type { SidePlan } from './types';
 
-const CELLS_ACROSS = 110;
-const FINEST = 0.3;
-const STANDING = 0.05;
+const CELLS_ACROSS = rules.leftover.cellsAcross;
+const FINEST = rules.leftover.finest;
+const STANDING = rules.leftover.standing;
 
 /** Marks the cells of a box that lie inside a closed part. */
 export function insideOf(triangles: Triangles, box: Box, cell: number) {

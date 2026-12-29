@@ -6,6 +6,7 @@ import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import { fill, showNumber } from '../ui/format';
+import { Fold } from '../ui/Fold';
 import { NumberField } from '../ui/NumberField';
 import type { Setting } from '../ui/Trouble';
 import { TroubleToggle } from '../ui/TroubleToggle';
@@ -43,6 +44,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
     </div>
   );
   const suggested = (now: boolean) => on.advice && now && <span className="good"> {t.suggested}</span>;
+  const underSuits = on.advice && !on.under && !bar && !material.notReady && post?.round === true;
   const toolName = (id: string) => catalog.tools.find((o) => o.id === id)?.name ?? '';
   const tip = (words: string, button: string, edit: (job: Job) => Job) => (
     <li>
@@ -89,47 +91,49 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
         </>,
         canStep,
       )}
-      {toggle(
-        'under',
-        <>
-          <small>
-            {material.notReady ? squareOnly : bar ? t.notes.notInBar : t.notes.under}
-            {suggested(!on.under && !bar && !material.notReady && post?.round === true)}
-          </small>
-          {under?.found && <p className="warn">{t.underCaution}</p>}
-          {under && !under.found && <small>{t.underNone}</small>}
-        </>,
-        !material.notReady && !bar,
-      )}
-      {toggle(
-        'angled',
-        <>
-          <small>{canTilt ? t.notes.angled : whyNot(t.notes.noAngled, settled.tools.every((o) => isRound(o.tool)))}</small>
-          {angled && <p className="warn">{t.angledCaution}</p>}
-          {angled?.sides.map(({ side, for: why, on: used }) => (
-            <label key={side.id} className="check">
-              <input
-                type="checkbox"
-                checked={used}
-                onChange={(e) => set({ skipAngles: e.target.checked ? on.skipAngles.filter((id) => id !== side.id) : [...on.skipAngles, side.id] })}
-              />
-              {side.name}: {list.format(why.map(reason))}
-            </label>
-          ))}
-          {angled && !angled.sides.length && !angled.unreachable && <small>{t.angledNone}</small>}
-          {angled !== null && angled.unreachable > 0 && <small>{fill(t.angledUnreachable, { n: String(angled.unreachable) })}</small>}
-        </>,
-        canTilt,
-      )}
-      {toggle(
-        'around',
-        <>
-          <small>{canTurnAround ? t.notes.around : whyNot(t.notes.noAround, isRound(settled.tools.at(-1)!.tool))}</small>
-          {canTurnAround && !steps && <small>{t.notes.aroundNeedsSteps}</small>}
-          {around && <p className="warn">{t.aroundCaution}</p>}
-        </>,
-        canTurnAround && steps !== null,
-      )}
+      <Fold title={t.others} note={underSuits ? t.othersSuggested : t.othersNote} startsOpen={on.under || on.angled || on.around}>
+        {toggle(
+          'under',
+          <>
+            <small>
+              {material.notReady ? squareOnly : bar ? t.notes.notInBar : t.notes.under}
+              {suggested(underSuits)}
+            </small>
+            {under?.found && <p className="warn">{t.underCaution}</p>}
+            {under && !under.found && <small>{t.underNone}</small>}
+          </>,
+          !material.notReady && !bar,
+        )}
+        {toggle(
+          'angled',
+          <>
+            <small>{canTilt ? t.notes.angled : whyNot(t.notes.noAngled, settled.tools.every((o) => isRound(o.tool)))}</small>
+            {angled && <p className="warn">{t.angledCaution}</p>}
+            {angled?.sides.map(({ side, for: why, on: used }) => (
+              <label key={side.id} className="check">
+                <input
+                  type="checkbox"
+                  checked={used}
+                  onChange={(e) => set({ skipAngles: e.target.checked ? on.skipAngles.filter((id) => id !== side.id) : [...on.skipAngles, side.id] })}
+                />
+                {side.name}: {list.format(why.map(reason))}
+              </label>
+            ))}
+            {angled && !angled.sides.length && !angled.unreachable && <small>{t.angledNone}</small>}
+            {angled !== null && angled.unreachable > 0 && <small>{fill(t.angledUnreachable, { n: String(angled.unreachable) })}</small>}
+          </>,
+          canTilt,
+        )}
+        {toggle(
+          'around',
+          <>
+            <small>{canTurnAround ? t.notes.around : whyNot(t.notes.noAround, isRound(settled.tools.at(-1)!.tool))}</small>
+            {canTurnAround && !steps && <small>{t.notes.aroundNeedsSteps}</small>}
+            {around && <p className="warn">{t.aroundCaution}</p>}
+          </>,
+          canTurnAround && steps !== null,
+        )}
+      </Fold>
       {toggle(
         'advice',
         on.advice && (

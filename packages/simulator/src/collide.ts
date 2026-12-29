@@ -3,10 +3,12 @@ import { apply, inverse, riseOf, type Box, type Matrix, type Point } from '@meta
 import { cornersOf, footprint, inSolid, inUpright, outline, ring } from './solids';
 import { carriedTo } from './pose';
 import type { Cuts, Moving, Obstacle, SimulatorInput, SimulatorTool } from './types';
+import rules from './rules.json';
 
-const TOUCH = 0.01;
-const STANDING = 0.05;
-const STOCK_HEIGHTS = [0.35, 1.5, 4, 9]; // above the tip, where the tool feels for stock
+const TOUCH = rules.collide.touch;
+const STANDING = rules.collide.standing;
+const STOCK_HEIGHTS = rules.collide.stockHeights; // above the tip, where the tool feels for stock
+const { spacing: SPACING, spots: SPOTS } = rules.collide; // how close together each piece is felt, up along it and around it
 
 interface Placed {
   name?: string;
@@ -27,7 +29,7 @@ export interface Pose {
   pieces: (Placed & { solid: Solid; back: Matrix })[];
 }
 
-const ROOM = 0.5; // a drawn circle has flat sides, a little inside the real one
+const ROOM = rules.collide.room; // a drawn circle has flat sides, a little inside the real one
 function around(points: Point[]): Box {
   const end = (pick: (...v: number[]) => number, k: 0 | 1 | 2, room: number) => points.reduce((v, p) => pick(v, p[k]), points[0]![k]) + room;
   return [end(Math.min, 0, -ROOM), end(Math.min, 1, -ROOM), end(Math.min, 2, -ROOM), end(Math.max, 0, ROOM), end(Math.max, 1, ROOM), end(Math.max, 2, ROOM)];
@@ -41,8 +43,8 @@ interface Piece {
   outline: Point[];
 }
 
-const RIM = 36;
-const PARTS = [0, 0.25, 0.5, 0.75, 1];
+const RIM = rules.collide.rim;
+const PARTS = rules.collide.parts;
 /** Points along the edges of a box, halfway up and at its top. */
 const edgeOf = ([x0, y0, z0, x1, y1, z1]: Box): Point[] =>
   PARTS.flatMap((f) => PARTS.filter((g) => f * g * (1 - f) * (1 - g) === 0).flatMap((g) => [(z0 + z1) / 2, z1].map((z): Point => [x0 + f * (x1 - x0), y0 + g * (y1 - y0), z])));
@@ -105,19 +107,19 @@ export class Collider {
     // one as wide as the cutter follows it into the cut, so only a wider one can hit the blank
     const wider = shank > radius && tool.stickOut > tool.cuttingLength;
     const all = [
-      { what: 'tool' as const, solid: upright(radius, 0, tool.stickOut), from: 0, to: tool.stickOut, spots: ring(radius, 6), spacing: 3 },
+      { what: 'tool' as const, solid: upright(radius, 0, tool.stickOut), from: 0, to: tool.stickOut, spots: ring(radius, SPOTS.tool), spacing: SPACING.tool },
       ...(wider
-        ? [{ what: 'shank' as const, solid: upright(shank, tool.cuttingLength, tool.stickOut), from: tool.cuttingLength, to: tool.stickOut, spots: ring(Math.max(radius, shank - cell), 12), spacing: 1.5 }]
+        ? [{ what: 'shank' as const, solid: upright(shank, tool.cuttingLength, tool.stickOut), from: tool.cuttingLength, to: tool.stickOut, spots: ring(Math.max(radius, shank - cell), SPOTS.shank), spacing: SPACING.shank }]
         : []),
       {
         what: 'holder' as const,
         solid: upright(tool.holder.radius, tool.stickOut, face),
         from: tool.stickOut,
         to: face,
-        spots: [[0, 0] as [number, number], ...ring(tool.holder.radius * 0.55, 6), ...ring(tool.holder.radius, 14)],
-        spacing: 6,
+        spots: [[0, 0] as [number, number], ...ring(tool.holder.radius * 0.55, SPOTS.insideHolder), ...ring(tool.holder.radius, SPOTS.holder)],
+        spacing: SPACING.holder,
       },
-      ...shapes.spindle.map(lifted).map((solid) => ({ what: 'spindle' as const, solid, ...footprint(solid), spacing: 8 })),
+      ...shapes.spindle.map(lifted).map((solid) => ({ what: 'spindle' as const, solid, ...footprint(solid), spacing: SPACING.spindle })),
     ];
     this.carried = all.map((c): Carried => ({ ...c, width: widthOf(c.spots) })).flatMap((c) => (!near ? [c] : near.of.includes(c.what) ? [bigger(c, near.gap)] : []));
     this.board = outline(shapes.table).map(([x, y, z]): Point => [x, y, z + table]);

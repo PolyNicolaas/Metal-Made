@@ -1,23 +1,29 @@
 import text from '../config/text.json';
-import { workflow, type StepId } from '../workflow';
+import { workflow, type StepId, type WorkflowPart } from '../workflow';
 
 const t = text.workflow;
 
-/** The parts of a step, with why each one cannot be used yet. */
+/** The parts of a step that can't be used yet, by what they wait for. */
 export function StepScreen({ step, hasMillLink }: { step: StepId; hasMillLink: boolean }) {
   const parts = workflow.find((w) => w.step === step)!.parts.filter((p) => !p.built);
-  if (!parts.length) return null;
+  const isOff = ({ needsMill }: WorkflowPart) => needsMill === true && !hasMillLink;
+  const list = (title: string, own: WorkflowPart[]) =>
+    own.length > 0 && (
+      <section className="later">
+        <h3>{title}</h3>
+        <ul>
+          {own.map(({ id }) => (
+            <li key={id} aria-disabled="true">
+              {t.parts[id]}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   return (
-    <ul className="parts">
-      {parts.map(({ id, needsMill }) => {
-        const off = needsMill && !hasMillLink;
-        return (
-          <li key={id} className={off ? 'off' : undefined} aria-disabled={off || undefined}>
-            {t.parts[id]}
-            <small>{off ? t.needsMill : t.planned}</small>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {list(t.needsMill, parts.filter(isOff))}
+      {list(t.planned, parts.filter((p) => !isOff(p)))}
+    </>
   );
 }

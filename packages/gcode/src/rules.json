@@ -2,5 +2,6 @@
   "//": "How the program lets the mill and the person check the setup before the first cut. Millimetres or degrees, and mm per minute. `mostPerMinute` keeps the shortest move of a turning cut to 10 ms.",
   "positionSlack": 0.05,
   "firstApproachFeed": 200,
-  "mostPerMinute": 6000
+  "mostPerMinute": 6000,
+  "files": { "fill": 0.95, "mostFiles": 60 }
 }

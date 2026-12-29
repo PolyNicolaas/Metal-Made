@@ -15,5 +15,8 @@
     "vague": 2
   },
   "part": { "sharpAngle": 25, "reach": 1.5, "tolerance": 0.5, "leastContrast": 8, "otherLine": 3.5, "leastClear": 0.4, "blankStep": 0.5 },
-  "bumped": { "pixels": 1.5, "atWidth": 1920, "plus": 0.5 }
+  "bumped": { "pixels": 1.5, "atWidth": 1920, "plus": 0.5 },
+  "block": { "markerNoise": 0.15, "edgeNoise": 0.5, "steps": 40, "outlineSteps": 8, "atWidth": 1920, "reach": [22, 12, 7, 4], "reachPlaced": [10, 6, 4], "pull": 0.05, "edge": { "skipEnds": 0.06, "shortest": 25, "leastJump": 5, "slant": 0.7, "mostStrength": 40, "preferNear": 0.25, "onLine": 1.2, "leastFound": 0.55 } },
+  "compare": { "largest": 1000, "hiddenBy": 0.35, "every": 4, "shortest": 3, "mostReach": 40, "strong": 0.3, "neighbours": 14, "parallel": 0.97, "sameLine": 3, "leastValues": 3, "placeSize": 30, "leastSpots": 8, "mostSpots": 15 },
+  "render": { "edgeSteps": 8 }
 }

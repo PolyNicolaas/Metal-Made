@@ -1,11 +1,12 @@
 import type { Mill } from '@metal-made/catalog';
 import type { Storage } from '@metal-made/connections';
+import { MM_PER_UNIT } from '@metal-made/import';
 import { useEffect, useMemo, useState } from 'react';
 import preferred from '../config/job.json';
 import { showNumber } from '../ui/format';
 
 const KEY = 'units';
-const MM_PER_INCH = 25.4;
+const MM_PER_INCH = MM_PER_UNIT.inch;
 export type LengthUnit = 'mm' | 'in';
 /** Where a number is read: from calipers, from the mill's papers or from its screen. Each can have its own unit. */
 export type ReadFrom = 'calipers' | 'paper' | 'screen';

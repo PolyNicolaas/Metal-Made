@@ -1,6 +1,7 @@
 import { colletFor, isRound, notPlannedFor, toolsThatFit, type Catalog, type CatalogEntry, type Mill, type Tool } from '@metal-made/catalog';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
+import { Fold } from '../ui/Fold';
 import { familyNames, fill, showAmount, showNumber } from '../ui/format';
 import { ValueList, type Row } from '../ui/ValueList';
 
@@ -63,9 +64,7 @@ function ToolNote({ tool }: { tool: Tool }) {
   );
 }
 
-/** What the app can plan with first, then from thin to thick. */
-const inOrder = (tools: Tool[]) =>
-  [...tools].sort((a, b) => Number(notPlannedFor(a) !== null) - Number(notPlannedFor(b) !== null) || a.diameter.value - b.diameter.value);
+const thinFirst = (tools: Tool[]) => [...tools].sort((a, b) => a.diameter.value - b.diameter.value);
 
 function toolRows(tool: Tool, { holders }: Catalog, mill: Mill): Row[] {
   const holder = holders.find((h) => mill.holders.includes(h.id) && colletFor(tool, h));
@@ -83,9 +82,7 @@ function toolRows(tool: Tool, { holders }: Catalog, mill: Mill): Row[] {
   ];
 }
 
-interface EntriesProps<T> {
-  title: string;
-  intro?: string;
+interface ListProps<T> {
   /** Side by side, for a long list. */
   wide?: boolean;
   entries: T[];
@@ -93,22 +90,27 @@ interface EntriesProps<T> {
   note?: (entry: T) => ReactNode;
 }
 
-function Entries<T extends CatalogEntry>({ title, intro, wide, entries, rows, note }: EntriesProps<T>) {
+function List<T extends CatalogEntry>({ wide, entries, rows, note }: ListProps<T>) {
+  return (
+    <div className={wide ? 'entries' : undefined}>
+      {entries.map((entry) => (
+        <details key={entry.id}>
+          <summary>
+            {entry.name}
+            {note?.(entry)}
+          </summary>
+          <ValueList entry={entry} rows={rows(entry)} />
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function Entries<T extends CatalogEntry>({ title, ...list }: ListProps<T> & { title: string }) {
   return (
     <section>
       <h2>{title}</h2>
-      {intro && <p className="soft">{intro}</p>}
-      <div className={wide ? 'entries' : undefined}>
-        {entries.map((entry) => (
-          <details key={entry.id}>
-            <summary>
-              {entry.name}
-              {note?.(entry)}
-            </summary>
-            <ValueList entry={entry} rows={rows(entry)} />
-          </details>
-        ))}
-      </div>
+      <List {...list} />
     </section>
   );
 }
@@ -123,6 +125,9 @@ interface Props {
 export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
   const fixtures = catalog.fixtures.filter((f) => mill.fixtures.includes(f.id));
   const holders = catalog.holders.filter((h) => mill.holders.includes(h.id));
+  const fitting = thinFirst(toolsThatFit(catalog, mill));
+  const others = fitting.filter(notPlannedFor);
+  const tools = (entries: Tool[]) => <List entries={entries} rows={(e) => toolRows(e, catalog, mill)} wide note={(e) => <ToolNote tool={e} />} />;
   return (
     <section>
       <h1>{text.workshop.title}</h1>
@@ -145,14 +150,12 @@ export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
           </section>
         ))}
       </div>
-      <Entries
-        title={text.workshop.tools}
-        intro={text.tools.intro}
-        entries={inOrder(toolsThatFit(catalog, mill))}
-        rows={(e) => toolRows(e, catalog, mill)}
-        wide
-        note={(e) => <ToolNote tool={e} />}
-      />
+      <section>
+        <h2>{text.workshop.tools}</h2>
+        <p className="soft">{text.tools.intro}</p>
+        {tools(fitting.filter((e) => !notPlannedFor(e)))}
+        {others.length > 0 && <Fold title={fill(text.workshop.otherTools, { n: String(others.length) })}>{tools(others)}</Fold>}
+      </section>
       <div className="groups">
         <Entries
           title={text.workshop.holders}

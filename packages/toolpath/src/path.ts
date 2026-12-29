@@ -14,12 +14,12 @@ export type Probe = (x: number, y: number) => Meets;
 
 const SAME_HEIGHT = 1e-6;
 const SAME_SPOT = 1e-4;
-const STEP_ALONG = 0.4;
-const STEP_ACROSS = 0.2;
-const RUN_ON = 0.6; // share of the radius a cut continues into air
-const TOO_SHORT_TO_RAMP = 0.05;
-const LOOK_ALONG = 1;
-const DEEPER = 1.25; // share of a pass that may stand, because what is left on a flat face comes on top of the next pass
+const STEP_ALONG = rules.path.stepAlong;
+const STEP_ACROSS = rules.path.stepAcross;
+const RUN_ON = rules.path.runOn; // share of the radius a cut continues into air
+const TOO_SHORT_TO_RAMP = rules.path.tooShortToRamp;
+const LOOK_ALONG = rules.path.lookAlong;
+const DEEPER = rules.path.deeper; // share of a pass that may stand, because what is left on a flat face comes on top of the next pass
 
 export const distance = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const lengthOf = (points: XY[]) => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]!), 0);

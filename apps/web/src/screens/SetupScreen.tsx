@@ -10,7 +10,7 @@ import type { Units } from '../job/use-units';
 import { fill } from '../ui/format';
 import { SetupNumbers } from './SetupNumbers';
 import { PlanResult } from './PlanResult';
-import { Holding } from './Holding';
+import { HoldingNow } from './Holding';
 import { nameOf, showIn, valueOf, wordsOf } from './setup-words';
 
 const t = text.setup;
@@ -56,7 +56,7 @@ export function SetupScreen({ steps, state: job, settled, catalog, guided, camer
   return (
     <>
       <h1>{text.steps.setup}</h1>
-      <Holding state={job} settled={settled} catalog={catalog} brief />
+      <HoldingNow settled={settled} />
       {guided.on && open.length === steps.length && <p>{t.intro}</p>}
       <p role="status">
         {open.length ? fill(open.length === 1 ? t.left.one : t.left.other, { n: String(open.length) }) : <strong className="good">{t.finished}</strong>}{' '}

@@ -101,14 +101,15 @@ const TO_CHANGE: Partial<Record<Key, (OfTool | OfJob)[]>> = {
 const OF_TOOL = new Set<string>([...Object.keys(t.values), 'stickOut', 'offset', 'tool', 'number']);
 const SETUP = new Set<string>([...Object.keys(text.setup.values), 'number']);
 
-/** The id of a setting on the Plan screen, so that a message about it can lead there. */
+/** The id of a setting on the Plan or Part screen, so that a message about it can lead there. */
 export const placeId = (setting: string, tool?: number) => ['plan', setting, tool].filter((v) => v !== undefined).join('-');
 
 export interface Change {
   name: string;
-  /** Where Setup asks for it, or the id of the setting on the Plan screen. */
+  /** Where Setup asks for it. */
   setup?: string;
-  plan?: string;
+  /** Or the screen that has the setting, and its id there. */
+  on?: { screen: 'part' | 'plan'; id: string };
 }
 
 function toChange(finding: Finding, settled: SettledJob): (OfTool | OfJob)[] {
@@ -130,7 +131,7 @@ export function changesFor(finding: Finding, settled: SettledJob): Change[] {
     const guessed = (settled.guesses as string[]).includes(setting);
     const name = guessed ? fill(t.change.guess, { name: names[setting]! }) : names[setting]!;
     if (SETUP.has(setting)) return { name, setup: setting === 'number' ? `fit-${at}` : OF_TOOL.has(setting) ? `${setting}-${at}` : setting };
-    return { name, plan: OF_TOOL.has(setting) ? placeId(setting, at) : placeId(setting) };
+    return { name, on: { screen: setting === 'lie' ? 'part' : 'plan', id: OF_TOOL.has(setting) ? placeId(setting, at) : placeId(setting) } };
   });
 }
 
