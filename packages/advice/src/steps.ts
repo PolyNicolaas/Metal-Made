@@ -28,10 +28,11 @@ function outlines(t: Triangles, box: Box): [number, number][][] {
 }
 
 /**
- * How far to turn the part between cuts so that round shapes, hidden from above, come out round.
+ * How far to turn the part between cuts so that round shapes come out round where the tool can't get from above:
+ * those that are hidden, and those below `reached`, the lowest height it comes to.
  * Null when the part has none. `looks` are the level directions the tool already comes from.
  */
-export function stepFor(triangles: Triangles, looks: Point[]): number | null {
+export function stepFor(triangles: Triangles, looks: Point[], reached = -Infinity): number | null {
   const start = looks[0] ? bearing(looks[0]) : 0;
   const box = boxOf(triangles);
   const tops = new HeightMap(box, gridFor([box[3] - box[0], box[4] - box[1], box[5] - box[2]]));
@@ -53,7 +54,7 @@ export function stepFor(triangles: Triangles, looks: Point[]): number | null {
     if (fromMultiple(angle, QUARTER) < r.offBy) continue;
     const [x, y, z] = [(t[0] + t[3] + t[6]) / 3, (t[1] + t[4] + t[7]) / 3, (t[2] + t[5] + t[8]) / 3];
     const out = Math.hypot(nx, ny) || 1;
-    if (tops.at(x + (nx / out) * tops.cell, y + (ny / out) * tops.cell) < z + r.hiddenBy) continue;
+    if (z >= reached && tops.at(x + (nx / out) * tops.cell, y + (ny / out) * tops.cell) < z + r.hiddenBy) continue;
     // only what bulges out: the tool passes along it, but a hollow stays out of its way at every angle
     const slice = slices[Math.min(slices.length - 1, Math.floor((z - box[2]) / r.slice))]!;
     const reach = (x * nx + y * ny) / out;

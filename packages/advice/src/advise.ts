@@ -92,12 +92,15 @@ interface Looked {
 }
 const within = (cells: number[], keep: (i: number) => boolean) => cells.filter((_, i) => keep(i));
 
+/** How far below the top of the part the tools come from above. */
+const deepestFromAbove = ({ reach }: Pick<AdviceInput, 'reach'>, box: readonly number[]) => Math.min(reach.belowTop, box[5]! - box[2]! - reach.aboveBottom);
+
 /** Picks the sides that a part needs in the way it lies, the most useful first. */
 function sidesFor(survey: Survey, { sides, post, reach }: AdviceInput, tool: AdviceTool, chosen: string[] = []): Looked {
   let rest = survey.empty();
   const least = Math.max(rules.side.least, rules.side.leastShare * survey.volumeOf(rest.length)) / survey.cell ** 3;
   const b = survey.box;
-  const deepest = ([x, y, z]: Point) => (z ? Math.min(reach.belowTop, b[5] - b[2] - reach.aboveBottom) : Math.min(reach.belowFace, reach.pastMiddle + (Math.abs(x) * (b[3] - b[0]) + Math.abs(y) * (b[4] - b[1])) / 2));
+  const deepest = ([x, y, z]: Point) => (z ? deepestFromAbove({ reach }, b) : Math.min(reach.belowFace, reach.pastMiddle + (Math.abs(x) * (b[3] - b[0]) + Math.abs(y) * (b[4] - b[1])) / 2));
   const clear = (look: Point, wanted = Infinity) => {
     const most = Math.min(wanted, deepest(look));
     const depth = survey.depths(rest, look, tool.diameter / 2, post);
@@ -198,8 +201,11 @@ export function advise(input: AdviceInput): Advice {
   const best = suited.find(({ left }) => left <= Math.max(rules.tool.spare, survey.volumeOf(cells.length) * rules.tool.share, least * rules.tool.over))!;
   const own = byTool.find(({ tool }) => tool.id === first.id);
 
+  const { sides: addSides } = sidesFor(new Survey(triangles, rules.survey.coarseCells, rules.survey.beside), input, first, chosen);
+  // what is hidden from above comes from the sides, and so does what lies deeper than the tool reaches
+  const above = chosen.length || addSides.length ? deepestFromAbove(input, box) : Infinity;
   const fromAbove = survey.depths(cells, ABOVE, 0, post);
-  const fromSides = within(cells, (i) => fromAbove[i] === Infinity);
+  const fromSides = within(cells, (i) => fromAbove[i]! > above || fromAbove[i] === Infinity);
   const level = sides.map((s) => survey.depths(fromSides, s.look, 0, true));
   const reached = within(fromSides, (i) => level.some((d) => d[i]! < Infinity));
   const low = survey.spots(reached.filter((k) => survey.middleOf(k)[2] - box[2] < input.holderRadius));
@@ -209,12 +215,12 @@ export function advise(input: AdviceInput): Advice {
 
   return {
     lie: lieFor(input),
-    addSides: sidesFor(new Survey(triangles, rules.survey.coarseCells, rules.survey.beside), input, first, chosen).sides,
+    addSides,
     tool: tools.length === 1 && own && (best.left < own.left - rules.tool.spare || (best.tool.diameter > first.diameter && best.left <= own.left + rules.survey.leastSpot)) ? { id: best.tool.id, left: best.left, leftNow: own.left } : null,
     // a part that stands on an edge or a corner has nothing else to hold it
     post: (low.count > 0 || needsPost(room)) && roomForPost,
     postMissing: low.count > 0 && !roomForPost,
-    step: input.canTurn ? stepFor(triangles, sides.map((s) => s.look)) : null,
+    step: input.canTurn ? stepFor(triangles, sides.map((s) => s.look), box[5] - above) : null,
     corner: [box[0], box[1], box[2]],
     details: { tight, tightTool: tight.count && clears ? clears.tool.id : null, hidden: survey.spots([...unseen], true) },
   };

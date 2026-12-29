@@ -1,4 +1,4 @@
-export { apply, boxOf, inRound, inverse, move, multiply, poseAt, roundWidth, SAME, trianglesOf, turnAbout, turnBox, type Box, type Holding, type Matrix, type Point, type Triangles } from './geometry';
+export { apply, boxOf, inRound, inverse, move, multiply, poseAt, roundTriangles, roundWidth, SAME, trianglesOf, turnAbout, turnBox, type Box, type Holding, type Matrix, type Point, type Triangles } from './geometry';
 export { HeightMap, NOTHING, partTops, type Lowered } from './height-map';
 export { insideOf } from './leftover';
 export { gridFor, plan } from './plan';
