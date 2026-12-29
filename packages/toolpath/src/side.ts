@@ -99,11 +99,11 @@ function levels(stops: number[], top: number, { depthPerPass, finish }: ToolUse[
   return { rough, fine, allowance };
 }
 
-/** Whether a spot on the table still holds stock after the sides cut so far. */
-export function standing(stock: Box, done: SidePlan[]) {
+/** Whether a spot on the table still holds stock after the sides cut so far. A skin thinner than `least` doesn't count. */
+export function standing(stock: Box, done: SidePlan[], least = STANDING) {
   const cutBy = ({ view, heights }: SidePlan, p: readonly [number, number, number]) => {
     const q = apply(view, ...p);
-    return heights.at(q[0], q[1]) < q[2] + STANDING;
+    return heights.at(q[0], q[1]) < q[2] + least;
   };
   let last = done[0]; // the side that cut one spot probably cut the next one too
   return (p: readonly [number, number, number]) => {
@@ -397,7 +397,9 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     const r = Math.max(radius, tool.shankDiameter / 2 - cell * cells);
     return ring(r, Math.ceil((2 * Math.PI * r) / (2 * cell)));
   });
-  const above = standsAbove(heights, stands && ((x, y, z) => stands(apply(back, x, y, z))), tool.shankDiameter > tool.diameter);
+  // a shank rubs on the thinnest skin too
+  const anyStands = stands && standing(layout.stock, done, 0);
+  const above = standsAbove(heights, anyStands && ((x, y, z) => anyStands(apply(back, x, y, z))), tool.shankDiameter > tool.diameter);
   const wideMeets = (x: number, y: number, low: number) => around.some(([a, b]) => !outside(stock, x + a, y + b) && above(heights.cellAt(x + a, y + b), low));
   const sameMeets = (x: number, y: number, low: number) => heights.someAround(x, y, radius - cell, radius + rules.shankGap * SHANK_FEEL, (k) => above(k, low));
   const meets = tool.shankDiameter > tool.diameter ? wideMeets : sameMeets;

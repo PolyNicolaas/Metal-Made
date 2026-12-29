@@ -55,6 +55,7 @@ Under Plan, each of these can be turned on or off. None changes the design.
 - When a part is opened, the app looks at its shape and turns on the sides, the post and the small steps that it needs. Safety and a clean match to the design come before cutting time, so no advice leaves more on the part to save time.
 - **Standoff post**: leaves a square post between the part and the vise, so the holder stays clear of the jaws. The app sizes it from the tool's push and the material's `stiffness` and `cuttingForce`. The simulator measures what is really left of the post, and warns when the part could move too much. These are rough estimates.
   Under a part that is hollow in the middle, such as a ring, the post is round and closes the hole from below, so that the whole rim stands on it. It is always as wide as fits. A post thinner than `thinnestPost` is not advised, and Plan warns about it.
+  Under a part that stands on an edge, a corner or a round side, the post grows into the part until it is wide enough, but never through more than `postIntoPart` of its height or out of its top. That spot has to be finished by hand. The simulator counts the lowest bit of the part as part of what holds it, so a job that leaves a part standing on a corner alone is stopped.
 - **Small steps**: turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
 - **Angled sides** (off until someone asks, for each part again): the mill tilts the part square to a slanted flat face or a straight hole, stands still, and then cuts. They come after the square sides, and each found angle can be left out. The planner keeps the whole end of the holder `holderGap` above the jaws. The gcode says to use caution, checks its position, stops, and comes down slowly with the spindle off for every tool on every angled side. Curves are left out, and so is a tool with a round end, which cuts slopes from the square sides. `packages/advice/src/angles.ts` finds the faces and holes. Not tried on a real mill.
 - **Turning while cutting** (off until someone asks, for each part again; needs the small steps): after all sides, the tool of the last side goes around the part in rows, from the top down, while the table turns once around and back again. It moves in and out with the part, never into the design, and takes `aroundLayer` of the pass depth at a time (`packages/toolpath/src/rules.json`). The table turns at `aroundRate` of its top speed at most, and the spindle slows down with it. The gcode says to use caution, stops, turns once around with the spindle off, stops again, and only then cuts. Its timing uses inverse time feed (G93), as `turnWhileCutting` in the mill's file says. Only an axis that turns the table about its own upright can do this. `packages/simulator/src/barrel.ts` keeps what such a pass cuts, and any turning cut that it can't follow counts as a problem. Not tried on a real mill.
@@ -85,6 +86,14 @@ The wrench beside a setting lists what a person might notice during a cut and wh
 Under each tool, Plan has settings for how much each rough and finishing pass cuts, and for the speeds. The post has a width and a height, and the small steps an angle. Each starts at a suggestion for the tool and material. A material's file can hold a careful depth and a finishing depth, which are then suggested instead of the deepest advised pass. Plan warns about values past the advice, and the simulator checks the gcode that follows from them: how much the tool removes, how far it moves per turn, and how fast it goes down.
 
 Simulate can run the job again without the post and steps, and shows both results side by side.
+
+## How the part lies
+
+Under Part and Plan, the part can be turned by any angle. Under Part, a click on a face in the 3D view points that face straight up or down.
+
+- The job keeps one turn (`turned`), and everything follows from the part as it then lies: the size check, the blank, the post, the path and the simulation. The code is in `packages/job/src/lie.ts`.
+- After a turn, the app looks at the part again to choose the sides and small steps. A post that was on stays on. The blank's measurements are cleared.
+- The advice only compares the six square ways to lay a part. It doesn't look for a better angle by itself.
 
 ## When a job can't be planned
 

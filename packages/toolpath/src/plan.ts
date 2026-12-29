@@ -121,7 +121,7 @@ export function plan(input: PlanInput, onStep: (step: PlanStep) => void = () => 
     } else findings.push({ level: 'note', code: 'around-not-possible' });
   }
   if (sides.length) {
-    const volume = leftover(layout.triangles, layout.stock, layout.part[2], sides);
+    const volume = leftover(layout.solid, layout.stock, layout.part[2], sides);
     if (volume > rules.leftoverReport) findings.push({ level: 'warning', code: 'material-left', values: { volume } });
   }
   return result(seconds);

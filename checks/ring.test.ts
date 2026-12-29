@@ -3,7 +3,7 @@ import { loadCatalog, type Mill } from '@metal-made/catalog';
 import { writeGcode } from '@metal-made/gcode';
 import { adviceInput, emptyJob, gcodeJob, planInput, settle, simulatorInput, startAdvised, type Job } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
-import { plan, type Matrix } from '@metal-made/toolpath';
+import { plan, trianglesOf, type Matrix } from '@metal-made/toolpath';
 import { expect, it } from 'vitest';
 import { catalogFiles } from './project';
 import { ring } from './shapes';
@@ -31,13 +31,23 @@ it('stands a ring on a round post, and cuts it clean outside down to its lower e
   expect(Math.max(...outside)).toBeLessThan(0.2);
 });
 
-it('does not advise a post that is too thin to hold a ring on its edge, and says so before anything is planned', () => {
+it('holds a ring that stands on its edge with a post that grows into it', () => {
   const turned: Matrix = [1, 0, 0, 0, 0, -1, 0, 1, 0];
   const advice = adviceFor({ ...emptyJob, turned });
-  expect([advice.post, advice.postMissing]).toEqual([false, true]);
+  expect([advice.post, advice.postMissing]).toEqual([true, false]);
   const job: Job = { ...emptyJob, turned, improve: { ...emptyJob.improve, post: true } };
-  // too tall a part to plan here, so that only the check before it runs
-  const input = planInput(job, settled(job), ring);
-  const { findings } = plan({ ...input, canCutMaterial: false });
+  const { width, intoPart } = settled(job).post!;
+  expect(width).toBeGreaterThan(4);
+  // not into the hole, which starts 2 mm up
+  expect(intoPart).toBeGreaterThan(0.1);
+  expect(intoPart).toBeLessThan(2);
+});
+
+it('does not advise a post that is too thin to hold a plate on its edge, and says so before anything is planned', () => {
+  const plate = trianglesOf([0, 0, 0, 30, 2, 20]);
+  const own = (job: Job) => settle(job, plate, mill, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
+  expect(advise(adviceInput(emptyJob, own(emptyJob), plate, catalog)).post).toBe(false);
+  const job: Job = { ...emptyJob, improve: { ...emptyJob.improve, post: true } };
+  const { findings } = plan({ ...planInput(job, own(job), plate), canCutMaterial: false });
   expect(findings.map((f) => f.code)).toContain('post-no-room');
 });

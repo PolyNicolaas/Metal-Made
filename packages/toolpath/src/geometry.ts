@@ -60,7 +60,8 @@ const unit = (p: Point): Point => {
   return [p[0] / size, p[1] / size, p[2] / size];
 };
 
-function turnAbout(about: Point, degrees: number): Matrix {
+/** Counterclockwise when the line points at you. */
+export function turnAbout(about: Point, degrees: number): Matrix {
   const [x, y, z] = unit(about);
   const angle = (degrees * Math.PI) / 180;
   const [c, s] = [Math.cos(angle), Math.sin(angle)];

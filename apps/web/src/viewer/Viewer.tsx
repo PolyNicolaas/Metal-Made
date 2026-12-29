@@ -10,6 +10,8 @@ import { createScene, type PartScene, type Shown } from './scene';
 const LOOKS = Object.keys(text.viewer.views) as Look[];
 type Mark = (typeof settings.difference)[number];
 const [deepest, , , some, most] = settings.difference as [Mark, Mark, Mark, Mark, Mark];
+/** How far a finger or mouse may move, in pixels, before it turns the view instead of choosing a face. */
+const STILL = 6;
 const DIFFERENCE = [
   ['deep', deepest],
   ['close', { at: 0, colour: settings.colours.part }],
@@ -29,14 +31,17 @@ interface Props {
   /** The person wants to see the end of the job. */
   onFinish: () => void;
   onFile: (file: File) => void;
+  /** Lets the person choose a face, and says which way it will point. */
+  pick: { way: string; onPick: (body: Float32Array, triangle: number) => void } | null;
 }
 
-export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
+export function Viewer({ shown, job, time, onFinish, onFile, pick }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<PartScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [over, setOver] = useState(false);
   const [path, setPath] = useState(true);
+  const pressed = useRef<{ x: number; y: number } | null>(null);
   const [chosen, setChosen] = useState<Look>('mill');
   // the finished part belongs to the end, so any other moment shows the tool at work
   const look = chosen === 'finished' && job && time < job.result.seconds ? 'part' : chosen;
@@ -57,6 +62,9 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
     setScene(made);
     return () => made.close();
   }, []);
+  const picking = pick !== null;
+  // on a phone the buttons are below the 3D view
+  useEffect(() => void (picking && host.current?.scrollIntoView({ block: 'nearest' })), [picking]);
   useEffect(() => scene?.show(shown), [scene, shown]);
   useEffect(() => scene?.showPath(path), [scene, path]);
   useEffect(() => scene?.setJob(job), [scene, job]);
@@ -78,7 +86,21 @@ export function Viewer({ shown, job, time, onFinish, onFile }: Props) {
         if (file) onFile(file);
       }}
     >
-      <div ref={host} className="canvas" role="img" aria-label={text.viewer.label} />
+      <div
+        ref={host}
+        className={pick ? 'canvas picking' : 'canvas'}
+        role="img"
+        aria-label={pick ? fill(text.viewer.choose, { way: pick.way }) : text.viewer.label}
+        // a second finger means the person zooms
+        onPointerDown={(e) => void (pressed.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null)}
+        onPointerUp={(e) => {
+          const from = pressed.current;
+          pressed.current = null;
+          if (!pick || !from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > STILL) return;
+          const hit = scene?.faceAt(e.clientX, e.clientY);
+          if (hit) pick.onPick(hit.body, hit.triangle);
+        }}
+      />
       {(failed || !shown) && <p>{failed ? text.viewer.failed : text.viewer.empty}</p>}
       {job && !failed && (
         <>

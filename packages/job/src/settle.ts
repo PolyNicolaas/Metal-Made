@@ -2,7 +2,7 @@ import { angledLooks, stepFor, type Slanted } from '@metal-made/advice';
 import { isRound, mayCut, toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
-import { apply, boxOf, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, mostBend, move, growsInto, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { clampMeasurements, cuttingValues, finishingValues, measurements, toolMeasurements, type Clamp, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
 import { angledSide, canGoAround, goingAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
@@ -104,7 +104,7 @@ export interface SettledJob {
   /** Size of the part the way it lies. */
   partSize: [number, number, number];
   /** The post under the part, when it is on. */
-  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean } | null;
+  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean; intoPart: number } | null;
   /** The small turns, when they are on and the mill can make them. */
   steps: { angle: number; suggested: number; least: number } | null;
   canStep: boolean;
@@ -232,10 +232,14 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   }
   let post: SettledJob['post'] = null;
   if (job.improve.post) {
-    const { width: widest, round } = remembered(triangles, `post ${job.turned}`, () => widestPost(lying));
-    const thin = postWidth(clear, b[5] - b[2], { force: pushOf(material, tools), stiffness: material.stiffness.value });
-    const suggestedWidth = round ? widest : Math.min(roundUpTo(thin, start.roundStockTo), Math.floor(widest * 10) / 10);
-    post = { width: round ? widest : Math.min(job.improve.postWidth ?? suggestedWidth, widest), suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round };
+    const stiff = roundUpTo(postWidth(clear, b[5] - b[2], { force: pushOf(material, tools), stiffness: material.stiffness.value }), start.roundStockTo);
+    const roomFor = (needed: number) => remembered(triangles, `post ${job.turned} ${needed}`, () => widestPost(lying, needed));
+    const { width: widest, round } = roomFor(Infinity);
+    const suggestedWidth = round ? widest : Math.min(stiff, Math.floor(widest * 10) / 10);
+    const width = round ? widest : Math.min(job.improve.postWidth ?? suggestedWidth, widest);
+    // no further into the part than this width asks for
+    const room = roomFor(width);
+    post = { width, suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round, intoPart: growsInto(room) ? room.rise : 0 };
   }
   const round = goingAround(mill, all);
   // the tool that is still in the spindle does that pass

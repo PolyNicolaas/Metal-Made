@@ -116,6 +116,7 @@
       "stock": "Blank"
     },
     "from": "What to look at",
+    "choose": "3D view of the part. Click or tap the face to point {way}.",
     "views": {
       "mill": "Whole mill",
       "part": "Close up",
@@ -141,6 +142,7 @@
     "busy": "Reading the file…",
     "file": "File",
     "sizeLabel": "Size",
+    "sizeAsLaid": "Turned",
     "size": "{size} mm",
     "bodies": "Bodies",
     "unit": "Units in this file",
@@ -154,6 +156,8 @@
     "fitTitle": "Will it fit?",
     "fits": "Its size is within reach.",
     "fitsNote": "This only looks at the part itself. The tool, vise and stock are checked in later steps.",
+    "tooBigThisWay": "It is too big the way it lies.",
+    "tooBigThisWayNote": "The {mill} can reach around {size} at most. Turned another way, this part should be within reach.",
     "tooBig": "It is too big.",
     "tooBigNote": "The {mill} can reach around {size} at most.",
     "problems": {
@@ -186,11 +190,23 @@
     "tool": "Tool",
     "lie": "How the part lies",
     "turn": {
-      "x": "Tip forward",
-      "y": "Tip right",
-      "z": "Turn"
+      "forward": "Tip forward",
+      "back": "Tip back",
+      "left": "Tip left",
+      "right": "Tip right",
+      "counterclockwise": "Turn left",
+      "clockwise": "Turn right"
     },
-    "lieNote": "Z is up. The vise holds the bottom of the blank.",
+    "turnBy": "Each press turns it by",
+    "asDrawn": "Back to how it was drawn",
+    "lieNote": "Up is where the tool comes from. The vise holds the bottom of the blank. After a turn, the app chooses the sides again, and the size of the blank has to be measured again.",
+    "faces": {
+      "label": "Point a face",
+      "up": "Up",
+      "down": "Down",
+      "pick": "Click or tap a face of the part in the 3D view.",
+      "here": "Point a face up or down"
+    },
     "sides": "Cut from",
     "sidesNote": "From a side, the tool reaches walls and pockets it can’t reach from above.",
     "groups": {
@@ -419,6 +435,7 @@
       "suggested": "Suggested for this part.",
       "postWidth": "Width of the post",
       "postRound": "This part is hollow underneath, so the post is round and as wide as fits, {width} mm. The whole rim then stands on it.",
+      "postInto": "This part stands on an edge, a corner or a round side, so the post grows {height} mm into it to hold it. After sawing the post off, finish that spot by hand.",
       "postMissing": "A post would keep the tool clear of the vise, but none that is strong enough fits under the part this way. Lay it on a wider flat face if you can.",
       "postNote": "At most {widest} mm fits under this part.",
       "postWarning": "Thinner than advised. The part could move while it is cut.",
@@ -1129,7 +1146,7 @@
       "unfinished": "Up to {value} mm of material is left on the part.",
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
       "change-too-low": "The tool is changed too close to the blank, vise or table.",
-      "bends": "What is left under the part is thin. The part could move about {value} mm while it is cut. Use a wider post or lighter passes.",
+      "bends": "What holds the part is thin. The part could move about {value} mm while it is cut. Use a post, or a wider one, lay the part on a wider face, or take lighter passes.",
       "cut-loose": "The program cuts the part loose from the vise.",
       "cuts-into-post": "The program cuts {value} mm into the post that holds the part."
     },
