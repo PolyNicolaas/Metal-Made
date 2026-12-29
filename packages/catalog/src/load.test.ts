@@ -29,7 +29,7 @@ const mill = {
   safePosition: { x: mm(0), y: mm(0), z: mm(0) },
   probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
   holders: ['test-holder'],
-  guide: { facing: say, ready: say, fitTool: say, mountVise: say, probe: say, touchBlock: say, tableOffset: { ...say, unit: 'mm' }, shows: 'mm' },
+  guide: { facing: say, ready: say, fitTool: say, mountVise: say, probe: say, touchBlock: say, touchReady: say, touch: say, run: say, tableOffset: { ...say, unit: 'mm' }, shows: 'mm' },
   simulator: null,
   controller: {
     fileExtension: '.nc',
