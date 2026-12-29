@@ -63,9 +63,10 @@ it('stops a job that works the tool too hard, or lets the part bend far', () => 
   const issues = say(hard.gcode, hard.input);
   for (const code of ['overloaded', 'bites-too-much', 'plunges-too-fast']) expect(issues).toContain(`problem ${code}`);
   const { gcode, input } = run();
-  const { bend } = simulate(gcode, input);
+  // the most that it moves at any moment, twisting on its post included
+  const { value: bend } = simulate(gcode, { ...input, mostBend: 1e-6 }).issues.find((i) => i.code === 'bends')!;
   // a stricter limit also finds the waist of the part itself
-  const softer = (times: number) => say(gcode, { ...input, mostBend: bend / times }).filter((issue) => !issue.includes('part-bends'));
+  const softer = (times: number) => say(gcode, { ...input, mostBend: bend! / times }).filter((issue) => !issue.includes('part-bends'));
   expect([softer(1.5), softer(3)]).toEqual([['warning bends'], ['problem bends']]);
 });
 

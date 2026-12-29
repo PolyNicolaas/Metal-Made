@@ -19,8 +19,9 @@ export interface Joint {
   give: Float64Array | null;
 }
 
-const SIDEWAYS = 2.6 * 1.2; // giving way sideways, against stretching: 2 (1 + Poisson's ratio) and the shape of a section
-const TWIST = 40 * 2.6; // Saint-Venant's rule for how a solid section twists
+const SHEAR = 2.6; // giving way sideways, against stretching: 2 (1 + Poisson's ratio)
+const SIDEWAYS = SHEAR * 1.2; // with the shape of a section
+const TWIST = SHEAR * 40; // Saint-Venant's rule for how a solid section twists
 const SPREAD = 1; // a push spreads out at 45 degrees in the slab that joins pillars
 const MOST = 8; // pieces of one slice that brace each other. Any other only stands on what is under it
 
@@ -88,7 +89,8 @@ function upright({ area, spread: [xx, yy, xy] }: Joint, long: number): Matrix {
   m[21] = (long * xx) / d;
   m[28] = (long * yy) / d;
   m[22] = m[27] = (long * xy) / d;
-  m[35] = (long * TWIST * (xx + yy)) / area ** 4;
+  // as stiff against twisting as a round bar or a tube. A thin leg or wall by itself twists more easily than that
+  m[35] = (long * SHEAR) / (xx + yy);
   return m;
 }
 
