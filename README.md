@@ -148,6 +148,20 @@ Setup asks for one small thing per screen, in the order it is done on the mill: 
 
 The steps and the sums are in `packages/job/src/setup.ts`.
 
+## At the mill, step by step
+
+Make opens with a guide for the work at the mill, after Setup and Simulate: touch the blank, correct Setup, save the corrected gcode, do a run without cutting, and cut. `apps/web/src/screens/mill-steps.ts` holds the order. None of it has been tried on a real mill.
+
+- **Touching off.** The person touches each face of the clamped blank with the tool, a strip of paper in between, and types in what the mill shows. The app says where to stand and what number to expect. All faces but the last are touched with the table square to the tool. The middle of the blank comes from two opposite sides, so the thickness of the tool and the paper drops out.
+- **The mill's zero stays where it is.** The gcode counts from the centre of rotation and stops on a work offset. The touches correct the job's own numbers in Setup, and only when the person presses the button. For a bar only the height is corrected, because the collet decides where it stands.
+- **The top is touched twice**, with the tip and, on edge, with the side of the tool. Only the first depends on the length of the tool. When they differ, the length is wrong, even if the mill and Setup have the same wrong number.
+- Touches that can't be right, that don't agree with each other, or that Setup doesn't follow yet, stop the gcode from being saved. A blank that is clamped again has to be touched again. A job can still be saved without touching off.
+- The mill may show Z with or without the length of the tool. The two are so far apart that the app can tell which it is.
+- **The run without cutting** (`packages/gcode/src/practice.ts`) makes every stop, check, tool change and turn of the job with the spindle off. Each tool only goes once around above the blank, on every side. It doesn't go down beside the blank, and leaves out the pass where the table turns while cutting. The simulator checks this file too.
+- The guide knows which gcode was saved and tried, and asks for both again when it changes (`apps/web/src/job/use-milled.ts`).
+
+The sums are in `packages/job/src/touch.ts`, and the limits in `touch-rules.json`. `checks/touch.test.ts` has the simulator confirm where each touch lands. What to press on a certain mill comes from `touchReady`, `touch` and `run` under `guide` in the mill's file.
+
 ## Materials
 
 The materials table (linked from Plan and the workshop) shows what the app suggests for each material with a chosen tool, where each value comes from, what others report, and the person's own cuts.

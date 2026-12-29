@@ -1,0 +1,14 @@
+{
+  "//": "Touching the blank with the tool at the mill. Millimetres. `below` is how far the tip goes past an edge, `inFrom` how far it stands in from one, and `far` when a touch can't be right. `sizeOff`, `lengthOff` and `barOff` are how far touches may disagree. `same` is less than any mill can place a tool.",
+  "paper": 0.1,
+  "below": 3,
+  "leastBelow": 1,
+  "aboveJaws": 1.5,
+  "inFrom": 3,
+  "far": 5,
+  "sizeOff": 0.5,
+  "lengthOff": 0.25,
+  "barOff": 0.3,
+  "clearlyWrong": 0.5,
+  "same": 0.01
+}

@@ -19,7 +19,7 @@ const shared = {
   simulator: null,
 };
 const say = { steps: ['Do it.'], from };
-const guide = { facing: say, ready: say, fitTool: say, mountVise: say, probe: null, touchBlock: say, tableOffset: null, shows: 'mm' };
+const guide = { facing: say, ready: say, fitTool: say, mountVise: say, probe: null, touchBlock: say, touchReady: say, touch: say, run: say, tableOffset: null, shows: 'mm' };
 const controller = {
   fileExtension: '.tap',
   maxFileSize: { value: 1e7, unit: 'byte', from },

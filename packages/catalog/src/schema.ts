@@ -121,6 +121,12 @@ const guide = z.strictObject({
   probe: steps.nullable(),
   /** How to touch a block of a known height on the table with the tool. */
   touchBlock: steps,
+  /** What to set on the mill before its tool touches the blank. `{number}` stands for the tool. */
+  touchReady: steps,
+  /** How to come close to a face and stop when the tool touches it. */
+  touch: steps,
+  /** How to load a program, start it and stop it. */
+  run: steps,
   /** Where the owner finds the height of the centre of rotation, and its unit there. Null if nothing turns. */
   tableOffset: z.strictObject({ steps: z.array(text).min(1), unit: shownIn, from }).nullable(),
   /** The unit in which the mill shows positions and tool lengths. */

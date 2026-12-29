@@ -2,7 +2,7 @@ import type { Slanted } from '@metal-made/advice';
 import { colletForBar, isRound, mayCut, toolsToPlanWith, type Catalog, type Fixture, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import { aboveForUnder, bestPost, boxOf, growsInto, hasMouths, move, postHeight, postWidth, roundWidth, thinHeight, widestPost, type Box, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { choose, prefer } from './choose';
-import { clampMeasurements, measurements, toolMeasurements, type Clamp, type Job, type Measurement } from './job';
+import { clampMeasurements, measurements, toolMeasurements, type Clamp, type Job, type Measurement, type Touches } from './job';
 import { roundUpTo } from './numbers';
 import { remembered } from './remember';
 import { settleSides, sideFor } from './settle-sides';
@@ -30,6 +30,10 @@ export interface SettledJob {
   } | null;
   /** What else is fixed to the table. The simulator only knows those with every number measured. */
   clamps: Clamp[];
+  /** What the person read off the mill when the tool touched the blank. */
+  touch: Touches;
+  /** For each tool, whether its length is still a guess. */
+  offsetGuessed: boolean[];
   /** Whether the person looked for anything outside the vise's box, and measured all of it. */
   extrasChecked: boolean;
   /** Whether the person said that the opened part is their design, at the right size. */
@@ -191,6 +195,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     guesses,
     bar: fixture && { fixture, collet: colletForBar(now.stockX, fixture), least: roundWidth(lying, box) },
     clamps,
+    touch: job.touch,
+    offsetGuessed: job.tools.map((t) => t.measured.offset === null),
     extrasChecked: extrasChecked(job),
     confirmed: job.confirmed,
     asked: {
