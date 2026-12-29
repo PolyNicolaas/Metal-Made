@@ -1,5 +1,5 @@
-import { boxOf, move, turnAbout, trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
-import { expect, it } from 'vitest';
+import { boxOf, move, roundTriangles, turnAbout, trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
+import { describe, expect, it } from 'vitest';
 import { advise, stepFor, waysFor, type AdviceInput } from './index';
 
 const blocks = (...boxes: Box[]): Triangles => new Float32Array(boxes.flatMap((b) => [...trianglesOf(b)]));
@@ -54,6 +54,20 @@ it('lays a part so that its pocket points up', () => {
 });
 it('asks for a post when the holder would come down to the vise', () => {
   expect(advise(input(slot(6), { holderRadius: 12 })).post).toBe(true);
+});
+describe('a part that hides nothing from above, but is taller than the tool reaches', () => {
+  // a round drum on a wider round foot
+  const drum = new Float32Array([...roundTriangles([-11, -11, 0, 11, 11, 4]), ...roundTriangles([-7, -7, 4, 7, 7, 30])]);
+  const of = (belowTop: number) => advise(input(drum, { reach: { belowTop, aboveBottom: 0, belowFace: 60, pastMiddle: 60 } }));
+  it('needs a post and small turns, because the sides cut its foot', () => {
+    const { addSides, post, step } = of(25);
+    expect(addSides.length).toBeGreaterThan(0);
+    expect(post).toBe(true);
+    expect(step).not.toBeNull();
+  });
+  it('needs neither when the tool gets all the way down', () => {
+    expect(of(60)).toMatchObject({ addSides: [], post: false, step: null });
+  });
 });
 it('needs no small turns for a square part', () => {
   expect(stepFor(slot(6), sides.map((s) => s.look))).toBeNull();
