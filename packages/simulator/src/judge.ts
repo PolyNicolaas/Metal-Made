@@ -27,12 +27,12 @@ function findGouges({ part, post, mill }: SimulatorInput, { views, barrels }: Bl
 
 /** Looks at what the finished program left of the blank. */
 export function judge(input: SimulatorInput, blank: Blank, cell: number, log: Log): { comparison: Comparison; bend: number } {
-  const { part, stock, post, before, goesOn, mostBend } = input;
+  const { part, stock, bar, post, before, goesOn, mostBend } = input;
   findGouges(input, blank, log);
   const { barrels } = blank;
   const own = blank.views.filter((v) => v.cut);
   const left = { views: [...own, ...(before ? turnedOver(before, stock) : [])], barrels };
-  const comparison = compare(part, stock, left, cell, post);
+  const comparison = compare(part, stock, left, cell, post, bar);
   // a program that only tests the mill leaves the blank as it was
   if (!goesOn && (own.length || barrels.length)) {
     if (comparison.most > MAX_LEFT) log.report('warning', 'unfinished', { value: comparison.most });

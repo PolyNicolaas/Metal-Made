@@ -1,8 +1,9 @@
-import { emptyJob, emptyTool, planInput, settle, type Job } from '@metal-made/job';
+import { emptyJob, emptyTool, heldIn, measurementsFor, planInput, settle, setupSteps, type Job } from '@metal-made/job';
 import { plan, trianglesOf, type Finding } from '@metal-made/toolpath';
 import { describe, expect, it } from 'vitest';
 import { readCatalog } from '../catalog';
 import text from '../config/text.json';
+import { nameOf, titleOf, wordsOf } from './setup-words';
 import { changesFor, failureWords, findingWords, stepWords } from './plan-words';
 
 const catalog = readCatalog();
@@ -96,6 +97,24 @@ it('has words for every way a finding can come out', () => {
     expect(why.length).toBeGreaterThan(20);
     expect(fix).not.toBe('');
     for (const { name } of changesFor(finding, settled)) expect(name, finding.code).toBeTruthy();
+  }
+});
+
+it('never speaks of a vise when a bar is in a collet, and never sends anyone to a number the collet gives', () => {
+  const job = heldIn(emptyJob, catalog.fixtures[0]!.id);
+  const { settled } = made(job);
+  const vise = /\b(vise|jaws?)\b/i;
+  const asked = setupSteps(job, measurementsFor(mill, job));
+  for (const step of asked) expect(nameOf(step, settled) + titleOf(step, settled)).not.toMatch(vise);
+  const own = wordsOf(true);
+  for (const words of [own.clamp, own.held, Object.values(own.groups), own.extras.how[0], ...asked.map((s) => (s.kind === 'measure' ? own.how[s.key] : ''))]) expect(JSON.stringify(words)).not.toMatch(vise);
+  // these can't come up for a bar, or are only about a block
+  const never = ['stock-below-table', 'stock-not-held', 'part-outside-stock'];
+  for (const code of Object.keys(text.plan.findings).filter((c) => !never.includes(c) && !(`${c}-bar` in text.plan.findings && c.includes('-vise')))) {
+    const finding: Finding = { level: 'problem', code: code as Finding['code'], side: 'top', axis: 'x', tool: 1, toward: 'left', values: { distance: 1 } };
+    const { why, fix } = findingWords(finding, settled);
+    if (code !== 'bar-not-for-collet') expect(why + fix, code).not.toMatch(vise);
+    for (const { setup } of changesFor(finding, settled)) if (setup) expect(asked.map((s) => s.id), code).toContain(setup);
   }
 });
 

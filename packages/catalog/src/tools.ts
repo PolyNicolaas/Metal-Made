@@ -1,14 +1,20 @@
 import type { Catalog } from './load';
-import type { Holder, Material, Mill, Tool } from './schema';
+import type { Fixture, Holder, Material, Mill, Tool } from './schema';
 
 const SLACK = 1e-6;
+
+const smallest = (size: number, { sizes, closes }: { sizes: number[]; closes: number }) => {
+  const fits = sizes.filter((s) => size <= s + SLACK && size >= s - closes - SLACK);
+  return fits.length ? Math.min(...fits) : null;
+};
+
+/** The smallest collet sold for a fixture that takes a bar this thick, or null when none of them does. */
+export const colletForBar = (diameter: number, { collets }: Fixture) => smallest(diameter, { sizes: collets.sizes, closes: collets.closes.value });
 
 /** The smallest collet of a holder that takes this tool. Undefined if the holder doesn't say what it takes, null if nothing fits. */
 export function colletFor(tool: Tool, { collets }: Holder): number | null | undefined {
   if (!collets) return undefined;
-  const shank = tool.shankDiameter.value;
-  const fits = collets.sizes.filter((size) => shank <= size + SLACK && shank >= size - collets.closes - SLACK);
-  return fits.length ? Math.min(...fits) : null;
+  return smallest(tool.shankDiameter.value, collets);
 }
 
 /** The tools that one of the mill's holders can hold. */

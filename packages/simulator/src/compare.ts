@@ -1,5 +1,5 @@
 import { boxOf, type Box, type HeightMap, type Point, type Post, type Triangles } from '@metal-made/toolpath';
-import { inBox } from './solids';
+import { inUpright } from './solids';
 import { stockMesh } from './stock-mesh';
 import type { Comparison, Cuts, View } from './types';
 
@@ -92,13 +92,13 @@ class Surface {
 }
 
 /** Holds what is left of the blank against the design. What lies below the part, and a post that grows into it, is sawn off later and is left out. */
-export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> & { views: (View & { fine?: HeightMap })[] }, cell: number, post: Post | null = null): Comparison {
-  const mesh = stockMesh(stock, cuts, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / cell);
+export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> & { views: (View & { fine?: HeightMap })[] }, cell: number, post: Post | null = null, bar = false): Comparison {
+  const mesh = stockMesh(stock, cuts, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / cell, bar);
   const { positions: p, indices } = mesh;
   const surface = new Surface(part);
   const bottom = boxOf(part)[2] + HELD;
   const stands = (x: number, y: number, z: number) =>
-    inBox(stock, x, y, z) &&
+    inUpright(stock, bar, x, y, z) &&
     cuts.views.every(({ pose, heights, fine = heights }) => fine.isOver(pose, x, y, z)) &&
     cuts.barrels.every((b) => b.over(x, y, z) > 0);
   /** The mesh is only as good as its cells, so the edge of the cut is looked up again, straight out from the part. */

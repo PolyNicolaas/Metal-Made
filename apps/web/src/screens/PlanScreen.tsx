@@ -7,6 +7,7 @@ import type { PlanState } from '../job/use-plan';
 import { fill, familyNames, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { TroubleToggle } from '../ui/TroubleToggle';
+import { Holding } from './Holding';
 import { Improvements } from './Improvements';
 import { Lie } from './Lie';
 import { placeId } from './plan-words';
@@ -66,6 +67,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
   return (
     <>
       <h1>{text.steps.plan}</h1>
+      <Holding state={state} settled={settled} catalog={catalog} />
       <PlanResult plan={plan} settled={settled} advice={advice} />
       {pick(placeId('material'), t.material, catalog.materials, settled.material.id, (materialId) =>
         change((j) => inMaterial(j, materialId)),

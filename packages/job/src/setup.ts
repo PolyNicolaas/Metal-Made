@@ -92,7 +92,7 @@ export const enterClamp = (job: Job, id: string, key: ClampMeasurement, value: n
 
 export type SetupGroup = 'mill' | 'tool' | 'blank' | 'mount' | 'vise' | 'place';
 /** One small thing to do or measure. A tool is named by its place in the job. */
-export type SetupStep = { id: string; group: SetupGroup; done: boolean } & (
+export type SetupStep = { id: string; group: SetupGroup; done: boolean; /** Whether it is about a round bar in a collet, which has its own words. */ bar?: boolean } & (
   | { kind: 'task'; task: SetupTask }
   | { kind: 'fit'; tool: number }
   | { kind: 'measure'; key: Measurement }
@@ -101,12 +101,13 @@ export type SetupStep = { id: string; group: SetupGroup; done: boolean } & (
 
 /**
  * The whole setup in the order it is done on the mill. The tools come before the vise, because measuring one by hand
- * takes an empty table. The vise is measured with the blank in it, because its jaws move.
+ * takes an empty table. The vise is measured with the blank in it, because its jaws move. A collet asks for much less.
  */
 export function setupSteps(job: Job, asks: Measurement[]): SetupStep[] {
-  const task = (group: SetupGroup, name: SetupTask): SetupStep => ({ id: name, group, done: job.done[name], kind: 'task', task: name });
+  const bar = !asks.includes('viseX');
+  const task = (group: SetupGroup, name: SetupTask): SetupStep => ({ id: name, group, bar, done: job.done[name], kind: 'task', task: name });
   const measure = (group: SetupGroup, ...keys: Measurement[]) =>
-    keys.filter((k) => asks.includes(k)).map((key): SetupStep => ({ id: key, group, done: job.measured[key] !== null, kind: 'measure', key }));
+    keys.filter((k) => asks.includes(k)).map((key): SetupStep => ({ id: key, group, bar, done: job.measured[key] !== null, kind: 'measure', key }));
   return [
     task('mill', 'ready'),
     ...measure('mill', 'tableOffset'),
@@ -132,21 +133,28 @@ export function unitSlip(value: number, guess: number): 'inches' | 'millimetres'
   return near(value) ? null : near(value * MM_PER_INCH) ? 'inches' : near(value / MM_PER_INCH) ? 'millimetres' : null;
 }
 
-export type Doubt = { code: 'inches' | 'millimetres' | 'too-small' | 'below-table' | 'not-held' | 'jaws-above'; value?: number };
+export type Doubt = { code: 'inches' | 'millimetres' | 'too-small' | 'below-table' | 'not-held' | 'jaws-above' | 'part-in-bar' | 'bar-size' | 'bar-low' | 'bar-grip'; value?: number };
 const SIZES: Measurement[] = ['stockX', 'stockY', 'stockZ'];
 const HEIGHTS: Measurement[] = ['stockZ', 'stockTop', 'jawTop'];
 
 /** What can't be right about a number that was just entered, given the others. */
-export function doubtsAbout(key: Measurement, { measured: m, suggested, guesses, partSize }: SettledJob): Doubt[] {
+export function doubtsAbout(key: Measurement, { measured: m, suggested, guesses, partSize, bar }: SettledJob): Doubt[] {
   if (guesses.includes(key)) return [];
   const slip = unitSlip(m[key], suggested.measured[key]);
   if (slip) return [{ code: slip }];
   const doubts: Doubt[] = [];
-  const size = partSize[SIZES.indexOf(key)];
-  if (size !== undefined && m[key] < size) doubts.push({ code: 'too-small', value: size });
+  const size = bar && key === 'stockX' ? bar.least : partSize[SIZES.indexOf(key)];
+  if (size !== undefined && m[key] < size) doubts.push({ code: bar ? 'part-in-bar' : 'too-small', value: size });
+  if (bar && key === 'stockX' && (m.stockX < bar.fixture.bar.min || m.stockX > bar.fixture.bar.max)) doubts.push({ code: 'bar-size', value: bar.fixture.bar.max });
   const known = (...keys: Measurement[]) => keys.includes(key) && !keys.some((k) => guesses.includes(k));
   if (known('stockTop', 'jawTop') && m.jawTop >= m.stockTop) doubts.push({ code: 'jaws-above' });
   const underside = m.stockTop - m.stockZ;
+  if (bar) {
+    const { below, grip } = bar.fixture;
+    if (known('stockTop', 'stockZ') && -underside > below.value) doubts.push({ code: 'bar-low', value: -underside - below.value });
+    if (known(...HEIGHTS) && m.jawTop - underside < grip.value) doubts.push({ code: 'bar-grip', value: grip.value - (m.jawTop - underside) });
+    return doubts;
+  }
   if (known('stockTop', 'stockZ') && underside < 0) doubts.push({ code: 'below-table', value: -underside });
   if (known(...HEIGHTS) && underside >= m.jawTop) doubts.push({ code: 'not-held', value: underside - m.jawTop });
   return doubts;
@@ -162,4 +170,4 @@ export function offsetFar({ measured, suggested }: SettledTool): number | null {
 export const hasDoubts = (settled: SettledJob): boolean => settled.tools.some((t) => offsetFar(t) !== null || unitSlip(t.measured.stickOut, t.suggested.measured.stickOut) !== null) || Object.keys(settled.measured).some((k) => doubtsAbout(k as Measurement, settled).length > 0);
 
 /** How much of the blank's height is between the jaws, once that is measured. */
-export const heldBy = ({ measured: m, guesses }: SettledJob): number | null => (HEIGHTS.some((k) => guesses.includes(k)) ? null : m.jawTop - Math.max(0, m.stockTop - m.stockZ));
+export const heldBy = ({ measured: m, guesses, bar }: SettledJob): number | null => (HEIGHTS.some((k) => guesses.includes(k)) ? null : m.jawTop - (bar ? m.stockTop - m.stockZ : Math.max(0, m.stockTop - m.stockZ)));

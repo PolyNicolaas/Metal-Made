@@ -55,7 +55,14 @@ export interface PlanInput {
   /** The part, already turned the way it lies in the stock. Z is up. */
   triangles: Triangles;
   /** How the stock is held. Heights are above the table, and the centre is measured from the turn axis. */
-  stock: { size: [number, number, number]; centre: [number, number]; top: number; jawTop: number };
+  stock: {
+    size: [number, number, number];
+    centre: [number, number];
+    top: number;
+    jawTop: number;
+    /** For a round bar in a collet: how thick it may be, how much of it the collet must hold and how far it may come out below the table. Its size is the same both ways. */
+    bar?: { min: number; max: number; grip: number; below: number } | null;
+  };
   /** The part's place in the stock: sideways from its middle, and how far below its top. */
   part: { shift: [number, number]; below: number };
   /** Leaves a post of this width between the part and the vise. A round one is always as wide as fits. */
@@ -98,6 +105,10 @@ export type Problem =
   | 'part-too-tall'
   | 'stock-below-table'
   | 'stock-not-held'
+  | 'part-outside-bar'
+  | 'bar-not-for-collet'
+  | 'bar-too-low'
+  | 'bar-too-short'
   | 'spindle-speed'
   | 'feed-too-fast'
   | 'plunge-too-fast'
@@ -173,6 +184,8 @@ export interface Plan {
   seconds: number;
   /** Stock and part on the table, measured from the centre of rotation. */
   stock: Box;
+  /** Whether the stock is a round bar, as wide as that box. */
+  bar: boolean;
   part: Box;
   placed: Triangles;
   /** What stays under the part to hold it. */

@@ -81,7 +81,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const planned = place !== 'part' && place !== WORKSHOP && place !== MATERIALS && place !== CAMERA;
-  const setup = place === 'setup' && job.settled ? setupSteps(job.job, measurementsFor(mill)) : null;
+  const setup = place === 'setup' && job.settled ? setupSteps(job.job, measurementsFor(mill, job.job)) : null;
   const setupStep = setup?.find((s) => s.id === spot);
   // a toolpath for every number on the way would only keep a phone busy
   const planning = usePlan(job, partName, planned && !setupStep && !job.job.asAdvised);

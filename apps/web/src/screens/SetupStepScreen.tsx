@@ -38,7 +38,7 @@ export function SetupStepScreen(props: StepProps & { steps: SetupStep[]; guided:
           </p>
           <progress value={steps.filter((s) => s.done).length} max={steps.length} aria-hidden="true" />
           <h1 ref={top} tabIndex={-1}>
-            {titleOf(step)}
+            {titleOf(step, settled)}
           </h1>
           <StepFields {...props} way={way} onWay={setWay} />
           <p className="turns">

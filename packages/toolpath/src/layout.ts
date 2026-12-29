@@ -5,6 +5,8 @@ import type { PlanInput } from './types';
 export interface Layout {
   /** The stock as a box on the table, measured from the centre of rotation. */
   stock: Box;
+  /** Whether it is a round bar, as wide as that box. */
+  bar: boolean;
   part: Box;
   triangles: Triangles;
   /** The post under the part. */
@@ -25,11 +27,12 @@ export function layOut({ triangles, stock, part, mill, post: wanted }: PlanInput
   const [x, y] = stock.centre;
   const [w, d, h] = stock.size;
   const underside = stock.top - h;
-  const box: Box = [x - w / 2, y - d / 2, table + underside, x + w / 2, y + d / 2, table + underside + h];
+  // a bar goes on through the table, where nothing gets to it
+  const box: Box = [x - w / 2, y - d / 2, table + (stock.bar ? Math.max(0, underside) : underside), x + w / 2, y + d / 2, table + underside + h];
   const b = boxOf(triangles);
   const placed = move(triangles, SAME, [x + part.shift[0] - (b[0] + b[3]) / 2, y + part.shift[1] - (b[1] + b[4]) / 2, box[5] - part.below - b[5]]);
   const aboveJaws = table + stock.jawTop + gripGap;
   const room = wanted ? widestPost(placed, wanted.width) : null;
   const post = wanted && room ? postUnder(boxOf(placed)[2], aboveJaws, wanted.width, room) : null;
-  return { stock: box, part: boxOf(placed), triangles: placed, post, room, solid: post ? new Float32Array([...placed, ...postSolid(post)]) : placed, table, aboveJaws };
+  return { stock: box, bar: Boolean(stock.bar), part: boxOf(placed), triangles: placed, post, room, solid: post ? new Float32Array([...placed, ...postSolid(post)]) : placed, table, aboveJaws };
 }

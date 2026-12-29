@@ -3,7 +3,7 @@ import { apply, HeightMap, type Box } from '@metal-made/toolpath';
 import { Barrel } from './barrel';
 import type { Pose } from './collide';
 import { poseOf } from './pose';
-import { cornersOf, inBox } from './solids';
+import { cornersOf, inUpright } from './solids';
 import type { Cuts, View } from './types';
 import { WidthGauge } from './width';
 
@@ -35,6 +35,8 @@ export class Blank implements Cuts {
     private readonly mill: Mill,
     private readonly stock: Box,
     private readonly cell: number,
+    /** Whether it is a round bar. */
+    private readonly bar = false,
   ) {}
 
   /** Number of the view with the table at these angles. */
@@ -67,7 +69,7 @@ export class Blank implements Cuts {
   standsFor(own: OwnView): Stands {
     return (x, y, z) => {
       const p = apply(own.at.back, x, y, z);
-      if (!inBox(this.stock, ...p)) return false;
+      if (!inUpright(this.stock, this.bar, ...p)) return false;
       for (const v of this.views) if (v !== own && v.cut && !v.heights.isOver(v.pose, ...p)) return false;
       return true;
     };

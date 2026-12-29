@@ -1,4 +1,4 @@
-import { sourceOf, type Catalog } from '@metal-made/catalog';
+import { sourceOf, type Catalog, type CatalogEntry } from '@metal-made/catalog';
 import {
   addClamp,
   alsoNeeds,
@@ -31,7 +31,7 @@ import type { LengthUnit, ReadFrom, Units } from '../job/use-units';
 import { fill, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { Steps } from '../ui/Steps';
-import { looselyHeld, nameOf, other, readFrom } from './setup-words';
+import { looselyHeld, nameOf, other, readFrom, wordsOf } from './setup-words';
 
 const t = text.setup;
 const UNITS: LengthUnit[] = ['mm', 'in'];
@@ -76,20 +76,20 @@ export function StepFields({ way, onWay, ...props }: Props & { way: ToolWay; onW
 
 const How = ({ steps }: { steps: string[] }) => (useContext(Brief) ? null : <Steps steps={steps} />);
 /** The way back to the instructions of one step. */
-export const HowLink = ({ step }: { step: SetupStep }) =>
+export const HowLink = ({ step, settled }: { step: SetupStep; settled: SettledJob }) =>
   useContext(Brief) ? (
-    <a href={`#setup/${step.id}`} aria-label={fill(t.howTo, { name: nameOf(step) })}>
+    <a href={`#setup/${step.id}`} aria-label={fill(t.howTo, { name: nameOf(step, settled) })}>
       {t.howLink}
     </a>
   ) : null;
 
-/** Instructions from the mill's own file, and where they come from. */
-function FromMill({ settled: { mill }, told, after = [] }: { settled: SettledJob; told: Told; after?: string[] }) {
-  const source = sourceOf(mill, told);
+/** Instructions from the mill's own file or that of a fixture, and where they come from. */
+function FromCatalog({ entry, told, before = [], after = [] }: { entry: CatalogEntry; told: Told; before?: string[]; after?: string[] }) {
+  const source = sourceOf(entry, told);
   if (useContext(Brief)) return null;
   return (
     <>
-      <Steps steps={[...told.steps, ...after]} />
+      <Steps steps={[...before, ...told.steps, ...after]} />
       <p className="soft">
         {t.from}: {source.url ? <a href={source.url}>{source.title}</a> : source.title}
       </p>
@@ -98,11 +98,22 @@ function FromMill({ settled: { mill }, told, after = [] }: { settled: SettledJob
 }
 
 function Task({ task, state: { job }, settled }: Props & { task: SetupTask }) {
-  const { mill, measured, suggested, guesses } = settled;
-  if (task === 'mount' || task === 'level') return <FromMill settled={settled} told={task === 'mount' ? mill.guide.mountVise : mill.guide.facing} />;
+  const { mill, bar, measured, suggested, guesses } = settled;
+  if (task === 'mount' && bar) return <FromCatalog entry={bar.fixture} told={bar.fixture.guide.mount} />;
+  if (task === 'mount' || task === 'level') return <FromCatalog entry={mill} told={task === 'mount' ? mill.guide.mountVise : mill.guide.facing} />;
   if (task === 'ready') {
     const { x, y } = mill.centre;
-    return <FromMill settled={settled} told={mill.guide.ready} after={[x.value || y.value ? fill(t.keepOffset, { x: showNumber(x.value, 3), y: showNumber(y.value, 3) }) : t.keep]} />;
+    return <FromCatalog entry={mill} told={mill.guide.ready} after={[x.value || y.value ? fill(t.keepOffset, { x: showNumber(x.value, 3), y: showNumber(y.value, 3) }) : t.keep]} />;
+  }
+  if (bar) {
+    const { grip, guide } = bar.fixture;
+    const sizes = { x: showNumber(measured.stockX, 1), z: showNumber(measured.stockZ, 1), out: showNumber(measured.stockTop - measured.jawTop, 1), grip: showNumber(grip.value, 0) };
+    return (
+      <>
+        <FromCatalog entry={bar.fixture} told={guide.hold} before={t.bar.clamp.map((s) => fill(s, sizes))} after={[t.bar.clampAfter]} />
+        {!job.done.clamp && !guesses.includes('jawTop') && <p className="warn">{t.bar.clampAgain}</p>}
+      </>
+    );
   }
   const held = suggested.measured.jawTop - (measured.stockTop - measured.stockZ);
   const known = { x: showNumber(measured.stockX, 1), y: showNumber(measured.stockY, 1), z: showNumber(measured.stockZ, 1), held: showNumber(held, 1) };
@@ -115,12 +126,12 @@ function Task({ task, state: { job }, settled }: Props & { task: SetupTask }) {
 }
 
 /** What the vise's own box leaves out. The person adds each piece as a box around it. */
-function Extras({ step, state: { job, change }, units }: Props) {
+function Extras({ step, state: { job, change }, settled, units }: Props) {
   const from = readFrom(step);
   const notes = { centreX: t.numberNotes.x, centreY: t.numberNotes.y } as const;
   return (
     <>
-      <How steps={t.extras.how} />
+      <How steps={wordsOf(settled.bar).extras.how} />
       {job.clamps.length > 0 && <OwnUnit units={units} from={from} />}
       {job.clamps.map((clamp, i) => (
         <fieldset key={clamp.id}>
@@ -176,7 +187,7 @@ function Fit({ at, state: { job, change }, settled, catalog }: Props & { at: num
         whole
         onChange={(n) => change((j) => ({ ...j, tools: j.tools.map((own, i) => (i === at ? { ...own, number: n } : own)) }))}
       />
-      <FromMill settled={settled} told={mill.guide.fitTool} after={[fill(t.stickOutAim, { n: showNumber(measured.stickOut, 1), number: String(number) }), t.keepTight]} />
+      <FromCatalog entry={mill} told={mill.guide.fitTool} after={[fill(t.stickOutAim, { n: showNumber(measured.stickOut, 1), number: String(number) }), t.keepTight]} />
     </>
   );
 }
@@ -212,18 +223,19 @@ function Ways<T extends string>({ ways, way, onWay }: { ways: { id: T; name: str
 
 function Measure({ measure: key, step, state, settled, units }: Props & { measure: Measurement }) {
   const { job, change } = state;
-  const { mill, measured, suggested } = settled;
+  const { mill, bar, measured, suggested } = settled;
+  const words = wordsOf(bar);
   const from = readFrom(step);
   const { guide } = mill;
   const worked = isWorkedOut(key) ? key : null;
   const [way, setWay] = useState<'worked' | 'number'>(worked && (job.measured[key] === null || readingsFor[worked].some((k) => job.readings[k] !== null)) ? 'worked' : 'number');
-  const steps = way === 'number' && worked ? [] : t.how[key];
+  const steps = way === 'number' && worked ? [] : words.how[key];
   const value = job.measured[key];
   const held = key === 'stockTop' || key === 'jawTop' ? heldBy(settled) : null;
   const doubts = doubtsAbout(key, settled);
   return (
     <>
-      {key === 'tableOffset' && guide.tableOffset ? <FromMill settled={settled} told={guide.tableOffset} /> : <How steps={steps} />}
+      {key === 'tableOffset' && guide.tableOffset ? <FromCatalog entry={mill} told={guide.tableOffset} /> : <How steps={steps} />}
       {worked && <Ways ways={[{ id: 'worked', name: t.ways.worked }, { id: 'number', name: t.ways.number }]} way={way} onWay={setWay} />}
       <OwnUnit units={units} from={from} />
       {worked && way === 'worked' ? (
@@ -236,24 +248,24 @@ function Measure({ measure: key, step, state, settled, units }: Props & { measur
       ) : (
         <NumberField
           key={from}
-          label={t.values[key]}
+          label={words.values[key]}
           value={value}
           suggested={suggested.measured[key]}
           {...units.field(from)}
           measure
           mayBeNegative={worked !== null}
-          note={worked ? t.numberNotes[isSideways(worked) ? 'x' : 'y'] : <HowLink step={step} />}
+          note={worked ? t.numberNotes[isSideways(worked) ? 'x' : 'y'] : <HowLink step={step} settled={settled} />}
           onChange={(v) => change((j) => enterMeasured(j, mill, key, v))}
         />
       )}
       {value !== null && way === 'number' && units.unit(from) === 'in' && <p className="soft worked">{fill(t.same, { n: units.show(measured[key], other('in')) })}</p>}
       {doubts.map((d) => (
         <p key={d.code} className="bad worked" role="status">
-          {fill(t.doubts[d.code], { n: showNumber(d.value ?? 0, 1) })}
+          {fill(words.doubts[d.code], { n: showNumber(d.value ?? 0, 1), ...(bar && { min: showNumber(bar.fixture.bar.min, 1), max: showNumber(bar.fixture.bar.max, 1) }) })}
         </p>
       ))}
       {key === 'tableOffset' && job.tools.some((own) => own.readings.touch !== null) && <p className="warn worked">{t.tool.follows}</p>}
-      {!doubts.length && held !== null && held > 0 && <p className="good worked">{fill(t.held, { n: showNumber(held, 1) })}</p>}
+      {!doubts.length && held !== null && held > 0 && <p className="good worked">{fill(words.held, { n: showNumber(held, 1) })}</p>}
     </>
   );
 }
@@ -282,7 +294,7 @@ function StickOut({ at, step, state: { job, change }, settled, units }: Props & 
     <>
       <How steps={t.how.stickOut} />
       <OwnUnit units={units} from={from} />
-      <NumberField label={t.values.stickOut} value={own.measured.stickOut} suggested={suggested.measured.stickOut} {...units.field(from)} measure note={<HowLink step={step} />} onChange={(v) => change((j) => enterToolMeasured(j, at, 'stickOut', v))} />
+      <NumberField label={t.values.stickOut} value={own.measured.stickOut} suggested={suggested.measured.stickOut} {...units.field(from)} measure note={<HowLink step={step} settled={settled} />} onChange={(v) => change((j) => enterToolMeasured(j, at, 'stickOut', v))} />
       {slip && <p className="bad worked">{t.doubts[slip]}</p>}
       {!slip && isLooselyHeld(settled.tools[at]!) && <p className="bad worked">{looselyHeld(settled.tools[at]!)}</p>}
       {own.measured.offset !== null && <p className="warn worked">{t.tool.clears}</p>}
@@ -305,7 +317,7 @@ function Offset({ at, way, onWay, state: { job, change }, settled, units }: Prop
     <>
       {probe && !canProbe(settled, at) && <p className="warn">{fill(t.tool.noProbe, { diameter: showNumber(probe.maxDiameter.value, 2), stickOut: showNumber(probe.maxStickOut.value, 1) })}</p>}
       {canProbe(settled, at) && <Ways ways={[{ id: 'probe', name: t.ways.probe }, { id: 'block', name: t.ways.block }]} way={way} onWay={onWay} />}
-      <FromMill settled={settled} told={way === 'probe' ? mill.guide.probe! : mill.guide.touchBlock} />
+      <FromCatalog entry={mill} told={way === 'probe' ? mill.guide.probe! : mill.guide.touchBlock} />
       {way === 'probe' ? (
         <>
           <OwnUnit units={units} from="screen" />

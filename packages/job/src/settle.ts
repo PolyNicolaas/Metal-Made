@@ -1,6 +1,6 @@
 import type { Slanted } from '@metal-made/advice';
-import { isRound, mayCut, toolsToPlanWith, type Catalog, type Material, type Mill, type Tool } from '@metal-made/catalog';
-import { aboveForUnder, bestPost, boxOf, growsInto, hasMouths, move, postHeight, postWidth, thinHeight, widestPost, type Box, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
+import { colletForBar, isRound, mayCut, toolsToPlanWith, type Catalog, type Fixture, type Material, type Mill, type Tool } from '@metal-made/catalog';
+import { aboveForUnder, bestPost, boxOf, growsInto, hasMouths, move, postHeight, postWidth, roundWidth, thinHeight, widestPost, type Box, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { choose, prefer } from './choose';
 import { clampMeasurements, measurements, toolMeasurements, type Clamp, type Job, type Measurement } from './job';
 import { roundUpTo } from './numbers';
@@ -20,6 +20,14 @@ export interface SettledJob {
   suggested: { measured: Record<Measurement, number> };
   /** Measurements that are still the app's guess. */
   guesses: Measurement[];
+  /** The fixture that holds a round bar. Null for a block in the vise. */
+  bar: {
+    fixture: Fixture;
+    /** The smallest collet sold for it that takes this bar. */
+    collet: number | null;
+    /** The thinnest bar that the part fits in. */
+    least: number;
+  } | null;
   /** What else is fixed to the table. The simulator only knows those with every number measured. */
   clamps: Clamp[];
   /** Whether the person looked for anything outside the vise's box, and measured all of it. */
@@ -59,8 +67,13 @@ export interface LyingPart {
   box: Box;
 }
 
-/** What the person has to measure on this mill. */
-export const measurementsFor = (mill: Mill) => measurements.filter((k) => k !== 'tableOffset' || mill.turning.length > 0);
+/** What a collet gives by itself: a bar is as deep as it is wide, and stands in the middle. */
+const BY_COLLET: Measurement[] = ['stockY', 'centreX', 'centreY', 'viseX', 'viseY', 'viseCentreX', 'viseCentreY'];
+/** What the person has to measure on this mill, for a block in the vise or a bar in a collet. */
+export const measurementsFor = (mill: Mill, { fixtureId }: Pick<Job, 'fixtureId'>) =>
+  measurements.filter((k) => (k !== 'tableOffset' || mill.turning.length > 0) && !(holdsBar(mill, fixtureId) && BY_COLLET.includes(k)));
+/** Whether this mill can take the chosen fixture. A kept job can name one that is gone. */
+const holdsBar = (mill: Mill, fixtureId: string | null) => fixtureId !== null && mill.fixtures.includes(fixtureId);
 
 const openIn = (clamp: Clamp) => clampMeasurements.filter((k) => clamp[k] === null).length;
 export const extrasChecked = ({ done, clamps }: Pick<Job, 'done' | 'clamps'>): boolean => done.extras && clamps.every((c) => !openIn(c));
@@ -83,6 +96,30 @@ function suggestMeasured({ stockZ: ownZ, stockTop: ownTop }: Job['measured'], [x
     centreY: 0,
     viseX: start.vise[0]!,
     viseY: start.vise[1]!,
+    viseCentreX: 0,
+    viseCentreY: 0,
+  };
+}
+
+/** The same for a bar in a collet. It sticks out as far as the part asks for, and the rest goes down into the collet. */
+function suggestBar({ stockX: ownX, stockTop: ownTop, jawTop: ownJaws }: Job['measured'], lying: Triangles, box: Box, { nut, collets, bar, grip }: Fixture, mill: Mill, above: number, clear: number): Record<Measurement, number> {
+  const needed = roundWidth(lying, box) + 2 * start.besideInBar;
+  const sold = [...collets.sizes].sort((a, b) => a - b).find((s) => s >= needed && s <= bar.max);
+  const jawTop = ownJaws ?? nut.top.value;
+  const stockTop = roundUpTo(jawTop + clear + box[5] - box[2] + above, start.roundStockTo);
+  const across = 2 * nut.radius.value;
+  const stockX = sold ?? roundUpTo(needed, start.roundStockTo);
+  return {
+    tableOffset: mill.tableOffset.value,
+    stockX,
+    stockY: ownX ?? stockX,
+    stockZ: roundUpTo((ownTop ?? stockTop) - jawTop + grip.value, start.roundStockTo),
+    stockTop,
+    jawTop: nut.top.value,
+    centreX: 0,
+    centreY: 0,
+    viseX: across,
+    viseY: across,
     viseCentreX: 0,
     viseCentreY: 0,
   };
@@ -123,9 +160,15 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   // a round end has to go that much below the part to cut its walls to size
   const clear = improve.post ? height : start.belowPart + Math.max(0, ...tools.map(({ tool }) => (isRound(tool) ? tool.diameter.value / 2 : 0)));
   // looked at only when it is asked for, because it takes a moment
-  const under = improve.under && !material.notReady ? { found: remembered(triangles, `under ${job.turned}`, () => hasMouths(lying)) } : null;
+  const fixture = holdsBar(mill, job.fixtureId) ? catalog.fixtures.find((f) => f.id === job.fixtureId)! : null;
+  // a bar can't go back into its collet upside down, at the same height
+  const under = improve.under && !fixture && !material.notReady ? { found: remembered(triangles, `under ${job.turned}`, () => hasMouths(lying)) } : null;
   const above = under?.found ? Math.max(start.abovePart, aboveForUnder(partSize[2], start.held)) : start.abovePart;
-  const suggested = suggestMeasured(measured, box, mill, above, clear);
+  const suggested = fixture ? suggestBar(measured, lying, box, fixture, mill, above, clear) : suggestMeasured(measured, box, mill, above, clear);
+  const asks = measurementsFor(mill, job);
+  const now = prefer(measured, suggested);
+  // what the collet gives is never the person's own number
+  if (fixture) for (const k of BY_COLLET) now[k] = suggested[k];
 
   // narrow cuts and round ends are only planned square to the table so far
   const mayTilt = canTilt(mill) && !material.narrow && tools.some(({ tool }) => !isRound(tool));
@@ -135,16 +178,16 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   // the tool that is still in the spindle does that pass
   const mayTurn = !material.narrow && !isRound(tools.at(-1)!.tool);
 
-  const asks = measurementsFor(mill);
   const guesses = asks.filter((k) => measured[k] === null);
   const guessedOfTools = job.tools.reduce((n, t) => n + toolMeasurements.filter((k) => t.measured[k] === null).length, 0);
   return {
     mill,
     material,
     tools,
-    measured: prefer(measured, suggested),
+    measured: now,
     suggested: { measured: suggested },
     guesses,
+    bar: fixture && { fixture, collet: colletForBar(now.stockX, fixture), least: roundWidth(lying, box) },
     clamps,
     extrasChecked: extrasChecked(job),
     asked: {

@@ -1,4 +1,5 @@
 import { planAround } from './around';
+import { roundWidth } from './geometry';
 import { layOut, type Layout } from './layout';
 import { leftover } from './leftover';
 import rules from './rules.json';
@@ -10,17 +11,24 @@ import type { AroundPlan, Finding, Plan, PlanInput, PlanStep, SidePlan, ToolUse 
 const SLACK = 0.01;
 
 /** What is wrong before any path is made. */
-function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, room, aboveJaws }: Layout): Finding[] {
+function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, room, aboveJaws, triangles }: Layout): Finding[] {
   const out: Finding[] = [];
   const problem = (wrong: boolean, code: Finding['code'], more?: Partial<Finding>) => {
     if (wrong) out.push({ level: 'problem', code, ...more });
   };
   const underside = stock.top - stock.size[2];
   problem(!canCutMaterial, 'material-not-ready');
-  (['x', 'y'] as const).forEach((axis, k) => problem(p[k]! < s[k]! - SLACK || p[k + 3]! > s[k + 3]! + SLACK, 'part-outside-stock', { axis, values: { part: p[k + 3]! - p[k]!, blank: stock.size[k]! } }));
+  const { bar } = stock;
+  if (bar) {
+    const wide = roundWidth(triangles, p);
+    problem(wide > stock.size[0] + SLACK, 'part-outside-bar', { values: { part: wide, blank: stock.size[0] } });
+    problem(stock.size[0] < bar.min - SLACK || stock.size[0] > bar.max + SLACK, 'bar-not-for-collet', { values: { blank: stock.size[0], min: bar.min, max: bar.max } });
+    problem(-underside > bar.below + SLACK, 'bar-too-low', { values: { distance: -underside - bar.below, blank: stock.size[2], below: bar.below } });
+    problem(stock.jawTop - underside < bar.grip - SLACK, 'bar-too-short', { values: { held: Math.max(0, stock.jawTop - underside), needed: bar.grip, distance: bar.grip - (stock.jawTop - underside) } });
+  } else (['x', 'y'] as const).forEach((axis, k) => problem(p[k]! < s[k]! - SLACK || p[k + 3]! > s[k + 3]! + SLACK, 'part-outside-stock', { axis, values: { part: p[k + 3]! - p[k]!, blank: stock.size[k]! } }));
   problem(p[2] < s[2] - SLACK, 'part-too-tall', { values: { part: p[5] - p[2], needed: p[5] - p[2] + place.below, blank: stock.size[2] } });
-  problem(underside < -SLACK, 'stock-below-table', { values: { distance: -underside, top: stock.top, blank: stock.size[2] } });
-  problem(stock.jawTop < underside - SLACK, 'stock-not-held', { values: { distance: underside - stock.jawTop, jaws: stock.jawTop, underside } });
+  problem(!bar && underside < -SLACK, 'stock-below-table', { values: { distance: -underside, top: stock.top, blank: stock.size[2] } });
+  problem(!bar && stock.jawTop < underside - SLACK, 'stock-not-held', { values: { distance: underside - stock.jawTop, jaws: stock.jawTop, underside } });
   if (wanted) {
     const warn = (code: Finding['code'], values?: Record<string, number>) => out.push({ level: 'warning', code, ...(values && { values }) });
     const missing = Math.max(...tools.map(({ tool }) => postHeight(tool))) - (p[2] - (aboveJaws - rules.gripGap));
@@ -70,6 +78,7 @@ export function plan(input: PlanInput, onStep: (step: PlanStep) => void = () => 
     usable: !findings.some((f) => f.level === 'problem'),
     seconds,
     stock: layout.stock,
+    bar: layout.bar,
     part: layout.part,
     placed: layout.triangles,
     post: layout.post,
@@ -121,7 +130,7 @@ export function plan(input: PlanInput, onStep: (step: PlanStep) => void = () => 
     } else findings.push({ level: 'note', code: 'around-not-possible' });
   }
   if (sides.length && !input.goesOn) {
-    const volume = leftover(layout.solid, layout.stock, layout.part[2], sides);
+    const volume = leftover(layout.solid, layout, sides);
     if (volume > rules.leftoverReport) findings.push({ level: 'warning', code: 'material-left', values: { volume } });
   }
   return result(seconds);

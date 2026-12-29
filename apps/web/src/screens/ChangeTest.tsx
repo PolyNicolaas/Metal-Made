@@ -15,7 +15,7 @@ const { clearance, tellApart, approach, feed } = settings.changeTest;
 
 interface Props {
   settled: SettledJob;
-  plan: Pick<Plan, 'stock' | 'placed' | 'post'>;
+  plan: Pick<Plan, 'stock' | 'bar' | 'placed' | 'post'>;
   change: ChangeTested;
 }
 

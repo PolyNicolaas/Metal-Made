@@ -175,6 +175,7 @@
     "shows": "in"
   },
   "holders": ["v2-extended", "v2-standard"],
+  "fixtures": ["pocket-nc-er40"],
   "simulator": { "name": "Penta’s simulator", "url": "https://sim.pentamachine.com", "from": "model" },
   "controller": {
     "fileExtension": ".ngc",

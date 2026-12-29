@@ -6,13 +6,14 @@ const say = (values: Record<string, number>, guessed: (key: string) => boolean =
 
 /** A job in plain text, without the design, for whoever looks into a problem with it. */
 export function jobDetails(settled: SettledJob, messages: string[], { build, browser }: { build: string; browser: string }): string {
-  const { mill, material, tools, sides, post, steps, angled, around, under, finish, partSize, measured, guesses } = settled;
+  const { mill, material, tools, sides, post, bar, steps, angled, around, under, finish, partSize, measured, guesses } = settled;
   const on = { finish, angled: angled !== null, around: around !== null, under: under?.found === true };
   return [
     ...messages.map((m) => `- ${m}`),
     '',
     `Mill: ${mill.id}`,
     `Material: ${material.id}`,
+    `Held in: ${bar?.fixture.id ?? 'vise'}`,
     ...tools.flatMap(({ tool, holder, number, measured, cutting }) => [`T${number}: ${tool.id} in ${holder.id}, ${say(measured)}`, `  ${say(cutting)}`]),
     `Part: ${partSize.map((v) => showNumber(v, 2)).join(' x ')} mm`,
     `Measured: ${say(measured, (key) => (guesses as string[]).includes(key))}`,

@@ -10,7 +10,8 @@ import type { Units } from '../job/use-units';
 import { fill } from '../ui/format';
 import { SetupNumbers } from './SetupNumbers';
 import { PlanResult } from './PlanResult';
-import { nameOf, showIn, valueOf } from './setup-words';
+import { Holding } from './Holding';
+import { nameOf, showIn, valueOf, wordsOf } from './setup-words';
 
 const t = text.setup;
 
@@ -41,11 +42,11 @@ function grouped(steps: SetupStep[]): SetupStep[][] {
 export function SetupScreen({ steps, state: job, settled, catalog, guided, camera, plan, units }: Props) {
   const { asked, mill, tools } = settled;
   const open = steps.filter((s) => !s.done);
-  const checked = camera.practised ? null : comparisonsOf(camera, settled); // practice says nothing about this blank
+  const checked = camera.practised || settled.bar ? null : comparisonsOf(camera, settled); // practice says nothing about this blank
   const differs = checked?.filter((c) => c.verdict === 'differs') ?? [];
   const title = ([first]: SetupStep[]) => {
     const own = 'tool' in first! ? tools[first.tool]! : null;
-    return fill(t.groups[first!.group], own ? { number: String(own.number), tool: own.tool.name } : {});
+    return fill(wordsOf(settled.bar).groups[first!.group], own ? { number: String(own.number), tool: own.tool.name } : {});
   };
   const state = (step: SetupStep) => {
     const value = valueOf(step, settled);
@@ -55,6 +56,7 @@ export function SetupScreen({ steps, state: job, settled, catalog, guided, camer
   return (
     <>
       <h1>{text.steps.setup}</h1>
+      <Holding state={job} settled={settled} catalog={catalog} brief />
       {guided.on && open.length === steps.length && <p>{t.intro}</p>}
       <p role="status">
         {open.length ? fill(open.length === 1 ? t.left.one : t.left.other, { n: String(open.length) }) : <strong className="good">{t.finished}</strong>}{' '}
@@ -80,7 +82,7 @@ export function SetupScreen({ steps, state: job, settled, catalog, guided, camer
           <PlanResult plan={plan} settled={settled} />
         </section>
       )}
-      {mill.cameraAngles && (
+      {mill.cameraAngles && !settled.bar && (
         <p>
           <a className="button" href="#camera">
             {t.camera.open}
@@ -97,7 +99,7 @@ export function SetupScreen({ steps, state: job, settled, catalog, guided, camer
             {group.map((step) => (
               <li key={step.id}>
                 <a href={`#setup/${step.id}`} className={step.done ? 'done' : undefined}>
-                  <span>{nameOf(step)}</span>
+                  <span>{nameOf(step, settled)}</span>
                   <span>{state(step)}</span>
                 </a>
               </li>

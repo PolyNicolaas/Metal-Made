@@ -174,6 +174,8 @@ const millShape = z.strictObject({
   /** The mill's own tool probe, and what fits in it. */
   probe: z.strictObject({ maxDiameter: positive('length'), maxStickOut: positive('length') }).nullable(),
   holders: z.array(id).min(1),
+  /** What can hold a blank on its table, besides the vise. */
+  fixtures: z.array(id).default([]),
   guide,
   /** Another simulator for this mill, for a second opinion. */
   simulator: z.strictObject({ name: text, url: z.url({ protocol: /^https$/ }), from }).nullable(),
@@ -230,6 +232,23 @@ export const holderSchema = z.strictObject({
   collets: z.strictObject({ sizes: z.array(z.number().positive()).min(1), closes: z.number().nonnegative(), unit: z.literal('mm'), from }).optional(),
   /** How much of a tool the collet must hold at least. */
   grip: positive('length'),
+});
+
+/** Holds a round bar upright in the middle of the table, in a collet that the bar can stick through. */
+export const fixtureSchema = z.strictObject({
+  kind: z.literal('fixture'),
+  ...entry,
+  /** The nut that closes the collet: how wide it is, and how far its top, with the collet in it, stands above the table. */
+  nut: z.strictObject({ radius: positive('length'), top: positive('length') }),
+  /** The collets that are sold for it. Each holds a bar of its size, or thinner by at most what it closes. */
+  collets: z.strictObject({ sizes: z.array(z.number().positive()).min(1), closes: positive('length'), unit: z.literal('mm'), from }),
+  /** The bars that any collet of this kind can hold. */
+  bar: range('length'),
+  /** How much of the bar must be below the top of the nut at least. */
+  grip: positive('length'),
+  /** How far the bar may reach below the table. */
+  below: positive('length'),
+  guide: z.strictObject({ mount: steps, hold: steps }),
 });
 
 export const toolSchema = z.strictObject({
@@ -310,10 +329,11 @@ export const materialSchema = z.strictObject({
   }),
 });
 
-export const entrySchema = z.discriminatedUnion('kind', [millSchema, holderSchema, toolSchema, materialSchema]);
+export const entrySchema = z.discriminatedUnion('kind', [millSchema, holderSchema, fixtureSchema, toolSchema, materialSchema]);
 
 export type Mill = z.infer<typeof millSchema>;
 export type Holder = z.infer<typeof holderSchema>;
+export type Fixture = z.infer<typeof fixtureSchema>;
 export type Tool = z.infer<typeof toolSchema>;
 export type Material = z.infer<typeof materialSchema>;
 export type CatalogEntry = z.infer<typeof entrySchema>;

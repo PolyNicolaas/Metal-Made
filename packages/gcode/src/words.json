@@ -6,6 +6,8 @@
   "nextFile": "File {file} of {files}. Run it only after file {before} has finished. Do not move the blank in between.",
   "guesses": "DO NOT CUT. {n} measurements in this file are guesses.",
   "stock": "Stock {x} x {y} x {z} mm, {material}",
+  "bar": "Round bar, {x} mm thick and {z} mm long, {material}",
+  "barTop": "Top of the bar {top} mm above the table.",
   "heights": "Stock underside {underside} mm and stock top {top} mm above the table.",
   "rotation": "Centre of rotation {offset} mm above the table",
   "centre": "Stock centre X{x} Y{y} mm from the middle of the table, seen from the top",
@@ -17,7 +19,7 @@
     "caution": "USE CAUTION. Ends with a pass that turns the table while the tool cuts. Stay by the stop button.",
     "title": "--- Turning while cutting ---",
     "check": "Caution, the table turns next. It goes from {letter}{from} to {letter}{to} and back. Check that clamps, screws, handles and chips can not catch. Then T{number} comes down slowly",
-    "look": "T{number} must now be clear of the blank and the vise. Next the table turns once around and back with the spindle off. Stop it if anything gets close",
+    "look": "T{number} must now be clear of the blank and what holds it. Next the table turns once around and back with the spindle off. Stop it if anything gets close",
     "start": "Caution, the next start cuts while the table turns. Keep your hands out"
   },
   "under": {
@@ -40,12 +42,13 @@
   "fit": "Fit T{number}: {tool}, {stickOut} mm out of the holder",
   "check": "Check: the {side} face of the part must point at the spindle",
   "checkTurn": "Check: the table must stand at {side}, with the part clear of the spindle",
-  "checkAngled": "Caution, angled side. The table must stand at {side}. Check that the vise, clamps and part are clear of the holder and spindle",
+  "checkAngled": "Caution, angled side. The table must stand at {side}. Check that the vise or collet, clamps and part are clear of the holder and spindle",
   "checkPosition": "If the mill stops here with an error, its work offsets or the length of T{number} differ from Setup",
   "slowly": "{check}. Then T{number} comes down slowly. Stop it if it gets close to the blank",
   "above": "The tip of T{number} must now be {height} mm further out than the {side} face of the blank, and right in line with one of its corners",
+  "aboveBar": "The tip of T{number} must now be {height} mm further out than the {side} face of the bar, and right in line with the middle of its edge",
   "aboveTurned": "The tip of T{number} must now be {height} mm clear of the blank",
-  "aboveAngled": "The tip of T{number} must now be at least {height} mm clear of the blank, and the holder clear of the vise",
+  "aboveAngled": "The tip of T{number} must now be at least {height} mm clear of the blank, and the holder clear of what holds the blank",
   "test": {
     "title": "Tool change test for {mill}",
     "empty": "Cuts nothing. Take the blank out first. The spindle stays off.",

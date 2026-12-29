@@ -1,7 +1,7 @@
 import { colletFor, isRound, notPlannedFor, toolsThatFit, type Catalog, type CatalogEntry, type Mill, type Tool } from '@metal-made/catalog';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
-import { familyNames, fill, showNumber } from '../ui/format';
+import { familyNames, fill, showAmount, showNumber } from '../ui/format';
 import { ValueList, type Row } from '../ui/ValueList';
 
 const t = text.values;
@@ -121,6 +121,7 @@ interface Props {
 }
 
 export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
+  const fixtures = catalog.fixtures.filter((f) => mill.fixtures.includes(f.id));
   const holders = catalog.holders.filter((h) => mill.holders.includes(h.id));
   return (
     <section>
@@ -161,6 +162,19 @@ export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
             { label: t.nutRadius, value: e.nutRadius },
           ]}
         />
+        {fixtures.length > 0 && (
+          <Entries
+            title={text.workshop.fixtures}
+            entries={fixtures}
+            rows={(e) => [
+              { label: t.bar, value: e.bar },
+              { label: t.collets, value: e.collets.sizes.map((s) => showAmount({ ...e.collets, value: s })).join(', '), from: e.collets },
+              { label: t.grip, value: e.grip },
+              { label: t.below, value: e.below },
+              { label: t.nutRadius, value: e.nut.radius },
+            ]}
+          />
+        )}
         <section>
           <h2>{text.workshop.materials}</h2>
           <p>{fill(text.workshop.materialsNote, { n: String(catalog.materials.length) })}</p>

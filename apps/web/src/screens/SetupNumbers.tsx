@@ -44,14 +44,14 @@ function Item(props: StepProps) {
       {named && (
         <p className="at">
           {isMeasure(step) ? (
-            <strong>{nameOf(step)}</strong>
+            <strong>{nameOf(step, settled)}</strong>
           ) : (
             <label className="check">
               <input type="checkbox" checked={step.done} onChange={(e) => tick(e.target.checked)} />
-              {nameOf(step)}
+              {nameOf(step, settled)}
             </label>
           )}
-          <HowLink step={step} />
+          <HowLink step={step} settled={settled} />
         </p>
       )}
       <StepFields {...props} way={way} onWay={setWay} />

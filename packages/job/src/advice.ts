@@ -21,7 +21,7 @@ function toolsToAdvise({ mill, material, tools }: SettledJob, catalog: Catalog):
 
 /** What the advice needs to know about a job. */
 export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles, catalog: Catalog): AdviceInput {
-  const { mill, tools, sides, measured, suggested, post, carry, canStep, above } = settled;
+  const { mill, tools, sides, measured, suggested, post, carry, canStep, above, bar } = settled;
   const [x, y] = reachOf(mill);
   const around = Math.max(...tools.map((t) => t.tool.diameter.value)) + 2 * start.besidePart;
   const offset = Math.max(...tools.map((t) => t.measured.offset));
@@ -32,6 +32,7 @@ export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles,
   // the deepest that all of the tools can go
   const stickOut = Math.min(...tools.map((t) => deepestByStickOut(t.measured)));
   const lowest = Math.max(...tools.map((t) => lowestByTravel(mill, t.measured)));
+  const widest = bar ? bar.fixture.bar.max - 2 * start.besideInBar : Infinity;
   const spare = suggested.measured.stockTop - (high - low);
   return {
     drawn: inverse(job.turned),
@@ -51,7 +52,7 @@ export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles,
     holderRadius: Math.max(...tools.map((t) => t.holder.nutRadius.value)),
     carry,
     post: post !== null,
-    room: [x - around, y - around, mill.travel.z.max - offset - CLEARANCE + measured.tableOffset - spare],
+    room: [Math.min(x - around, widest), Math.min(y - around, widest), mill.travel.z.max - offset - CLEARANCE + measured.tableOffset - spare],
   };
 }
 

@@ -28,6 +28,7 @@ function Drawing({ frame: [x0, y0, x1, y1], children }: { frame: Frame; children
 }
 
 const Box = ({ of: [x0, y0, x1, y1], kind }: { of: Frame; kind: string }) => <rect className={`shape ${kind}`} x={x0} y={-y1} width={Math.max(0, x1 - x0)} height={Math.max(0, y1 - y0)} />;
+const Disc = ({ of: [x0, y0, x1, y1], kind }: { of: Frame; kind: string }) => <circle className={`shape ${kind}`} cx={(x0 + x1) / 2} cy={-(y0 + y1) / 2} r={(x1 - x0) / 2} />;
 const Word = ({ at: [x, y], children, kind }: { at: Pair; children: string; kind?: string }) => (
   <text x={x} y={-y} className={kind}>
     {children}
@@ -112,6 +113,7 @@ function FromAbove(props: Props) {
   const frame = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...shown.map((f) => f[i]!))) as unknown as Frame;
   const say = (value: number | null) => label(props, readFrom(step), value);
   const r = job.readings;
+  const Piece = settled.bar ? Disc : Box;
   return (
     <Drawing frame={frame}>
       {(size) => {
@@ -130,8 +132,8 @@ function FromAbove(props: Props) {
         return (
           <>
             {!alone && (round ? <circle className="shape table" r={top[2]} /> : <Box of={top} kind="table" />)}
-            {!alone && <Box of={vise} kind="vise" />}
-            {!bare && <Box of={blank} kind="blank" />}
+            {!alone && <Piece of={vise} kind="vise" />}
+            {!bare && <Piece of={blank} kind="blank" />}
             {!alone && pieces.map((p, i) => p && <g key={i}><Box of={p} kind="vise" /><Word at={[(p[0] + p[2]) / 2, (p[1] + p[3]) / 2]}>{String(i + 1)}</Word></g>)}
             {!alone && (
               <>
@@ -175,6 +177,7 @@ function FromFront(props: Props) {
   const key = step.kind === 'measure' ? step.key : null;
   const alone = key === 'stockZ';
   const bare = key === 'tableOffset' || (step.kind === 'task' && step.task === 'ready');
+  const { bar } = settled;
   const under = alone ? 0 : m.stockTop - m.stockZ;
   const cx = alone ? 0 : m.centreX;
   const blank: Frame = [cx - m.stockX / 2, under, cx + m.stockX / 2, under + m.stockZ];
@@ -182,7 +185,7 @@ function FromFront(props: Props) {
   const wall = m.viseX * JAW_WALL;
   const table: Frame = [top[0], -thick, top[2], 0];
   const centre = m.tableOffset;
-  const frame: Frame = alone ? blank : [Math.min(top[0], left), -thick, Math.max(top[2], right), bare ? Math.max(centre, thick) : Math.max(blank[3], m.jawTop, centre)];
+  const frame: Frame = alone ? blank : [Math.min(top[0], left), bar && !bare ? Math.min(-thick, under) : -thick, Math.max(top[2], right), bare ? Math.max(centre, thick) : Math.max(blank[3], m.jawTop, centre)];
   const say = (value: number | null) => label(props, readFrom(step), value);
   return (
     <Drawing frame={frame}>
@@ -191,7 +194,8 @@ function FromFront(props: Props) {
         return (
           <>
             {!alone && <Box of={table} kind="table" />}
-            {!alone && !bare && (
+            {!alone && !bare && bar && <Box of={[left, 0, right, m.jawTop]} kind="vise" />}
+            {!alone && !bare && !bar && (
               <>
                 <Box of={[left, 0, right, Math.max(0, Math.min(under, m.jawTop))]} kind="vise" />
                 <Box of={[left, 0, Math.min(left + wall, blank[0]), m.jawTop]} kind="vise" />
@@ -205,7 +209,7 @@ function FromFront(props: Props) {
                 <Word at={[0, centre + size * LETTER]}>{t.centre}</Word>
               </>
             )}
-            {!alone && <Word at={[0, -thick / 2]}>{t.table}</Word>}
+            {!alone && <Word at={[bar && !bare ? (top[0] + blank[0]) / 2 : 0, -thick / 2]}>{t.table}</Word>}
             {key === 'tableOffset' && <Size from={[0, 0]} to={[0, centre]} size={size}>{say(job.measured.tableOffset)}</Size>}
             {key === 'stockZ' && <Size from={[blank[2], blank[1]]} to={[blank[2], blank[3]]} shift={[away, 0]} size={size}>{say(job.measured.stockZ)}</Size>}
             {key === 'jawTop' && <Size from={[right, 0]} to={[right, m.jawTop]} shift={[away, 0]} size={size}>{say(job.measured.jawTop)}</Size>}

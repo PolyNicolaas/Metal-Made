@@ -137,6 +137,13 @@ function FinishedPart({ camera, part, settled }: { camera: CameraState; part: Pa
   const { shots } = part;
   const taken = shots.flatMap((s, i) => (s.taken ? [{ i, check: s.taken.check }] : []));
   const differ = taken.flatMap(({ i, check }) => (check.worst ? [{ i, worst: check.worst }] : []));
+  if (settled.bar)
+    return (
+      <section>
+        <h2>{t.part}</h2>
+        <p>{text.setup.bar.noCamera}</p>
+      </section>
+    );
   if (!part.ready)
     return (
       <section>

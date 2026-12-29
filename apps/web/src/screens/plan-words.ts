@@ -1,9 +1,10 @@
 import { isRound } from '@metal-made/catalog';
-import type { CuttingValue, Measurement, SettledJob, ToolMeasurement } from '@metal-made/job';
+import { measurementsFor, type CuttingValue, type Measurement, type SettledJob, type ToolMeasurement } from '@metal-made/job';
 import type { Finding } from '@metal-made/toolpath';
 import text from '../config/text.json';
 import type { Doing, Failure } from '../job/failure';
 import { fill, showNumber } from '../ui/format';
+import { wordsOf } from './setup-words';
 
 const t = text.plan;
 const either = new Intl.ListFormat('en', { type: 'disjunction' });
@@ -18,8 +19,15 @@ type Key = keyof typeof t.findings;
 const placeOf = ({ tool, values }: Finding, { tools }: SettledJob) => values?.place ?? Math.max(1, tools.findIndex((own) => own.number === tool) + 1);
 const sideName = (settled: SettledJob, id = '') => settled.sides.find((s) => s.id === id)?.name ?? '';
 
-/** The words for a finding, which can depend on what caused it. */
+const OF_BAR = '-bar';
+/** The words for a finding. A round bar has its own where the vise would be wrong. */
 function keyOf(finding: Finding, settled: SettledJob): Key {
+  const key = causeOf(finding, settled);
+  return settled.bar && key + OF_BAR in t.findings ? ((key + OF_BAR) as Key) : key;
+}
+
+/** The same finding can come from different causes, which need different words. */
+function causeOf(finding: Finding, settled: SettledJob): Key {
   const { code, cause, toward } = finding;
   if (code === 'tool-not-for-material') return isRound(settled.tools[placeOf(finding, settled) - 1]!.tool) ? 'tool-not-for-material-round' : code;
   if (code === 'past-travel' && cause === 'place' && !toward) return 'past-travel-tilted';
@@ -59,6 +67,10 @@ type OfJob = Measurement | 'material' | 'lie' | 'sides' | 'post' | 'postWidth' |
 /** What a person can change to solve each finding, most likely first. */
 const TO_CHANGE: Partial<Record<Key, (OfTool | OfJob)[]>> = {
   'part-too-tall': ['stockZ', 'lie'],
+  'part-outside-bar': ['stockX', 'lie'],
+  'bar-not-for-collet': ['stockX'],
+  'bar-too-low': ['stockZ', 'stockTop'],
+  'bar-too-short': ['stockTop', 'stockZ', 'jawTop'],
   'stock-below-table': ['stockTop', 'stockZ'],
   'stock-not-held': ['jawTop', 'stockTop', 'stockZ'],
   'spindle-speed': ['spindle'],
@@ -100,7 +112,7 @@ export interface Change {
 }
 
 function toChange(finding: Finding, settled: SettledJob): (OfTool | OfJob)[] {
-  const key = keyOf(finding, settled);
+  const key = causeOf(finding, settled);
   if (key === 'part-outside-stock') return [finding.axis === 'y' ? 'stockY' : 'stockX', 'lie'];
   if (key === 'past-travel-size') return ['stockX', 'stockY', 'stockZ', 'lie'];
   if (key === 'past-travel-place') return finding.toward === 'up' || finding.toward === 'down' ? ['stockTop', 'jawTop'] : [finding.toward === 'left' || finding.toward === 'right' ? 'centreX' : 'centreY'];
@@ -109,8 +121,11 @@ function toChange(finding: Finding, settled: SettledJob): (OfTool | OfJob)[] {
 
 export function changesFor(finding: Finding, settled: SettledJob): Change[] {
   const at = placeOf(finding, settled);
-  const names: Record<string, string> = { ...text.setup.values, ...t.values, ...t.improve.names, postWidth: t.improve.postWidth, postHeight: t.improve.postHeight, material: t.material, tool: t.tool, lie: t.change.lie, sides: t.change.sides, number: fill(t.change.number, { n: String(at) }) };
-  const there = (setting: string) => settled.post !== null || (setting !== 'postHeight' && setting !== 'postWidth');
+  const names: Record<string, string> = { ...wordsOf(settled.bar).values, ...t.values, ...t.improve.names, postWidth: t.improve.postWidth, postHeight: t.improve.postHeight, material: t.material, tool: t.tool, lie: t.change.lie, sides: t.change.sides, number: fill(t.change.number, { n: String(at) }) };
+  // a collet gives some of the numbers itself, so nobody can change those
+  const asked: string[] = measurementsFor(settled.mill, { fixtureId: settled.bar?.fixture.id ?? null });
+  const given = (setting: string) => setting in settled.measured && !asked.includes(setting);
+  const there = (setting: string) => !given(setting) && (settled.post !== null || (setting !== 'postHeight' && setting !== 'postWidth'));
   return toChange(finding, settled).filter(there).map((setting): Change => {
     const guessed = (settled.guesses as string[]).includes(setting);
     const name = guessed ? fill(t.change.guess, { name: names[setting]! }) : names[setting]!;

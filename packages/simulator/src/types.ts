@@ -35,7 +35,10 @@ export interface SimulatorInput {
   /** Height of the table. */
   table: number;
   stock: Box;
-  vise: { box: Box; guessed: boolean };
+  /** Whether the blank is a round bar, as wide as that box. */
+  bar?: boolean;
+  /** What holds the blank. A round one, such as a collet nut, is as wide as its box. */
+  vise: { box: Box; round?: boolean; guessed: boolean };
   /** Whatever else is fixed to the table, by the name the person gave it. */
   clamps: { name: string; box: Box }[];
   part: Triangles;

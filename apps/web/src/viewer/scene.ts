@@ -45,7 +45,7 @@ export interface Shown {
   floor?: boolean;
   /** Places that the cut will miss, and how far to move them to where the part stands. */
   marks?: { spots: Record<'tight' | 'hidden', { points: Float32Array }>; shift: number[] };
-  plan?: Pick<Plan, 'stock' | 'post'> & { sides: Pick<Plan['sides'][number], 'side' | 'path'>[] };
+  plan?: Pick<Plan, 'stock' | 'bar' | 'post'> & { sides: Pick<Plan['sides'][number], 'side' | 'path'>[] };
 }
 
 /** The toolpath as pairs of points, seen from the table instead of the machine. */
@@ -243,8 +243,8 @@ export function createScene(host: HTMLElement): PartScene {
       }
       const before = around.clone();
       if (shown?.plan) {
-        const { stock, post } = shown.plan;
-        for (const { box, round } of [{ box: stock, round: false }, ...(post ? [post] : [])]) {
+        const { stock, bar, post } = shown.plan;
+        for (const { box, round } of [{ box: stock, round: bar }, ...(post ? [post] : [])]) {
           const [x0, y0, z0, x1, y1, z1] = box;
           const [w, d, h] = [x1 - x0, y1 - y0, z1 - z0];
           const block = (round ? new CylinderGeometry(w / 2, w / 2, h, 48).rotateX(Math.PI / 2) : new BoxGeometry(w, d, h)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);

@@ -30,8 +30,8 @@ function axesOf({ carriedBy, turning }: Mill): string {
   const say = (sentence: string, letters: string[]) => (letters.length ? [fill(sentence, { axes: list.format(letters) })] : []);
   return [...say(t.axes.tool, by('spindle')), ...say(t.axes.part, by('table')), ...say(t.axes.turns, turning.map((a) => a.letter)), t.axes.arrows].join(' ');
 }
-const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
-  fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[obstacle], { n: detail }), detail, value: showNumber(value, 2) });
+const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue, { bar }: SettledJob) =>
+  fill(t.issues[bar && code === 'hits-guessed-vise' ? 'hits-guessed-nut' : code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[bar && obstacle === 'vise' ? 'nut' : obstacle], { n: detail }), detail, value: showNumber(value, 2) });
 
 interface Props {
   plan: PlanState;
@@ -90,7 +90,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
       <ul className="findings">
         {issues.map((issue, i) => (
           <li key={i} className={issue.level === 'problem' ? 'bad' : 'warn'}>
-            {words(issue)} {issue.count > 1 && fill(t.often, { n: showNumber(issue.count, 0) })}{' '}
+            {words(issue, settled)} {issue.count > 1 && fill(t.often, { n: showNumber(issue.count, 0) })}{' '}
             {issue.line > 0 && (
               <button type="button" className="link" onClick={() => seek(issue.time)}>
                 {t.show}

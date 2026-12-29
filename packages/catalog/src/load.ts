@@ -1,8 +1,9 @@
-import { entrySchema, type CatalogEntry, type Holder, type Material, type Mill, type Source, type Tool } from './schema';
+import { entrySchema, type CatalogEntry, type Fixture, type Holder, type Material, type Mill, type Source, type Tool } from './schema';
 
 export interface Catalog {
   mills: Mill[];
   holders: Holder[];
+  fixtures: Fixture[];
   tools: Tool[];
   materials: Material[];
 }
@@ -47,12 +48,15 @@ export function loadCatalog(files: Record<string, unknown>): Catalog {
       .map((e) => e.entry)
       .filter((e): e is Extract<CatalogEntry, { kind: K }> => e.kind === kind)
       .sort((a, b) => a.name.localeCompare(b.name));
-  const catalog: Catalog = { mills: pick('mill'), holders: pick('holder'), tools: pick('tool'), materials: pick('material') };
+  const catalog: Catalog = { mills: pick('mill'), holders: pick('holder'), fixtures: pick('fixture'), tools: pick('tool'), materials: pick('material') };
 
   for (const { file, entry } of entries) {
     if (entry.kind === 'mill')
       for (const holder of entry.holders)
         if (!catalog.holders.some((h) => h.id === holder)) problems.push(`${file}: holder "${holder}" does not exist`);
+    if (entry.kind === 'mill')
+      for (const fixture of entry.fixtures)
+        if (!catalog.fixtures.some((f) => f.id === fixture)) problems.push(`${file}: fixture "${fixture}" does not exist`);
     if (entry.kind === 'tool')
       for (const family of entry.cuts?.families ?? [])
         if (!catalog.materials.some((m) => m.family === family)) problems.push(`${file}: no material belongs to family "${family}"`);

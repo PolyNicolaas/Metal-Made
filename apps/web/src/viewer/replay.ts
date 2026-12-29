@@ -67,7 +67,7 @@ export class Replay {
     for (let i = this.done + 1; i < now; i++) this.cut(steps[i - 1]!, steps[i]!, steps[i]!);
     this.done = Math.max(0, now - 1);
     if (now > 0) this.cut(steps[now - 1]!, momentAt(this.job.result, time), steps[now]!);
-    return stockMesh(this.job.input.stock, { views: this.views, barrels: this.barrels }, settings.stockDetail);
+    return stockMesh(this.job.input.stock, { views: this.views, barrels: this.barrels }, settings.stockDetail, this.job.input.bar);
   }
 
   private restart(): void {
