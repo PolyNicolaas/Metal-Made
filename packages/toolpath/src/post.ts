@@ -135,6 +135,18 @@ export function bendOf(sections: Section[], top: number, { force, stiffness }: {
   return (force / stiffness) * sections.reduce((sum, { from, to, inertia }) => sum + ((top - from) ** 3 - (top - to) ** 3) / 3 / inertia, 0);
 }
 
+/**
+ * How much of a post is cut thin. Lower down the holder has no room beside it, so the blank stays wide there. The foot of
+ * the part counts as well. What to add for that comes from comparing with the simulator.
+ */
+export const thinHeight = (height: number, { diameter, holderRadius }: { diameter: number; holderRadius: number }) => Math.max(0, height - holderRadius - rules.holderGap + diameter / 2) + rules.postFoot;
+
+/** How far the top of a part moves on a post, as a share of the most it may move. `deep` is how wide the post is the other way. */
+export function postBend({ width, round }: Pick<PostRoom, 'width' | 'round'>, deep: number, thin: number, partHeight: number, push: { force: number; stiffness: number }): number {
+  const inertia = round ? (Math.PI * width ** 4) / 64 : (width ** 3 * Math.max(width, deep)) / 12;
+  return width > 0 ? bendOf([{ from: 0, to: thin, inertia }], thin + partHeight, push) / rules.mostBend : Infinity;
+}
+
 /** The thinnest square post that is stiff enough and not too slender. */
 export function postWidth(height: number, partHeight: number, push: { force: number; stiffness: number }): number {
   // a square's inertia is its width to the fourth power, over twelve

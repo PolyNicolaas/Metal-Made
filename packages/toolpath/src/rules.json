@@ -23,6 +23,7 @@
   "pastMiddle": 1,
   "postSlack": 0.5,
   "postSlender": 0.5,
+  "postFoot": 5,
   "thinnestPost": 4,
   "postIntoPart": 0.45,
   "postIntoPartSteps": 16,

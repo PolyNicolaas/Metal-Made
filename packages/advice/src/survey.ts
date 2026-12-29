@@ -53,20 +53,25 @@ export interface Spots {
 export class Survey {
   readonly box: Box;
   readonly cell: number;
+  private readonly wide: Box;
   private readonly inside: ReturnType<typeof insideOf>;
   private readonly looks = new Map<string, { view: Matrix; tops: HeightMap }>();
 
   constructor(
     private readonly triangles: Triangles,
     cells: number = rules.survey.cells,
+    /** How many empty cells to look at beside the part, to find the outer walls that no tool gets down to. */
+    beside = 0,
   ) {
     this.box = boxOf(triangles);
     const b = this.box;
     this.cell = Math.max(rules.survey.finestCell, Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / cells);
-    this.inside = insideOf(triangles, b, this.cell);
+    const m = beside * this.cell;
+    this.wide = [b[0] - m, b[1] - m, b[2], b[3] + m, b[4] + m, b[5]];
+    this.inside = insideOf(triangles, this.wide, this.cell);
   }
 
-  /** The empty cells inside the part's box. */
+  /** The empty cells inside the part's box, and those beside it. */
   empty(): number[] {
     const out: number[] = [];
     this.inside.filled.forEach((full, k) => full || out.push(k));
@@ -75,7 +80,7 @@ export class Survey {
 
   middleOf(k: number): Point {
     const { nx, ny } = this.inside;
-    return [this.box[0] + ((k % nx) + 0.5) * this.cell, this.box[1] + ((Math.floor(k / nx) % ny) + 0.5) * this.cell, this.box[2] + (Math.floor(k / nx / ny) + 0.5) * this.cell];
+    return [this.wide[0] + ((k % nx) + 0.5) * this.cell, this.wide[1] + ((Math.floor(k / nx) % ny) + 0.5) * this.cell, this.wide[2] + (Math.floor(k / nx / ny) + 0.5) * this.cell];
   }
 
   /**
@@ -87,7 +92,7 @@ export class Survey {
     let seen = this.looks.get(key);
     if (!seen) {
       const view = viewFrom(look);
-      const tops = new HeightMap(turnBox(view, this.box), this.cell);
+      const tops = new HeightMap(turnBox(view, this.wide), this.cell);
       tops.h.set(partTops(move(this.triangles, view), tops));
       this.looks.set(key, (seen = { view, tops }));
     }

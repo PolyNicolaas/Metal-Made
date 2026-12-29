@@ -98,7 +98,8 @@ Under Part and Plan, the part can be turned by any angle. Under Part, a click on
 
 - The job keeps one turn (`turned`), and everything follows from the part as it then lies: the size check, the blank, the post, the path and the simulation. The code is in `packages/job/src/lie.ts`.
 - After a turn, the app looks at the part again to choose the sides and small steps. A post that was on stays on. The blank's measurements are cleared.
-- The advice only compares the six square ways to lay a part. It doesn't look for a better angle by itself.
+- The app offers another way to lay the part when that should come out better. It never turns the part by itself. It tries each large flat face and each hole pointing up and down, and the way the part was drawn (`packages/advice/src/lies.ts`). A way must fit on the mill, stand firm on its post and leave no more on the part than now. Among those it takes the one that leaves least, with the fewest small stairs. Cutting time doesn't count. The weights are under `lie` in `packages/advice/src/rules.json`.
+- How far a part moves on its post is an estimate here, set by comparing with the simulator. Simulate has the last word.
 
 ## When a job can't be planned
 

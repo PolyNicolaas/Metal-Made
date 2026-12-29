@@ -1,6 +1,6 @@
-import { trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
+import { boxOf, move, turnAbout, trianglesOf, type Box, type Point, type Triangles } from '@metal-made/toolpath';
 import { expect, it } from 'vitest';
-import { advise, stepFor, type AdviceInput } from './index';
+import { advise, stepFor, waysFor, type AdviceInput } from './index';
 
 const blocks = (...boxes: Box[]): Triangles => new Float32Array(boxes.flatMap((b) => [...trianglesOf(b)]));
 const sides: { id: string; look: Point }[] = [
@@ -10,14 +10,17 @@ const sides: { id: string; look: Point }[] = [
 ];
 const tool = (diameter: number) => ({ id: `t${diameter}`, diameter, cuttingLength: 20 });
 const input = (triangles: Triangles, more: Partial<AdviceInput> = {}): AdviceInput => ({
+  drawn: [1, 0, 0, 0, 1, 0, 0, 0, 1],
   triangles,
   sides,
+  reach: { belowTop: 60, aboveBottom: 0, belowFace: 60, pastMiddle: 60 },
   chosen: [],
   between: [],
   canTurn: true,
   tools: [tool(3)],
   allTools: [tool(3), tool(1)],
   holderRadius: 5,
+  carry: { height: 8, thin: 5, force: 5, stiffness: 2000 },
   post: false,
   room: [60, 60, 60],
   ...more,
@@ -60,4 +63,22 @@ it('never offers a thicker tool, or another way to lie, that leaves more', () =>
   const { tool: better, lie } = advise(input(slot(6), { chosen: ['near'], tools: [tool(1)], allTools: [tool(3), tool(1)] }));
   if (better) expect(better.left).toBeLessThanOrEqual(better.leftNow + 1);
   if (lie) expect(lie.left).toBeLessThanOrEqual(lie.leftNow + 1);
+});
+it('lays a block that was drawn askew flat, and square to the mill', () => {
+  const askew = move(blocks([0, 0, 0, 30, 20, 10]), turnAbout([0.6, 0, 0.8], 33));
+  const { lie } = advise(input(askew));
+  const size = boxOf(move(askew, lie!.turn));
+  const sides = [0, 1, 2].map((k) => size[k + 3]! - size[k]!).sort((a, b) => a - b);
+  [10, 20, 30].forEach((v, i) => expect(sides[i]).toBeCloseTo(v, 3));
+  expect(lie!.stepped).toBe(0);
+  expect(lie!.steppedNow).toBeGreaterThan(0.5);
+});
+it('does not offer a way to lie in which the part would move too much', () => {
+  // the same part in a stiff material and in a soft one
+  const of = (stiffness: number) => input(slot(6), { carry: { height: 8, thin: 5, force: 5, stiffness } });
+  const [stiff, soft] = [2000, 0.02].map((v) => waysFor(of(v)).map((w) => w.held())) as [ReturnType<ReturnType<typeof waysFor>[number]['held']>[], ReturnType<ReturnType<typeof waysFor>[number]['held']>[]];
+  soft.forEach((w, i) => expect(w.cost).toBeGreaterThanOrEqual(stiff[i]!.cost));
+  expect(soft.some((w) => w.bend > 1)).toBe(true);
+  const lie = advise(of(0.02)).lie;
+  expect(!lie || lie.bend <= 1 || lie.bend < lie.bendNow).toBe(true);
 });
