@@ -181,7 +181,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
     widest: mover.widest,
     comparison,
     bend,
-    weakest: flex.part,
+    weakest: input.checksThin === false ? null : flex.part,
     left: blank.views.filter((v) => v.cut).map(({ pose, heights, fine, box }) => ({ pose, heights, fine, box })),
   };
 }

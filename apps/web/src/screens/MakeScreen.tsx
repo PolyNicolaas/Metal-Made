@@ -46,6 +46,11 @@ export function MakeScreen({ steps, mounted, cuts, ...saving }: Props) {
       <SaveJob {...saving} />
       <div role="status">
         {ready && <p>{t.first}</p>}
+        {ready && !settled.checksThin && (
+          <p className="warn">
+            {text.thinUnchecked} <a href="#plan">{text.steps.plan}</a>
+          </p>
+        )}
         {ready && settled.material.beta && <p className="warn"><strong>{text.plan.beta}</strong> {settled.material.beta.why}</p>}
         {ready && answer?.plan.sides.some((s) => s.side.angled) && <p className="warn">{t.angled}</p>}
         {ready && answer?.plan.around && <p className="warn">{t.around}</p>}

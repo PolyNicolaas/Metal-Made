@@ -1,6 +1,6 @@
 import type { Advice } from '@metal-made/advice';
 import { expect, it } from 'vitest';
-import { adviceInput, emptyJob, facing, lay, pointedTo, turnedBy, emptyTool, followAdvice, forNewPart, hasMore, isLooselyHeld, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
+import { adviceInput, emptyJob, facing, lay, pointedTo, turnedBy, emptyTool, followAdvice, forNewPart, hasMore, isLooselyHeld, plainCut, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
 import type { Catalog, Material, Mill, Tool } from '@metal-made/catalog';
 
 const v = (value: number) => ({ value });
@@ -195,4 +195,13 @@ it('asks again if the opened part looks right for another part, and keeps the an
   expect(lay(said, [1, 0, 0, 0, 0, -1, 0, 1, 0]).confirmed).toBe(true);
   const { confirmed: _, ...old } = said;
   expect(readJob(JSON.stringify(old))!.confirmed).toBe(false);
+});
+
+it('checks thin places unless the person turned that off, and again for a new part', () => {
+  const { thin, ...old } = emptyJob.improve;
+  expect(thin).toBe(true);
+  expect(readJob(JSON.stringify({ ...emptyJob, improve: old }))!.improve.thin).toBe(true);
+  const off = { ...emptyJob, improve: { ...emptyJob.improve, thin: false } };
+  expect(plainCut(off).improve.thin).toBe(false);
+  expect(forNewPart(off).improve.thin).toBe(true);
 });

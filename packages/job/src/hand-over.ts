@@ -93,5 +93,6 @@ export function simulatorInput(settled: SettledJob, { stock, bar, placed, post }
     post,
     push: { force: pushOf(material, settled.tools), perArea: material.cuttingForce.value, stiffness: material.stiffness.value },
     mostBend,
+    checksThin: settled.checksThin,
   };
 }

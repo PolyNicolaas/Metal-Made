@@ -49,6 +49,8 @@ export interface SimulatorInput {
   push: { force: number; perArea: number; stiffness: number };
   /** The most the part may move from that, in mm. */
   mostBend: number;
+  /** False when the person doesn't want to hear about thin places in the part itself. What holds the part is always checked. */
+  checksThin?: boolean;
   /** What an earlier program took from below, before the blank was turned over. The checks for collisions and load count on a whole blank. */
   before?: Left | null;
   /** Another program goes on with this blank, so what is left on the part says nothing yet. */
@@ -186,7 +188,7 @@ export interface Simulation {
   comparison: Comparison;
   /** How far the top of the part can move at the end of the job, in mm, by the bending of what is left between it and the vise. Infinity when nothing is. */
   bend: number;
-  /** The most that the part bends in a thin place of its own, with whatever holds it. Null when no tool pushed on it. */
+  /** The most that the part bends in a thin place of its own, with whatever holds it. Null when no tool pushed on it, or when the person doesn't want that checked. */
   weakest: Weakest | null;
   left: Left;
 }
