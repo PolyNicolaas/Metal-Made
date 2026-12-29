@@ -1,7 +1,7 @@
 import type { Solid } from '@metal-made/catalog';
 import { poseOf, type StockMesh } from '@metal-made/simulator';
 import type { Point } from '@metal-made/toolpath';
-import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, SphereGeometry, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Sprite, Vector3, type Material } from 'three';
+import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, SphereGeometry, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Sprite, TorusGeometry, Vector3, type Material } from 'three';
 import settings from '../config/viewer.json';
 import type { SimulatedProgram } from '../job/plan-worker';
 import { axisArrows } from './axis-arrows';
@@ -10,6 +10,7 @@ import type { Moment } from './replay';
 
 const SIDES = 40;
 const SEE_THROUGH = 0.45;
+const GLOW = 0.5;
 const AXES = ['x', 'y', 'z'] as const;
 
 function geometryOf(s: Solid): BufferGeometry {
@@ -95,6 +96,15 @@ export function buildMachine({ input, result }: SimulatedProgram) {
   const finished = finishedPart(result.comparison);
   onTable.name = 'on-the-table';
   onTable.add(blank, finished);
+  // a ring around each place that is too thin
+  const rings = result.issues.flatMap(({ thin }) => {
+    if (!thin) return [];
+    const { around, wire } = settings.thinRing;
+    const ring = new Mesh(new TorusGeometry(thin.thick / 2 + around, wire, SIDES / 4, SIDES), new MeshStandardMaterial({ color: colours.thin, emissive: colours.thin, emissiveIntensity: GLOW }));
+    ring.position.set(...thin.at);
+    return [ring];
+  });
+  if (rings.length) onTable.add(...rings);
 
   // the rest of the mill, which would only be in the way close up
   const drawn = shapes.drawn.map(({ moves, solids }) => ({ moves, group: piece(solids, moves.length ? colours.carriage : colours.frame) }));
@@ -114,6 +124,7 @@ export function buildMachine({ input, result }: SimulatedProgram) {
     for (const each of wholeMillOnly) each.visible = look === 'mill';
     for (const each of [toolSide, blank, ...holding]) each.visible = look !== 'finished';
     finished.visible = look === 'finished';
+    for (const ring of rings) ring.visible = look !== 'mill';
     // close up, the part must stay visible behind the spindle
     for (const m of [body, nut]) {
       m.opacity = look === 'mill' ? 1 : SEE_THROUGH;

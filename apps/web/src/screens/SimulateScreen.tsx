@@ -30,8 +30,8 @@ function axesOf({ carriedBy, turning }: Mill): string {
   const say = (sentence: string, letters: string[]) => (letters.length ? [fill(sentence, { axes: list.format(letters) })] : []);
   return [...say(t.axes.tool, by('spindle')), ...say(t.axes.part, by('table')), ...say(t.axes.turns, turning.map((a) => a.letter)), t.axes.arrows].join(' ');
 }
-const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue, { bar }: SettledJob) =>
-  fill(t.issues[bar && code === 'hits-guessed-vise' ? 'hits-guessed-nut' : code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[bar && obstacle === 'vise' ? 'nut' : obstacle], { n: detail }), detail, value: showNumber(value, 2) });
+const words = ({ code, moving, obstacle, detail = '', value = 0, thin }: Issue, { bar }: SettledJob) =>
+  fill(t.issues[bar && code === 'hits-guessed-vise' ? 'hits-guessed-nut' : code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[bar && obstacle === 'vise' ? 'nut' : obstacle], { n: detail }), detail, value: showNumber(value, 2), thick: showNumber(thin?.thick ?? 0, 1), above: showNumber(thin?.above ?? 0, 0) });
 
 interface Props {
   plan: PlanState;
@@ -56,7 +56,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
 
   const shown = (under && simulated.under) || simulated;
   const { gcode } = (under && answer.under) || answer;
-  const { issues, steps, comparison, load, widest, bend } = shown.result;
+  const { issues, steps, comparison, load, widest, bend, weakest } = shown.result;
   const results = inOrder<SimulatedProgram>(simulated).map(({ result }) => result);
   const bad = hasProblem(simulated);
   const elsewhere = bad && !issues.some((i) => i.level === 'problem');
@@ -110,6 +110,14 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
         <p>
           {fill(t.widest, { share: showNumber(widest.share * 100, 0), advised: showNumber(settled.material.narrow!.width.value * 100, 0) })}
           <button type="button" className="link" onClick={() => seek(widest.time)}>
+            {t.show}
+          </button>
+        </p>
+      )}
+      {!under && weakest && !issues.some((i) => i.code === 'part-bends') && (
+        <p>
+          {fill(t.flex, { mm: showNumber(Math.max(weakest.bend, LEAST_BEND), 2) })}
+          <button type="button" className="link" onClick={() => seek(weakest.time)}>
             {t.show}
           </button>
         </p>

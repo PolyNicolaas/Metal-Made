@@ -70,6 +70,7 @@ export function simulatorInput(settled: SettledJob, { stock, bar, placed, post }
     tools: settled.tools.map(({ tool, holder, number, measured, cutting, suggested }) => ({
       number,
       diameter: tool.diameter.value,
+      flutes: tool.flutes.value,
       round: isRound(tool),
       cuttingLength: tool.cuttingLength.value,
       shankDiameter: tool.shankDiameter.value,
@@ -90,7 +91,7 @@ export function simulatorInput(settled: SettledJob, { stock, bar, placed, post }
     ),
     part: placed,
     post,
-    push: { force: pushOf(material, settled.tools), stiffness: material.stiffness.value },
+    push: { force: pushOf(material, settled.tools), perArea: material.cuttingForce.value, stiffness: material.stiffness.value },
     mostBend,
   };
 }

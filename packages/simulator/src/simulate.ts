@@ -1,10 +1,13 @@
 import { boxOf, gridFor } from '@metal-made/toolpath';
 import { Blank } from './blank';
+import { Flex } from './flex';
 import { judge } from './judge';
 import { Log } from './log';
 import { Mover, type Axes } from './mover';
+import { turnedOver } from './over';
 import { linesOf, readLine } from './read-line';
 import { UnreadableSum } from './sums';
+import { inUpright } from './solids';
 import type { Simulation, SimulatorInput } from './types';
 
 /** What this reader understands. A code must also be one that the mill knows. */
@@ -43,7 +46,8 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
   const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - boxOf(input.part)[2]]);
   const log = new Log();
   const blank = new Blank(mill, stock, cell, input.bar);
-  const mover = new Mover(input, blank, cell, log);
+  const flex = new Flex(input, blank, input.before ? turnedOver(input.before, stock) : [], (x, y, z) => inUpright(stock, input.bar, x, y, z), log);
+  const mover = new Mover(input, blank, cell, log, flex);
 
   const known = new Set(controller.codes);
   const letters = turning.map((t) => t.letter);
@@ -164,8 +168,9 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
   }
   if (!mode.ended) log.report('warning', 'no-end');
 
+  flex.look();
   log.line = 0;
-  const { comparison, bend } = judge(input, blank, cell, log);
+  const { comparison, bend } = judge(input, blank, flex, cell, log);
   return {
     steps: mover.steps,
     views: blank.views.map(({ pose, box }) => ({ pose, box })),
@@ -176,6 +181,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
     widest: mover.widest,
     comparison,
     bend,
+    weakest: flex.part,
     left: blank.views.filter((v) => v.cut).map(({ pose, heights, fine, box }) => ({ pose, heights, fine, box })),
   };
 }

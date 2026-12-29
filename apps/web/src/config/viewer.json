@@ -1,6 +1,7 @@
 {
   "edgeAngle": 25,
   "markSize": 4,
+  "thinRing": { "around": 1.5, "wire": 0.5 },
   "floorEvery": 10,
   "floorOpacity": 0.45,
   "pathOpacity": { "cut": 0.16, "rapid": 0.12 },
@@ -21,7 +22,8 @@
     "carriage": "#5f7299",
     "frame": "#4a5062",
     "tight": "#d1401f",
-    "hidden": "#c2359a"
+    "hidden": "#c2359a",
+    "thin": "#ff7a1a"
   },
   "difference": [
     { "at": -0.5, "colour": "#3d49d6" },

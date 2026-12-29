@@ -146,12 +146,32 @@
     "formats": "In Shapr3D, export the body as STEP or 3MF. STL works too, but doesn’t say its units.",
     "busy": "Reading the file…",
     "file": "File",
-    "sizeLabel": "Size",
     "sizeAsLaid": "Turned",
     "size": "{size} mm",
     "bodies": "Bodies",
     "unit": "Units in this file",
-    "unitNote": "The file doesn’t say. Check the size above.",
+    "unitNote": "The file doesn’t say. Check the size below.",
+    "confirm": {
+      "title": "Does this look right?",
+      "width": "Width (X)",
+      "depth": "Depth (Y)",
+      "height": "Height (Z)",
+      "volume": "Volume",
+      "length": "{mm} mm",
+      "inches": "{in} in",
+      "cubic": "{cm3} cm³",
+      "cubicInches": "{in3} in³",
+      "how": "Compare these with your design. In Shapr3D, select the body to see its volume at the bottom of the screen. Also turn the 3D view to look for anything missing. A curved part can differ a little in volume. You can only save gcode once you have said that it looks right.",
+      "yes": "Yes, this is my design",
+      "done": "You said that this looks right.",
+      "undo": "Undo",
+      "no": "Something is different",
+      "wrong": [
+        "Every size is off by the same factor, such as 25.4 or 10: the units are wrong. Choose them here if this page asks for them. If it doesn’t, export the part again as STEP.",
+        "The sizes are right but the volume isn’t: a piece is missing, or a hole or a second body was lost or added. Export the part as 3MF instead of STEP, or the other way around, and compare again.",
+        "One size is wrong: check that you exported the body you meant, and the latest version of it."
+      ]
+    },
     "units": {
       "millimeter": "Millimetres",
       "centimeter": "Centimetres",
@@ -1317,10 +1337,12 @@
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
       "change-too-low": "The tool is changed too close to the blank, the table or what holds the blank.",
       "bends": "What holds the part is thin. The part could move about {value} mm while it is cut. Use a post, or a wider one, lay the part on a wider face, or take lighter passes.",
+      "part-bends": "The part itself is thin: about {thick} mm across, {above} mm above its bottom. It could bend there, so that the part moves about {value} mm away from the tool. Make that place thicker in your design, take lighter passes, or use a stiffer material. The orange ring in the close-up view shows the place.",
       "cut-loose": "The program cuts the part loose from what holds it.",
       "cuts-into-post": "The program cuts {value} mm into the post that holds the part.",
       "hits-guessed-nut": "The {moving} hits the collet nut, but the nut’s height is still a guess. Measure it under Setup."
     },
+    "flex": "At its weakest moment, the part moves about {mm} mm under the tool. This is a rough estimate.",
     "bend": "The post lets the part move about {mm} mm at most. This is a rough estimate.",
     "compare": {
       "start": "Compare with the improvements off",
@@ -1510,6 +1532,7 @@
     "around": "Use caution: this program ends with a pass where the table turns while the tool cuts. It first turns once around with the spindle off. Watch that nothing on the table catches.",
     "post": "After the cut, saw the part off its post and finish the underside by hand.",
     "noPost": "After the cut, the part is still joined to the rest of the blank. Saw it off and finish the underside by hand.",
+    "confirm": "First say that the opened part looks right.",
     "extras": "First check if anything sticks out further than the vise or the collet nut."
   },
   "camera": {

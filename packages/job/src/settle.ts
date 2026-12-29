@@ -36,6 +36,8 @@ export interface SettledJob {
   offsetGuessed: boolean[];
   /** Whether the person looked for anything outside the vise's box, and measured all of it. */
   extrasChecked: boolean;
+  /** Whether the person said that the opened part is their design, at the right size. */
+  confirmed: boolean;
   /** Every measurement the job asks for, those of the tools and clamps included. */
   asked: { all: number; guessed: number };
   /** The chosen sides, then the small turns between them. */
@@ -196,6 +198,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     touch: job.touch,
     offsetGuessed: job.tools.map((t) => t.measured.offset === null),
     extrasChecked: extrasChecked(job),
+    confirmed: job.confirmed,
     asked: {
       all: asks.length + job.tools.length * toolMeasurements.length + clamps.length * clampMeasurements.length,
       guessed: guesses.length + guessedOfTools + clamps.reduce((n, c) => n + openIn(c), 0),

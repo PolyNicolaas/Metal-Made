@@ -31,7 +31,7 @@ export function savingOf({ plan: { answer, busy, failed, simulated }, settled, c
   const locked = changes && !change.tested;
   const doubtful = hasDoubts(settled);
   const checked = made && simulated !== null && !noPlan && !blocked && !locked;
-  return { programs, made, noPlan, blocked, changes, locked, doubtful, checked, ready: checked && !settled.asked.guessed && !doubtful && settled.extrasChecked };
+  return { programs, made, noPlan, blocked, changes, locked, doubtful, checked, ready: checked && !settled.asked.guessed && !doubtful && settled.extrasChecked && settled.confirmed };
 }
 
 interface ProgramProps {
@@ -106,6 +106,11 @@ export function SaveJob({ plan, settled, partName, change, milled }: SaveProps) 
         {(guessed > 0 || doubtful) && (
           <p className="bad">
             {doubtful ? t.doubts : fill(t.guesses, { n: String(guessed), all: String(all) })} <a href="#setup">{text.steps.setup}</a>
+          </p>
+        )}
+        {!settled.confirmed && (
+          <p className="bad">
+            {t.confirm} <a href="#part">{text.steps.part}</a>
           </p>
         )}
         {!settled.extrasChecked && (

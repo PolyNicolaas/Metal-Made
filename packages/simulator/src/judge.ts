@@ -2,10 +2,11 @@ import { move, partTops, postSolid, type Triangles } from '@metal-made/toolpath'
 import { bend } from './bend';
 import type { Blank } from './blank';
 import { compare } from './compare';
+import type { Flex } from './flex';
 import type { Log } from './log';
 import { FACET_SLACK } from './mover';
 import { turnedOver } from './over';
-import type { Comparison, SimulatorInput } from './types';
+import type { Comparison, SimulatorInput, Weakest } from './types';
 
 const MAX_GOUGE = 0.06;
 const MAX_LEFT = 0.5;
@@ -26,7 +27,7 @@ function findGouges({ part, post, mill }: SimulatorInput, { views, barrels }: Bl
 }
 
 /** Looks at what the finished program left of the blank. */
-export function judge(input: SimulatorInput, blank: Blank, cell: number, log: Log): { comparison: Comparison; bend: number } {
+export function judge(input: SimulatorInput, blank: Blank, flex: Flex, cell: number, log: Log): { comparison: Comparison; bend: number } {
   const { part, stock, bar, post, before, goesOn, mostBend } = input;
   findGouges(input, blank, log);
   const { barrels } = blank;
@@ -39,7 +40,14 @@ export function judge(input: SimulatorInput, blank: Blank, cell: number, log: Lo
     if (comparison.thick > MAX_THICK) log.report('warning', 'not-to-size', { value: Math.round(comparison.thick * 100), detail: String(comparison.tooThick) });
   }
   const bent = bend(input, left, cell);
-  if (bent === Infinity) log.report('problem', 'cut-loose');
-  else if (bent > mostBend) log.report(bent > mostBend * FAR_BENT ? 'problem' : 'warning', 'bends', { value: bent });
+  const level = (moved: number) => (moved > mostBend * FAR_BENT ? 'problem' : 'warning');
+  if (bent === Infinity || (!goesOn && flex.isLoose())) log.report('problem', 'cut-loose');
+  const during = (code: 'bends' | 'part-bends', { bend, line, time, at, thick, above }: Weakest) => {
+    if (bend > mostBend) log.report(level(bend), code, { value: bend, line, thin: { at, thick, above } }, time);
+  };
+  // what is under the part is weakest at the end, unless a later cut left less to push on
+  if (flex.under && flex.under.bend > bent) during('bends', flex.under);
+  else if (bent !== Infinity && bent > mostBend) log.report(level(bent), 'bends', { value: bent });
+  if (flex.part) during('part-bends', flex.part);
   return { comparison, bend: bent };
 }

@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { boxOf, ImportError, importPart, inUnit, sizeOf, type StepReader, type Triangles } from './index';
+import { boxOf, ImportError, importPart, inUnit, sizeOf, volumeOf, type StepReader, type Triangles } from './index';
 
 // a 10 x 20 x 30 block
 const corners = [0, 1].flatMap((z) => [0, 1].flatMap((y) => [0, 1].map((x) => [x * 10, y * 20, z * 30])));
@@ -13,6 +13,14 @@ const problem = (part: Promise<unknown>) =>
     () => 'none',
     (e) => (e instanceof ImportError ? e.problem : `other: ${e}`),
   );
+it('works out the volume, also of a part far from the middle or in another unit', async () => {
+  const part = await open('a.stl', strToU8(textStl));
+  expect(volumeOf(part)).toBeCloseTo(6000);
+  expect(volumeOf(inUnit(part, 'centimeter'))).toBeCloseTo(6e6);
+  const away = { ...part, bodies: part.bodies.map((b) => ({ ...b, triangles: b.triangles.map((v) => v + 500) })) };
+  expect(volumeOf({ ...part, bodies: [...part.bodies, ...away.bodies] })).toBeCloseTo(12000);
+});
+
 /** Positive when the faces point outwards. */
 const volume = (t: Triangles) => {
   let sum = 0;

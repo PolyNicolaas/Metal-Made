@@ -2,6 +2,7 @@ import type { Mill } from '@metal-made/catalog';
 import { apply, HeightMap, type Box } from '@metal-made/toolpath';
 import { Barrel } from './barrel';
 import type { Pose } from './collide';
+import { spotAt, type Spot } from './flex';
 import { poseOf } from './pose';
 import { cornersOf, inUpright } from './solids';
 import type { Cuts, View } from './types';
@@ -75,15 +76,32 @@ export class Blank implements Cuts {
     };
   }
 
-  /** Counts the stock a cut really takes away. What other sides already took from under it doesn't count. */
+  /** Counts the stock a cut really takes away, how deep that is at once, and where it was. What other sides already took from under it doesn't count. */
   taken(own: OwnView) {
     const { cell } = this;
     let volume = 0;
+    let deepest = 0;
+    const spots = new Map<number, Spot>();
     const stands = this.standsFor(own);
     const count = (k: number, from: number, to: number) => {
       const [x, y] = own.heights.middleOf(k);
-      for (let z = to + cell / 2; z < from; z += cell) if (stands(x, y, z)) volume += cell ** 3;
+      let n = 0;
+      let [low, high] = [0, 0];
+      for (let z = to + cell / 2; z < from; z += cell) {
+        if (!stands(x, y, z)) continue;
+        if (!n++) low = z;
+        high = z;
+      }
+      if (!n) return;
+      volume += n * cell ** 3;
+      deepest = Math.max(deepest, Math.min(n * cell, from - to));
+      const at = apply(own.at.back, x, y, low);
+      const top = Math.max(at[2], apply(own.at.back, x, y, high)[2]);
+      const key = spotAt(at);
+      const known = spots.get(key);
+      if (!known) spots.set(key, { at, top });
+      else if (top > known.top) known.top = top;
     };
-    return { count, volume: () => volume };
+    return { count, volume: () => volume, deepest: () => deepest, spots };
   }
 }

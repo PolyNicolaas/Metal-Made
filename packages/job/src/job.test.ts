@@ -188,3 +188,11 @@ it('chooses the sides again for a part that lies another way, but keeps its post
   expect([job.asAdvised, job.sideIds, job.improve.post, job.improve.steps]).toEqual([true, [], true, false]);
   expect(job.measured).toMatchObject({ stockX: null, tableOffset: 21 });
 });
+
+it('asks again if the opened part looks right for another part, and keeps the answer for the same one', () => {
+  const said = { ...emptyJob, confirmed: true };
+  expect(forNewPart(said).confirmed).toBe(false);
+  expect(lay(said, [1, 0, 0, 0, 0, -1, 0, 1, 0]).confirmed).toBe(true);
+  const { confirmed: _, ...old } = said;
+  expect(readJob(JSON.stringify(old))!.confirmed).toBe(false);
+});
