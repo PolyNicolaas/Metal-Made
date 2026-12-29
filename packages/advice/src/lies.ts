@@ -1,4 +1,4 @@
-import { boxOf, canCarry, growsInto, move, multiply, needsPost, postBend, postWidth, SAME, turnAbout, TURNED_OVER, bestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { boxOf, canCarry, dot, flip, growsInto, move, multiply, needsPost, postBend, postWidth, SAME, turnAbout, TURNED_OVER, bestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { angledLooks } from './angles';
 import rules from './rules.json';
 
@@ -11,8 +11,6 @@ const LEVEL = 1e-3;
 const QUARTER = 90;
 const FULL = 360;
 
-const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const flip = (p: Point): Point => [-p[0], -p[1], -p[2]];
 const UP: Point = [0, 0, 1];
 
 export interface Facing {

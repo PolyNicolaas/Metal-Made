@@ -18,6 +18,8 @@ interface Place {
   /** The view's x and z for a spot on the table: x·a + y·b and x·c + y·d. */
   m: [number, number, number, number];
   stands: Stand[];
+  /** The lowest any of those stood. */
+  lowest: number;
 }
 
 /**
@@ -53,7 +55,7 @@ export class Barrel {
     this.nearest = new Float32Array(this.ny).fill(Infinity);
     this.places = Array.from({ length: count }, (_, k) => {
       const p = poseOf(mill, angles.map((v, i) => (i === axis ? k * per : v)));
-      return { m: [along[1] * p[0] - along[0] * p[3], along[1] * p[1] - along[0] * p[4], p[6], p[7]], stands: [] };
+      return { m: [along[1] * p[0] - along[0] * p[3], along[1] * p[1] - along[0] * p[4], p[6], p[7]], stands: [], lowest: Infinity };
     });
   }
 
@@ -81,7 +83,9 @@ export class Barrel {
       const [x, y, z] = [0, 1, 2].map((i) => p[i]! + (q[i]! - p[i]!) * f) as Point;
       each?.(f);
       const place = ((k % places.length) + places.length) % places.length;
-      places[place]!.stands.push({ x, y, z, radius });
+      const { stands } = places[place]!;
+      stands.push({ x, y, z, radius });
+      places[place]!.lowest = Math.min(places[place]!.lowest, z);
       for (let j = Math.max(0, Math.floor((y - radius - this.low) / cell)); j <= Math.min(ny - 1, Math.floor((y + radius - this.low) / cell)); j++) {
         const dy = this.low + (j + 0.5) * cell - y;
         if (Math.abs(dy) >= radius) continue;
@@ -106,15 +110,25 @@ export class Barrel {
     if (this.nearest[j]! === Infinity) return Infinity;
     if (this.nearest[j]! - far > cell * 2) return this.nearest[j]! - far;
     let least = Infinity;
-    this.near(x, y, far, (k, px, pz) => {
-      const i = Math.floor((px + half) / cell);
-      if (i >= 0 && i < nx) least = Math.min(least, h[(k * ny + j) * nx + i]! - pz);
-    });
+    const { places } = this;
+    const [first, last] = this.near(x, y, far);
+    for (let q = first; q < last; q++) {
+      const k = this.placeOf(q);
+      const { m } = places[k]!;
+      const i = Math.floor((m[0] * x + m[1] * y + half) / cell);
+      if (i < 0 || i >= nx) continue;
+      const left = h[(k * ny + j) * nx + i]! - (m[2] * x + m[3] * y);
+      if (left < least) least = left;
+    }
     return least;
   }
 
-  /** Every angle that brings a spot under the tool, with where it is then. */
-  private near(x: number, y: number, far: number, found: (place: number, x: number, z: number) => void): void {
+  private placeOf(q: number): number {
+    const n = this.places.length;
+    return ((q % n) + n) % n;
+  }
+  /** The angles that can bring a spot under the tool, from the first up to the last. They can run past a full turn. */
+  private near(x: number, y: number, far: number): [first: number, last: number] {
     const { places, half } = this;
     const n = places.length;
     const [a, b, c, d] = places[0]!.m;
@@ -123,11 +137,7 @@ export class Barrel {
     const way = next[0] * c + next[1] * d > 0 ? 1 : -1; // whether a spot in front of the tool then moves to its right or left
     const middle = Math.round((Math.atan2(-way * px, pz) * 180) / Math.PI / this.per);
     const reach = far <= half ? n / 2 : Math.ceil((Math.asin(half / far) * 180) / Math.PI / this.per) + 1;
-    for (let q = middle - Math.floor(reach); q < middle + reach; q++) {
-      const k = ((q % n) + n) % n;
-      const m = places[k]!.m;
-      found(k, m[0] * x + m[1] * y, m[2] * x + m[3] * y);
-    }
+    return [middle - Math.floor(reach), middle + reach];
   }
 
   /** How deep the tool went into the part, felt at spots all over it. Works from where the tool stood and not from the map. */
@@ -137,9 +147,14 @@ export class Barrel {
       const j = Math.min(this.ny - 1, Math.max(0, Math.floor((z - this.low) / this.cell)));
       const far = Math.hypot(x, y);
       if (this.nearest[j]! - far > this.cell) return;
-      this.near(x, y, far, (k, px, pz) => {
-        for (const s of this.places[k]!.stands) if (s.z < pz - worst && (px - s.x) ** 2 + (z - s.y) ** 2 < (s.radius - slack) ** 2) worst = pz - s.z;
-      });
+      const [first, last] = this.near(x, y, far);
+      for (let q = first; q < last; q++) {
+        const { m, stands, lowest } = this.places[this.placeOf(q)]!;
+        const pz = m[2] * x + m[3] * y;
+        if (lowest >= pz - worst) continue;
+        const px = m[0] * x + m[1] * y;
+        for (const s of stands) if (s.z < pz - worst && (px - s.x) ** 2 + (z - s.y) ** 2 < (s.radius - slack) ** 2) worst = pz - s.z;
+      }
     };
     for (let i = 0; i < part.length; i += 9) {
       const t = part.subarray(i, i + 9) as unknown as number[];

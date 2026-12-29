@@ -1,4 +1,4 @@
-import { apply, boxOf, type Box, type HeightMap, type Point, type Post, type Triangles } from '@metal-made/toolpath';
+import { boxOf, type Box, type HeightMap, type Point, type Post, type Triangles } from '@metal-made/toolpath';
 import { inBox } from './solids';
 import { stockMesh } from './stock-mesh';
 import type { Comparison, Cuts, View } from './types';
@@ -99,10 +99,7 @@ export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> &
   const bottom = boxOf(part)[2] + HELD;
   const stands = (x: number, y: number, z: number) =>
     inBox(stock, x, y, z) &&
-    cuts.views.every(({ pose, heights, fine = heights }) => {
-      const q = apply(pose, x, y, z);
-      return fine.at(q[0], q[1]) > q[2];
-    }) &&
+    cuts.views.every(({ pose, heights, fine = heights }) => fine.isOver(pose, x, y, z)) &&
     cuts.barrels.every((b) => b.over(x, y, z) > 0);
   /** The mesh is only as good as its cells, so the edge of the cut is looked up again, straight out from the part. */
   const measure = (at: Point): number => {

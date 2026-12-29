@@ -34,6 +34,13 @@ npm run check   # types, tests and a full build
 | `licences/` | Licence texts of packages that don't bring their own |
 | `checks/` | Tests that keep the rules below |
 
+Where to start reading in the larger packages:
+
+- `packages/job/src/settle.ts` turns the person's choices into one settled job.
+- `packages/toolpath/src/plan.ts` plans all sides, and `side.ts` one side with one tool.
+- `packages/gcode/src/files.ts` divides a plan over files, and `program.ts` writes one.
+- `packages/simulator/src/simulate.ts` runs a job, `read-line.ts` reads the gcode, `mover.ts` makes the moves and `judge.ts` says what was wrong.
+
 ## Rules the checks enforce
 
 - Names, limits and addresses of mills, tools and materials live in `catalog/`, not in code.
@@ -151,7 +158,7 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 - `carriedBy` and `shapes`: what each straight axis moves, and simple shapes for collisions and the picture.
 - `guide`: how a person sets it up, in words, and the units its papers and screen use.
 - `cameraAngles` and `probe`: `null` if the mill has no use for them.
-- `controller`: the codes it knows, the file extension, and every line of gcode the app writes. `checkPosition` holds the lines that make the controller stop by itself when its position isn't what the program expects. Leave it empty if the controller can't work out sums.
+- `controller`: the codes it knows, the file extension, and every line of gcode the app writes. `checkPosition` holds the lines that make the controller stop by itself when its position isn't what the program expects. Leave it empty if the controller can't work out sums. `maxLineLength` is the longest line it reads: the writer shortens longer comments and messages, and the simulator reports any line that is still too long.
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a cut from below, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 

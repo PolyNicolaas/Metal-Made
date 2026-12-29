@@ -34,6 +34,7 @@ const mill = {
   controller: {
     fileExtension: '.nc',
     maxFileSize: { value: 1000, unit: 'byte', from: 'made-up' },
+    maxLineLength: { value: 100, unit: 'count', from: 'made-up' },
     codes: ['G0', 'G1'],
     waitsIn: 'seconds',
     pages: [{ system: 'Any', url: 'http://mill.test', from: 'made-up' }],

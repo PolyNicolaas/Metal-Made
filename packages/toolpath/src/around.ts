@@ -1,7 +1,9 @@
 import { apply, inverse, type Box, type Point, type Triangles } from './geometry';
 import type { Layout } from './layout';
 import rules from './rules.json';
-import { levelReach, standing, tableDown } from './side';
+import { levelReach } from './reach';
+import { standing } from './standing';
+import { tableDown } from './views';
 import type { AroundPlan, PlanInput, SidePlan, ToolUse, TurnMove } from './types';
 
 const ROUND = 360;

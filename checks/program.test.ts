@@ -63,6 +63,13 @@ describe('the sample job', () => {
     expect(gcode.match(/^%$/gm)).toHaveLength(2);
   });
 
+  it('keeps every line short enough for the mill, however long the name of the part is', () => {
+    const long = writeGcode(made, gcodeJob(settled, 'Bracket '.repeat(60)));
+    expect(Math.max(...long.split('\n').map((l) => l.length))).toBe(mill!.controller.maxLineLength.value);
+    expect(long).toMatch(/^\(Bracket .*\.\.\.\)$/m);
+    expect(long.split('\n').slice(2)).toEqual(gcode.split('\n').slice(2));
+  });
+
   it('gives every number a decimal point', () => {
     for (const l of gcode.split('\n').filter((x) => !x.startsWith('('))) expect(l).not.toMatch(/[XYZAB]-?\d+(?![\d.])/);
   });

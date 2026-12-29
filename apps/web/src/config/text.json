@@ -1145,6 +1145,7 @@
     },
     "issues": {
       "unreadable-line": "A line can’t be read.",
+      "line-too-long": "A line is longer than the mill can read.",
       "not-to-size": "About {value}% of the surface stays more than {detail} mm too thick. Look under Plan for the reason, cut from more sides, or use a tool with longer cutting edges.",
       "stops-itself": "The mill would stop here by itself, because its position isn’t what the program expects.",
       "unknown-code": "{detail} is not a code the simulator knows.",

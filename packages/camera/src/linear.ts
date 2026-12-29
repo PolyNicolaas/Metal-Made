@@ -1,10 +1,9 @@
-import type { Matrix, Point } from '@metal-made/toolpath';
+import { cross, dot, type Matrix, type Point } from '@metal-made/toolpath';
 
 export const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const subtract = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const scale = (a: Point, k: number): Point => [a[0] * k, a[1] * k, a[2] * k];
-export const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-export const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export { cross, dot };
 export const size = (a: Point) => Math.hypot(a[0], a[1], a[2]);
 export const unit = (a: Point): Point => scale(a, 1 / (size(a) || 1));
 export const between = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];

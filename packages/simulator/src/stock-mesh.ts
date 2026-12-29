@@ -14,17 +14,24 @@ export function stockMesh(stock: Box, { views, barrels }: Cuts, across: number):
   const [ox, oy, oz] = [stock[0] - cell, stock[1] - cell, stock[2] - cell];
 
   // how deep each grid point lies in the stock, below zero outside
+  const order = [...views]; // the view that cut one point away probably cut the next one too, so it is asked first
   const depth = new Float32Array(nx * ny * nz);
   for (let k = 0, q = 0; k < nz; k++)
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++, q++) {
-        const [x, y, z] = [ox + i * cell, oy + j * cell, oz + k * cell];
+        const x = ox + i * cell;
+        const y = oy + j * cell;
+        const z = oz + k * cell;
         let d = Math.min(x - stock[0], stock[3] - x, y - stock[1], stock[4] - y, z - stock[2], stock[5] - z);
         if (d >= 0) {
           d = Math.min(cell, d + EPSILON);
-          for (const { pose: m, heights } of views) {
+          for (let v = 0; v < order.length; v++) {
+            const { pose: m, heights } = order[v]!;
             const above = m[6] * x + m[7] * y + m[8] * z;
             d = Math.min(d, heights.smooth(m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z) - above);
+            if (d > -cell) continue;
+            [order[0], order[v]] = [order[v]!, order[0]!];
+            break; // as empty as it is kept
           }
           for (const barrel of barrels) if (d > -cell) d = Math.min(d, barrel.over(x, y, z));
         }

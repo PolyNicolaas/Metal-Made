@@ -216,10 +216,7 @@ export class Collider {
 
   private inStock(p: Point): boolean {
     if (!inBox(this.input.stock, p[0], p[1], p[2])) return false;
-    const still = this.cuts.views.every(({ pose, heights }) => {
-      const q = apply(pose, p[0], p[1], p[2]);
-      return heights.at(q[0], q[1]) >= q[2] + STANDING;
-    });
-    return still && this.cuts.barrels.every((b) => b.over(p[0], p[1], p[2]) >= STANDING);
+    for (const { pose, heights } of this.cuts.views) if (heights.isCut(pose, p[0], p[1], p[2], STANDING)) return false;
+    return this.cuts.barrels.every((b) => b.over(p[0], p[1], p[2]) >= STANDING);
   }
 }

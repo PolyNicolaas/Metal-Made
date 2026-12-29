@@ -1,4 +1,4 @@
-import { apply, bendOf, boxOf, type Section } from '@metal-made/toolpath';
+import { bendOf, boxOf, type Section } from '@metal-made/toolpath';
 import type { Cuts, SimulatorInput } from './types';
 
 const SLICE = 1;
@@ -20,11 +20,7 @@ export function bend({ part, stock, vise, push }: SimulatorInput, { views, barre
     let [n, sx, sy, sxx, syy, sxy] = [0, 0, 0, 0, 0, 0];
     for (let x = stock[0] + cell / 2; x < stock[3]; x += cell)
       for (let y = stock[1] + cell / 2; y < stock[4]; y += cell) {
-        const stands =
-          views.every(({ pose, heights }) => {
-            const p = apply(pose, x, y, z);
-            return heights.at(p[0], p[1]) >= p[2];
-          }) && barrels.every((b) => b.over(x, y, z) >= 0);
+        const stands = !views.some(({ pose, heights }) => heights.isCut(pose, x, y, z)) && barrels.every((b) => b.over(x, y, z) >= 0);
         if (!stands) continue;
         n++;
         sx += x;

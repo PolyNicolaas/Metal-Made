@@ -84,6 +84,9 @@ export interface PlanInput {
   } | null;
 }
 
+/** The job as one of its tools sees it. */
+export type SideInput = PlanInput & ToolUse;
+
 export type Stage = 'rough' | 'flats' | 'walls';
 export type Move = { kind: 'rapid' | 'plunge' | 'feed' | 'link'; x: number; y: number; z: number };
 /** A move that can turn the table along the way. `turn` is where the turning axis ends, and `seconds` how long it all takes. */

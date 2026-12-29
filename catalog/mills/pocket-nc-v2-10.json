@@ -11,6 +11,7 @@
     "probe": { "basis": "published", "title": "Penta’s tool length page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507844/V2+Series+Tool+Length+Offset" },
     "model": { "basis": "published", "title": "V2-10 model in Penta’s simulator", "url": "https://sim.pentamachine.com" },
     "docs": { "basis": "published", "title": "Penta’s user documentation" },
+    "interpreter": { "basis": "published", "title": "Source code of the interpreter in the mill’s software. It refuses longer lines", "url": "https://github.com/machinekit/machinekit/blob/master/src/emc/rs274ngc/interp_read.cc" },
     "tool-length": { "basis": "published", "title": "Penta’s tool length page for Kinetic Control", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1730707465/V2+Series+Tool+Length+Offsets+Kinetic+Control" },
     "workholding": { "basis": "published", "title": "Penta’s workholding page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/369131655/V2+Series+Workholding" },
     "quick-start": { "basis": "published", "title": "Penta’s V2-10 Quick Start Guide", "url": "https://pentamachine.atlassian.net/wiki/download/attachments/1329201205/Penta_QuickStartGuide_V2-10_Booklet.pdf?api=v2" },
@@ -178,6 +179,7 @@
   "controller": {
     "fileExtension": ".ngc",
     "maxFileSize": { "value": 2500000, "unit": "byte", "from": "docs" },
+    "maxLineLength": { "value": 252, "unit": "count", "from": "interpreter" },
     "codes": ["G0", "G1", "G4", "G17", "G20", "G21", "G40", "G43", "G49", "G53", "G54", "G55", "G56", "G57", "G58", "G59", "G61", "G64", "G90", "G93", "G94", "M0", "M1", "M2", "M3", "M5", "M6", "M30"],
     "waitsIn": "seconds",
     "pages": [

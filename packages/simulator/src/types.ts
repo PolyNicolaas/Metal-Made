@@ -59,6 +59,7 @@ export type Moving = 'tool' | 'shank' | 'holder' | 'spindle';
 export type Obstacle = 'stock' | 'vise' | 'clamp' | 'table' | 'mill';
 export type IssueCode =
   | 'unreadable-line'
+  | 'line-too-long'
   | 'stops-itself'
   | 'unknown-code'
   | 'no-units'

@@ -1,4 +1,4 @@
-import { apply, boxOf, HeightMap, move, partTops, turnBox, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, cross, dot, flip, HeightMap, move, partTops, turnBox, unit, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import rules from './rules.json';
 
 const r = rules.angles;
@@ -8,13 +8,6 @@ const SMOOTH = Math.cos((r.smooth * Math.PI) / 180);
 const LEVEL = 1e-3;
 const UP = 0.9999;
 
-const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const flip = (p: Point): Point => [-p[0], -p[1], -p[2]];
-function unit(p: Point): Point {
-  const size = Math.hypot(...p);
-  return [p[0] / size, p[1] / size, p[2] / size];
-}
 const isAlong = (a: Point, all: Point[]) => all.some((b) => dot(a, b) > SAME_WAY);
 
 /** What asks for a cut at an angle. */

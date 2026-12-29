@@ -45,6 +45,9 @@ it('asks for the blank again when the part is turned or another one is opened', 
   for (const next of [laid(placed, emptyJob.turned), forNewPart(placed)]) {
     expect([next.measured.centreX, next.readings.blankLeft, next.done.clamp, next.measured.viseCentreX]).toEqual([null, null, false, 2]);
   }
+  // also when its place was typed in rather than worked out
+  const typed = enterMeasured(enterMeasured(emptyJob, mill, 'centreX', 5), mill, 'centreY', -3);
+  for (const next of [laid(typed, emptyJob.turned), forNewPart(typed)]) expect([next.measured.centreX, next.measured.centreY]).toEqual([null, null]);
 });
 
 it('lists every measurement once, with the vise after the tools', () => {

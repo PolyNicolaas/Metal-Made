@@ -1,5 +1,5 @@
 import type { Mill } from '@metal-made/catalog';
-import { poseAt, type Matrix, type PlanInput, type Point, type Side } from '@metal-made/toolpath';
+import { cross, dot, poseAt, unit, type Matrix, type PlanInput, type Point, type Side } from '@metal-made/toolpath';
 
 const TRY = 37; // any angle that is no quarter turn
 const LEVEL = 1e-9;
@@ -8,7 +8,7 @@ const ROUND = 360;
 
 /** From the part to the tool, in the part's own axes. */
 export const lookOf = (pose: Matrix): Point => [pose[6], pose[7], pose[8]];
-const same = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > SAME;
+const same = (a: Point, b: Point) => dot(a, b) > SAME;
 
 /** The turning axis that takes the tool around the part while it stays level, or -1 when this mill has none. */
 function aroundAxis(mill: Mill, level: Side): number {
@@ -58,9 +58,6 @@ export function turnsBetween(mill: Mill, all: Side[], chosen: Side[], step: numb
   return out;
 }
 
-const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (p: Point): Point => p.map((v) => v / Math.hypot(...p)) as Point;
 const TO_TOOL: Point = [0, 0, 1];
 /** Degrees about a line that take one direction to another at the same slant. */
 function turnAbout(line: Point, from: Point, to: Point): number {
