@@ -23,11 +23,21 @@ const SHEAR = 2.6; // giving way sideways, against stretching: 2 (1 + Poisson's 
 const SIDEWAYS = SHEAR * 1.2; // with the shape of a section
 const TWIST = SHEAR * 40; // Saint-Venant's rule for how a solid section twists
 const SPREAD = 1; // a push spreads out at 45 degrees in the slab that joins pillars
+const SAME = 0.8; // of the area of the next slice, from which a pillar goes on as it was
+const STRAIGHT = 0.1; // sideways for each mm up. Less is only the roughness of the cells
+const STEEPEST = 0.5; // the share of its height that counts in a pillar that leans the most
 const MOST = 8; // pieces of one slice that brace each other. Any other only stands on what is under it
 
 type Matrix = Float64Array;
-/** How much of the way from the middle of a piece to a spot goes through it, from just over 0 to 1. */
-type Solid = (piece: Joint, spot: Spot3) => number;
+/** What the slices themselves know. */
+export interface Grid {
+  /** Of a slice. */
+  thick: number;
+  /** How much of the way from the middle of a piece to a spot goes through what stands there, from just over 0 to 1. */
+  solid(piece: Joint, spot: Spot3): number;
+  /** Whether a piece stands right over or under a spot. */
+  covers(piece: Joint, spot: Spot3): boolean;
+}
 
 /** The inverse of a positive definite matrix, n by n. */
 function inverse(m: Matrix, n: number): Matrix {
@@ -94,6 +104,28 @@ function upright({ area, spread: [xx, yy, xy] }: Joint, long: number): Matrix {
   return m;
 }
 
+/**
+ * A pillar that leans is longer than it is high, and thinner than its level slices are. Only when it goes on as it was: where
+ * the shape changes, its middle moves without any leaning.
+ */
+function leaning(p: Joint, q: Joint, thick: number): (j: Joint) => { section: Joint; longer: number } {
+  const [x, y, z] = between(p.at, q.at);
+  const far = Math.hypot(x, y);
+  const same = p.below.length === 1 && q.above.length === 1 && Math.min(p.area, q.area) > SAME * Math.max(p.area, q.area);
+  if (!same || far < STRAIGHT * thick) return (section) => ({ section, longer: 1 });
+  const thin = Math.max(STEEPEST, z / Math.hypot(far, z));
+  const [u, v] = [x / far, y / far];
+  return (j) => {
+    // the section shrinks the way it leans
+    const [xx, yy, xy] = j.spread;
+    const along = (xx * u * u + yy * v * v + 2 * xy * u * v) * thin ** 3;
+    const across = (xx * v * v + yy * u * u - 2 * xy * u * v) * thin;
+    const both = (xy * (u * u - v * v) - (xx - yy) * u * v) * thin ** 2;
+    const spread = [along * u * u + across * v * v - 2 * both * u * v, along * v * v + across * u * u + 2 * both * u * v, (along - across) * u * v + both * (u * u - v * v)] as const;
+    return { section: { ...j, area: j.area * thin, spread }, longer: 1 / thin };
+  };
+}
+
 /** A level beam that points this way. */
 function level([u, v]: readonly [number, number], long: number, wide: number, high: number): Matrix {
   const area = wide * high;
@@ -112,22 +144,27 @@ function level([u, v]: readonly [number, number], long: number, wide: number, hi
   return m;
 }
 
-/** How thick the slab is that joins pillars, up or down from the piece where they meet. */
-function depth(piece: Joint, way: 'above' | 'below', thick: number, enough: number): number {
+/** How thick the slab is that joins a pillar to others, up or down from the piece where they meet. It ends where nothing big goes on over the pillar. */
+function depth(slab: Joint, way: 'above' | 'below', pillar: Spot3, { thick, covers }: Grid, enough: number): number {
   let deep = thick;
-  for (let p = piece; deep < enough; deep += thick) {
-    const next: Joint | undefined = p[way].length === 1 ? p[way][0] : undefined;
-    if (!next || next.area < piece.area / 2) break;
+  for (let p = slab; deep < enough; deep += thick) {
+    const next = p[way].find((q) => q.area >= slab.area / 2 && covers(q, pillar));
+    if (!next) break;
     p = next;
   }
   return deep;
 }
 
 /** How a piece gives way against the one it stands on, as felt at its middle. */
-function link(p: Joint, q: Joint, thick: number, solid: Solid): Matrix {
+function link(p: Joint, q: Joint, grid: Grid): Matrix {
+  const { thick, solid } = grid;
   const sum = new Float64Array(36);
   const joint = (p.at[2] + q.at[2]) / 2;
-  const half = (j: Joint) => add(sum, upright(j, thick / 2), [j.at[0], j.at[1], (j.at[2] + joint) / 2], p.at);
+  const lean = leaning(p, q, thick);
+  const half = (j: Joint) => {
+    const { section, longer } = lean(j);
+    add(sum, upright(section, (thick / 2) * longer), [j.at[0], j.at[1], (j.at[2] + joint) / 2], p.at);
+  };
   half(p);
   half(q);
   // from the edge of a pillar to the middle of the slab is a beam that can bend, too
@@ -139,7 +176,7 @@ function link(p: Joint, q: Joint, thick: number, solid: Solid): Matrix {
     const size = (a: number, b: number) => Math.sqrt((12 * (xx * a * a + yy * b * b + 2 * xy * a * b)) / pillar.area);
     const edge = size(u, v) / 2;
     if (!(far > edge)) return;
-    const high = depth(slab, way, thick, 2 * far);
+    const high = depth(slab, way, pillar.at, grid, 2 * far);
     // a push spreads out sideways as it goes into the slab. Over a hole nothing carries, so what is hollow counts for less
     const wide = (size(-v, u) + SPREAD * high) * solid(slab, pillar.at);
     const middle = (far + edge) / 2;
@@ -157,7 +194,8 @@ function place(into: Matrix, wide: number, row: number, column: number, block: M
 const less = (a: Matrix, b: Matrix) => a.map((x, i) => x - b[i]!);
 
 /** Works out how every piece gives way, with the lowest slice held. */
-export function brace(slices: Joint[][], thick: number, solid: Solid): void {
+export function brace(slices: Joint[][], grid: Grid): void {
+  const { thick } = grid;
   const known = new Map<Joint, number>(); // the pieces that brace each other, and their places in their slice
   const used = slices.map((s) => (s.length > MOST ? [...s].sort((a, b) => b.inertia - a.inertia).slice(0, MOST) : s));
   const can = new Set(used.flat());
@@ -190,7 +228,7 @@ export function brace(slices: Joint[][], thick: number, solid: Solid): void {
       for (const q of p.below) {
         const j = known.get(q);
         if (j === undefined) continue;
-        const stiff = inverse(link(p, q, thick, solid), 6);
+        const stiff = inverse(link(p, q, grid), 6);
         // the upper piece goes along with the lower one, as if on an arm
         const arm = flipped(moved(between(p.at, q.at)), 6, 6);
         const pull = times(stiff, arm, 6, 6, 6);
@@ -221,7 +259,7 @@ export function brace(slices: Joint[][], thick: number, solid: Solid): void {
   // the others stand on what is under them, or hang from what is above
   const lean = (p: Joint, on: Joint | undefined, upper: Joint) => {
     if (p.give || !on?.give) return;
-    const sum = link(upper, upper === p ? on : p, thick, solid);
+    const sum = link(upper, upper === p ? on : p, grid);
     const own = upper === p ? sum : new Float64Array(36);
     // a link is as felt at its upper piece. For what hangs, take it to the lower one
     if (upper !== p) add(own, sum, upper.at, p.at);

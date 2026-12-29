@@ -164,7 +164,15 @@ export class Slices {
         q.above.push(p);
       }
     }
-    brace(pieces, this.thick, (piece, spot) => this.solid(piece.at, spot));
+    brace(pieces, {
+      thick: this.thick,
+      solid: (piece, spot) => this.solid(piece.at, spot),
+      covers: ({ at }, [x, y]) => {
+        const s = this.sliceAt(at[2]);
+        const name = of[s * nx * ny + Math.floor((y - this.box[1]) / this.cell) * nx + Math.floor((x - this.box[0]) / this.cell)];
+        return !!name && pieces[s]![name - 1]!.at === at;
+      },
+    });
   }
 
   /** How much of the way between two spots goes through what stands at the height of the first. Never none, so that it still holds. */
