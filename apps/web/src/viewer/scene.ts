@@ -17,8 +17,10 @@ import {
   PerspectiveCamera,
   Points,
   PointsMaterial,
+  Raycaster,
   Scene,
   Sphere,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -37,6 +39,10 @@ const VIEW_FROM = new Vector3(0.9, -1.4, 1).normalize();
 /** What to draw. With a plan, the part stands in its blank with the toolpath around it. */
 export interface Shown {
   bodies: Float32Array[];
+  /** Which part this is. The person's view stays when the same one is only turned. */
+  of?: object;
+  /** Draws a floor under the part, so that it shows which way is down. */
+  floor?: boolean;
   /** Places that the cut will miss, and how far to move them to where the part stands. */
   marks?: { spots: Record<'tight' | 'hidden', { points: Float32Array }>; shift: number[] };
   plan?: Pick<Plan, 'stock' | 'post'> & { sides: Pick<Plan['sides'][number], 'side' | 'path'>[] };
@@ -58,6 +64,16 @@ function pathLines(sides: NonNullable<Shown['plan']>['sides']) {
   return lines;
 }
 
+/** Lines every so many millimetres, that reach past a part on all sides. */
+function floorUnder({ min, max }: Box3, every: number): number[] {
+  const [x0, y0] = [min.x, min.y].map((v) => (Math.floor(v / every) - 1) * every) as [number, number];
+  const [x1, y1] = [max.x, max.y].map((v) => (Math.ceil(v / every) + 1) * every) as [number, number];
+  const out: number[] = [];
+  for (let x = x0; x <= x1; x += every) out.push(x, y0, min.z, x, y1, min.z);
+  for (let y = y0; y <= y1; y += every) out.push(x0, y, min.z, x1, y, min.z);
+  return out;
+}
+
 export interface PartScene {
   show(shown: Shown | null): void;
   /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
@@ -68,6 +84,8 @@ export interface PartScene {
   lookAt(look: Look): void;
   /** Moves that job to a moment, in seconds. */
   playTo(time: number): void;
+  /** The face of the part at a place on the screen, if there is one. */
+  faceAt(x: number, y: number): { body: Float32Array; triangle: number } | null;
   close(): void;
 }
 
@@ -94,6 +112,7 @@ export function createScene(host: HTMLElement): PartScene {
     polygonOffsetUnits: 1,
   });
   const line = new LineBasicMaterial({ color: settings.colours.edge });
+  const floorLine = new LineBasicMaterial({ color: settings.colours.stock, transparent: true, opacity: settings.floorOpacity });
   const stockLine = new LineBasicMaterial({ color: settings.colours.stock });
   // see-through, so that the part shows where the lines are not many
   const faint = (kind: 'cut' | 'rapid') => new LineBasicMaterial({ color: settings.colours[kind], transparent: true, opacity: settings.pathOpacity[kind], depthWrite: false });
@@ -103,6 +122,8 @@ export function createScene(host: HTMLElement): PartScene {
   const controls = new OrbitControls(camera, renderer.domElement);
   const around = new Sphere(new Vector3(), 1);
   let model = new Group();
+  let bodies: { mesh: Mesh; triangles: Float32Array }[] = [];
+  let shownPart: object | undefined;
 
   let playing: { job: SimulatedJob; machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
   let blankTimer: ReturnType<typeof setTimeout> | undefined;
@@ -164,6 +185,7 @@ export function createScene(host: HTMLElement): PartScene {
     scene.remove(model);
     for (const child of model.children) if (child instanceof Mesh || child instanceof LineSegments || child instanceof Points) child.geometry.dispose();
     model = new Group();
+    bodies = [];
   };
 
   const stopJob = () => {
@@ -215,7 +237,9 @@ export function createScene(host: HTMLElement): PartScene {
       for (const triangles of shown?.bodies ?? []) {
         const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(triangles, 3));
         geometry.computeVertexNormals();
-        model.add(new Mesh(geometry, surface), new LineSegments(new EdgesGeometry(geometry, settings.edgeAngle), line));
+        const mesh = new Mesh(geometry, surface);
+        bodies.push({ mesh, triangles });
+        model.add(mesh, new LineSegments(new EdgesGeometry(geometry, settings.edgeAngle), line));
       }
       const before = around.clone();
       if (shown?.plan) {
@@ -230,7 +254,9 @@ export function createScene(host: HTMLElement): PartScene {
       }
       model.visible = !playing;
       scene.add(model);
-      if (shown) new Box3().setFromObject(model).getBoundingSphere(around);
+      const bounds = new Box3().setFromObject(model);
+      if (shown) bounds.getBoundingSphere(around);
+      if (shown?.floor) model.add(new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(floorUnder(bounds, settings.floorEvery), 3)), floorLine));
       if (shown?.plan)
         for (const [kind, points] of Object.entries(pathLines(shown.plan.sides)))
           model.add(new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3)), pathLine[kind as 'cut' | 'rapid']));
@@ -242,9 +268,19 @@ export function createScene(host: HTMLElement): PartScene {
       if (shown && !before.equals(around)) {
         views.delete('part');
         views.delete('finished');
-        if (framed !== 'mill') frame();
+        const from = shown.of && shown.of === shownPart ? camera.position.clone().sub(controls.target).normalize() : VIEW_FROM;
+        if (framed !== 'mill') frame(around, from);
       }
+      shownPart = shown?.of;
       redraw();
+    },
+    faceAt(x, y) {
+      const { left, top, width, height } = renderer.domElement.getBoundingClientRect();
+      const ray = new Raycaster();
+      ray.setFromCamera(new Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2), camera);
+      const [hit] = ray.intersectObjects(bodies.map((b) => b.mesh), false);
+      const body = bodies.find((b) => b.mesh === hit?.object);
+      return body && hit?.faceIndex != null ? { body: body.triangles, triangle: hit.faceIndex } : null;
     },
     close() {
       cancelAnimationFrame(waiting);
@@ -253,7 +289,7 @@ export function createScene(host: HTMLElement): PartScene {
       stopJob();
       clear();
       surface.dispose();
-      for (const m of [line, stockLine, ...Object.values(pathLine), ...Object.values(mark)]) m.dispose();
+      for (const m of [line, stockLine, floorLine, ...Object.values(pathLine), ...Object.values(mark)]) m.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

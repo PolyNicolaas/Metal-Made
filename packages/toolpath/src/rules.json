@@ -24,6 +24,8 @@
   "postSlack": 0.5,
   "postSlender": 0.5,
   "thinnestPost": 4,
+  "postIntoPart": 0.45,
+  "postIntoPartSteps": 16,
   "rimHeld": 0.6,
   "postInMiddle": 0.7,
   "mostBend": 0.1,

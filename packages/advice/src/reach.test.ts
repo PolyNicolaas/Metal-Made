@@ -1,6 +1,6 @@
 import type { Mill } from '@metal-made/catalog';
 import { expect, it } from 'vitest';
-import { reachOf, withinReach } from './reach';
+import { reachOf, withinReach, withinReachAsLaid } from './reach';
 
 const range = (min: number, max: number) => ({ min, max, unit: 'mm' as const, from: 'x' });
 const at = (value: number) => ({ value, unit: 'mm' as const, from: 'x' });
@@ -15,4 +15,8 @@ it('tries every way of laying the part down', () => {
   expect(withinReach([60, 80, 40], mill)).toBe(true);
   expect(withinReach([61, 61, 10], mill)).toBe(false);
   expect(withinReach([81, 1, 1], mill)).toBe(false);
+});
+it('can also go by the way the part lies', () => {
+  expect(withinReachAsLaid([40, 80, 60], mill)).toBe(true);
+  expect(withinReachAsLaid([80, 40, 60], mill)).toBe(false);
 });

@@ -1,4 +1,4 @@
-import { boxOf, canCarry, move, widestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { boxOf, canCarry, growsInto, move, widestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import rules from './rules.json';
 import { stepFor } from './steps';
 import { Survey, type Spots } from './survey';
@@ -48,7 +48,7 @@ export interface Advice {
   addSides: string[];
   /** A better first tool. */
   tool: { id: string; left: number; leftNow: number } | null;
-  /** Something low on the part is cut from a side, where the holder would be close to the vise. */
+  /** Something low on the part is cut from a side, where the holder would be close to the vise, or the part has no foot to stand on. */
   post: boolean;
   /** The same, but there is no room for a post under the way the part lies. */
   postMissing: boolean;
@@ -147,13 +147,15 @@ export function advise(input: AdviceInput): Advice {
   const reached = within(fromSides, (i) => level.some((d) => d[i]! < Infinity));
   const low = survey.spots(reached.filter((k) => survey.middleOf(k)[2] - box[2] < input.holderRadius));
 
-  const roomForPost = canCarry(widestPost(triangles));
+  const room = widestPost(triangles);
+  const roomForPost = canCarry(room);
 
   return {
     lie: lieFor(input, first),
     addSides: sidesFor(new Survey(triangles, rules.survey.coarseCells), input, first, chosen).sides,
     tool: tools.length === 1 && own && (best.left < own.left - rules.tool.spare || (best.tool.diameter > first.diameter && best.left <= own.left + rules.survey.leastSpot)) ? { id: best.tool.id, left: best.left, leftNow: own.left } : null,
-    post: low.count > 0 && roomForPost,
+    // a part that stands on an edge or a corner has nothing else to hold it
+    post: (low.count > 0 || growsInto(room)) && roomForPost,
     postMissing: low.count > 0 && !roomForPost,
     step: input.canTurn ? stepFor(triangles, sides.map((s) => s.look)) : null,
     corner: [box[0], box[1], box[2]],

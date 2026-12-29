@@ -1,16 +1,26 @@
-import { reachOf, withinReach } from '@metal-made/advice';
+import { reachOf, withinReach, withinReachAsLaid } from '@metal-made/advice';
 import type { Mill } from '@metal-made/catalog';
 import { boxOf, sizeOf, type LengthUnit } from '@metal-made/import';
 import text from '../config/text.json';
+import type { JobState } from '../job/use-job';
 import type { PartState } from '../part/use-part';
 import { fill, showNumber } from '../ui/format';
+import { isAsDrawn, Lie, type Way } from './Lie';
 
 const t = text.part;
 const showSize = (size: readonly number[]) => fill(t.size, { size: size.map((v) => showNumber(v, 1)).join(' × ') });
 
-export function PartScreen({ state, mill }: { state: PartState; mill: Mill }) {
+interface Props {
+  state: PartState;
+  mill: Mill;
+  job: JobState;
+  picking: { way: Way | null; choose: (way: Way | null) => void };
+}
+
+export function PartScreen({ state, mill, job, picking }: Props) {
   const { part, fileName } = state;
-  const size = part && sizeOf(boxOf(part));
+  const size = job.settled?.partSize;
+  const drawn = part && sizeOf(boxOf(part));
   return (
     <>
       <h1>{text.steps.part}</h1>
@@ -37,13 +47,19 @@ export function PartScreen({ state, mill }: { state: PartState; mill: Mill }) {
         {state.busy && <p>{t.busy}</p>}
         {state.problem && <p className="bad">{state.problem}</p>}
       </div>
-      {part && size && (
+      {part && drawn && size && (
         <>
           <dl className="facts">
             <dt>{t.file}</dt>
             <dd>{fileName}</dd>
             <dt>{t.sizeLabel}</dt>
-            <dd>{showSize(size)}</dd>
+            <dd>{showSize(drawn)}</dd>
+            {!isAsDrawn(job.job.turned) && (
+              <>
+                <dt>{t.sizeAsLaid}</dt>
+                <dd>{showSize(size)}</dd>
+              </>
+            )}
             {part.bodies.length > 1 && (
               <>
                 <dt>{t.bodies}</dt>
@@ -64,10 +80,16 @@ export function PartScreen({ state, mill }: { state: PartState; mill: Mill }) {
               <small>{t.unitNote}</small>
             </label>
           )}
+          <h2>{text.plan.lie}</h2>
+          <Lie state={job} picking={picking} />
           <h2>{t.fitTitle}</h2>
-          {withinReach(size, mill) ? (
+          {withinReachAsLaid(size, mill) ? (
             <p>
               <strong className="good">{t.fits}</strong> {t.fitsNote}
+            </p>
+          ) : withinReach(size, mill) ? (
+            <p>
+              <strong className="bad">{t.tooBigThisWay}</strong> {fill(t.tooBigThisWayNote, { mill: mill.name, size: showSize(reachOf(mill)) })}
             </p>
           ) : (
             <p>
