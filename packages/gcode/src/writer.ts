@@ -21,7 +21,7 @@ export function decimal(value: number, decimals: number): string {
 }
 
 /** What every program for this mill has in common. The mill's catalog file says how each step is written. */
-export function startProgram({ mill }: GcodeJob) {
+export function startProgram({ mill, practice }: GcodeJob) {
   const { program, toolChange, maxLineLength } = mill.controller;
   const number = (v: number) => decimal(v, program.decimals);
   const out: string[] = [];
@@ -46,7 +46,8 @@ export function startProgram({ mill }: GcodeJob) {
     message,
     pullBack,
     pause: () => add(program.stop),
-    spindleOn: (spindle: number) => add(program.spindleOn, { spindle: Math.round(spindle) }),
+    /** Does nothing in a program that never cuts. */
+    spindleOn: (spindle: number) => practice || add(program.spindleOn, { spindle: Math.round(spindle) }),
     useOffsets: (tool: GcodeTool) => add(program.useOffsets, { tool: tool.number }),
     /** Call it pulled back, with the table turned and the offsets of the tool in use. */
     checkPosition(tool: GcodeTool, { angles }: Side) {

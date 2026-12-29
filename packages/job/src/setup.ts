@@ -1,8 +1,9 @@
 import type { Mill } from '@metal-made/catalog';
-import { toolMeasurements, type Clamp, type ClampMeasurement, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
+import { toolMeasurements, untouched, type Clamp, type ClampMeasurement, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
 import { extrasChecked, type SettledJob } from './settle';
 import type { SettledTool } from './settle-tools';
 import start from './starting-values.json';
+import { touchDisagrees } from './touch';
 
 /** What each number that can't be measured in one go is worked out from. */
 export const readingsFor = {
@@ -65,19 +66,28 @@ export function enterReading(job: Job, mill: Mill, key: Reading, value: number |
 
 const editTool = (job: Job, at: number, edit: (own: JobTool) => JobTool): Job => ({ ...job, tools: job.tools.map((own, i) => (i === at ? edit(own) : own)) });
 
+/** Changes a tool and what follows. When that gives it another length, its tip has to touch the blank again. */
+function forLength(job: Job, at: number, edit: (own: JobTool) => JobTool, mill?: Mill): Job {
+  const edited = editTool(job, at, edit);
+  const next = mill ? workOut(edited, mill) : edited;
+  const same = next.tools[at]?.measured.offset === job.tools[at]?.measured.offset;
+  return same || at !== job.touch.tool ? next : { ...next, touch: { ...next.touch, top: null } };
+}
+
 /** Enters a number of a tool. A tool that sticks out differently has another length, so that has to be measured again. */
 export const enterToolMeasured = (job: Job, at: number, key: ToolMeasurement, value: number | null): Job =>
-  editTool(job, at, (own) => {
+  forLength(job, at, (own) => {
     if (value === own.measured[key]) return own;
     const noReadings = { block: null, touch: null };
     return key === 'stickOut' ? { ...own, measured: { stickOut: value, offset: null }, readings: noReadings } : { ...own, measured: { ...own.measured, offset: value }, readings: noReadings };
   });
 
 export const enterToolReading = (job: Job, mill: Mill, at: number, key: ToolReading, value: number | null): Job =>
-  workOut(editTool(job, at, (own) => ({ ...own, measured: { ...own.measured, offset: null }, readings: { ...own.readings, [key]: value } })), mill);
+  forLength(job, at, (own) => ({ ...own, measured: { ...own.measured, offset: null }, readings: { ...own.readings, [key]: value } }), mill);
 
 export const setFitted = (job: Job, at: number, fitted: boolean): Job => editTool(job, at, (own) => ({ ...own, fitted }));
-export const setDone = (job: Job, task: SetupTask, done: boolean): Job => ({ ...job, done: { ...job.done, [task]: done } });
+/** A blank that is clamped again stands in another place, so what was touched before says nothing. */
+export const setDone = (job: Job, task: SetupTask, done: boolean): Job => ({ ...job, done: { ...job.done, [task]: done }, ...(task === 'clamp' && { touch: { ...untouched, tool: job.touch.tool, paper: job.touch.paper } }) });
 
 /** Adds something else that is fixed to the table, with nothing measured yet. */
 export function addClamp(job: Job): Job {
@@ -90,10 +100,12 @@ export function addClamp(job: Job): Job {
 export const removeClamp = (job: Job, id: string): Job => ({ ...job, clamps: job.clamps.filter((c) => c.id !== id) });
 export const enterClamp = (job: Job, id: string, key: ClampMeasurement, value: number | null): Job => ({ ...job, clamps: job.clamps.map((c) => (c.id === id ? { ...c, [key]: value } : c)) });
 
+/** Tasks before the job is planned. Touching the blank comes later, at the mill. */
+export type MountTask = Exclude<SetupTask, 'touch'>;
 export type SetupGroup = 'mill' | 'tool' | 'blank' | 'mount' | 'vise' | 'place';
 /** One small thing to do or measure. A tool is named by its place in the job. */
 export type SetupStep = { id: string; group: SetupGroup; done: boolean; /** Whether it is about a round bar in a collet, which has its own words. */ bar?: boolean } & (
-  | { kind: 'task'; task: SetupTask }
+  | { kind: 'task'; task: MountTask }
   | { kind: 'fit'; tool: number }
   | { kind: 'measure'; key: Measurement }
   | { kind: 'measure-tool'; key: ToolMeasurement; tool: number }
@@ -105,7 +117,7 @@ export type SetupStep = { id: string; group: SetupGroup; done: boolean; /** Whet
  */
 export function setupSteps(job: Job, asks: Measurement[]): SetupStep[] {
   const bar = !asks.includes('viseX');
-  const task = (group: SetupGroup, name: SetupTask): SetupStep => ({ id: name, group, bar, done: job.done[name], kind: 'task', task: name });
+  const task = (group: SetupGroup, name: MountTask): SetupStep => ({ id: name, group, bar, done: job.done[name], kind: 'task', task: name });
   const measure = (group: SetupGroup, ...keys: Measurement[]) =>
     keys.filter((k) => asks.includes(k)).map((key): SetupStep => ({ id: key, group, bar, done: job.measured[key] !== null, kind: 'measure', key }));
   return [
@@ -167,7 +179,7 @@ export function offsetFar({ measured, suggested }: SettledTool): number | null {
 }
 
 /** Whether any number can't be right. No program should be made from it. */
-export const hasDoubts = (settled: SettledJob): boolean => settled.tools.some((t) => offsetFar(t) !== null || unitSlip(t.measured.stickOut, t.suggested.measured.stickOut) !== null) || Object.keys(settled.measured).some((k) => doubtsAbout(k as Measurement, settled).length > 0);
+export const hasDoubts = (settled: SettledJob): boolean => settled.tools.some((t) => offsetFar(t) !== null || unitSlip(t.measured.stickOut, t.suggested.measured.stickOut) !== null) || Object.keys(settled.measured).some((k) => doubtsAbout(k as Measurement, settled).length > 0) || touchDisagrees(settled);
 
 /** How much of the blank's height is between the jaws, once that is measured. */
 export const heldBy = ({ measured: m, guesses, bar }: SettledJob): number | null => (HEIGHTS.some((k) => guesses.includes(k)) ? null : m.jawTop - (bar ? m.stockTop - m.stockZ : Math.max(0, m.stockTop - m.stockZ)));

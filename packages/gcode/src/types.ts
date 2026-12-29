@@ -24,4 +24,6 @@ export interface GcodeJob {
   beta?: boolean;
   /** Which of two programs this is, when the part is also cut from below. The blank is turned over between them. */
   half?: 'under' | 'turned';
+  /** Runs through the job with the spindle off, above the blank. */
+  practice?: boolean;
 }

@@ -1,6 +1,6 @@
 import { advise } from '@metal-made/advice';
 import { colletForBar, loadCatalog, type Mill } from '@metal-made/catalog';
-import { writeGcode } from '@metal-made/gcode';
+import { writeGcode, writePractice } from '@metal-made/gcode';
 import { adviceInput, doubtsAbout, emptyJob, forNewMill, gcodeJob, hasDoubts, heldIn, jobSchema, measurementsFor, planInput, settle, setupSteps, simulatorInput, startAdvised, type Job, type Measurement } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
 import { plan } from '@metal-made/toolpath';
@@ -28,6 +28,9 @@ describe('a round part from a bar in the collet', () => {
     const { issues, comparison } = simulate(gcode, input);
     expect(issues.filter((i) => i.level === 'problem')).toEqual([]);
     expect(comparison.share).toBeGreaterThan(0.95);
+  });
+  it('has a run without cutting that stays clear of the bar and the nut', () => {
+    expect(simulate(writePractice(planned, gcodeJob(own, 'spool')), { ...input, goesOn: true }).issues.filter((i) => i.level === 'problem')).toEqual([]);
   });
   it('is caught by the simulator when the nut stands higher than the job says', () => {
     const [x0, y0, z0, x1, y1, z1] = input.vise.box;

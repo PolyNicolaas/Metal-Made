@@ -15,6 +15,7 @@
     "tool-length": { "basis": "published", "title": "Penta’s tool length page for Kinetic Control", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1730707465/V2+Series+Tool+Length+Offsets+Kinetic+Control" },
     "workholding": { "basis": "published", "title": "Penta’s workholding page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/369131655/V2+Series+Workholding" },
     "quick-start": { "basis": "published", "title": "Penta’s V2-10 Quick Start Guide", "url": "https://pentamachine.atlassian.net/wiki/download/attachments/1329201205/Penta_QuickStartGuide_V2-10_Booklet.pdf?api=v2" },
+    "first-part": { "basis": "published", "title": "Penta’s first part tutorial for Kinetic Control. The older software has the same functions, but other pages", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1727037445/V2+Series+First+Part+Tutorial+Kinetic+Control" },
     "typical": { "basis": "guess", "title": "Typical value. Yours is on the back of the Quick Start Guide." }
   },
   "travel": {
@@ -166,6 +167,29 @@
         "Jog Z down until the block no longer fits under the tip. Then jog up in steps of 0.01 inch or less until it just slides in."
       ],
       "from": "tool-length"
+    },
+    "touchReady": {
+      "steps": [
+        "Under Setup on the mill’s page, look at the work offsets. X, Y, Z, A and B must all be zero under G54 and G92. Leave them at zero the whole time.",
+        "Under Manual, type G54 G43 H{number} in the command bar and press enter. Setup then shows this tool as the active one, with its length.",
+        "In the Jog menu, set the jog mode to Joint. Above the numbers, choose Position."
+      ],
+      "from": "first-part"
+    },
+    "touch": {
+      "steps": [
+        "Come closer in steps of 0.01 inch. Stop when a strip of paper only just fits in between.",
+        "Hold the paper there. Go on in steps of 0.001 inch until the tool pinches it."
+      ],
+      "from": "first-part"
+    },
+    "run": {
+      "steps": [
+        "Under Production on the mill’s page, upload the file. Then open it with the folder button, and check its name.",
+        "Press Cycle Start. The program stops often to let you look. Press Cycle Start again to go on.",
+        "Feed Hold only stops the movement, not the spindle. Reset stops both. The red button on the mill stops everything."
+      ],
+      "from": "first-part"
     },
     "tableOffset": {
       "steps": ["Look on the back of your Quick Start Guide for “Measured B-table offset”. It is about 0.8 to 0.9 inch.", "No guide? Penta can look it up for your machine."],

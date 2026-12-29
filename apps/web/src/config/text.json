@@ -1339,6 +1339,128 @@
       }
     }
   },
+  "mill": {
+    "title": "At the mill, step by step",
+    "intro": "Do this once the simulator finds no problems. It takes you from the clamped blank to the first cut. None of it has been tried on a real mill yet, so go slowly.",
+    "groups": {
+      "touch": "Touch off and correct",
+      "cut": "Save, try and cut"
+    },
+    "skipped": "Not done yet:",
+    "from": "The mill’s own steps are from",
+    "steps": {
+      "setup": "Mount and measure everything",
+      "ready": "Get ready to touch the blank",
+      "top": "Touch the top",
+      "left": "Touch the left side",
+      "right": "Touch the right side",
+      "front": "Touch the front",
+      "back": "Touch the back",
+      "level": "Touch the top with the side of the tool",
+      "correct": "Correct the setup",
+      "save": "Save the corrected gcode",
+      "practice": "Do a run without cutting",
+      "cut": "Cut the part"
+    },
+    "touch": {
+      "intro": "You touch the blank with the tool and type in what the mill shows. The app then works out where the blank really is, and corrects Setup.",
+      "introBar": "You touch the bar with the tool and type in what the mill shows. The app then corrects its height, and checks that it stands in the middle.",
+      "tool": "Tool that touches",
+      "paper": "Thickness of your paper",
+      "paperNote": "Printer paper is about 0.1 mm.",
+      "fitted": "Leave {tool} in the mill, as you measured it. The mill’s list has it as tool {number}. Keep the spindle off until the first cut.",
+      "zero": "Don’t press Set or zero anything on the mill, even if its own guide tells you to. The gcode counts from the centre of rotation, and stops if a work offset isn’t zero.",
+      "slow": "Before every move, check which axis and which step size are chosen. One large step can break the tool.",
+      "angle": "{letter} to {n}",
+      "and": " and ",
+      "away": "Pull the tool away before the table turns. First move Z back as far as it goes. Then move X to {x} and Y to {y}.",
+      "turn": "Then turn {angles}. Watch that nothing touches.",
+      "missing": "First measure these under Setup:",
+      "tooLow": "Too little of the blank stands above what holds it, so the tool can’t touch its sides safely. Measure with calipers only, or clamp the blank higher.",
+      "beyond": "The mill can’t reach this far with this blank: {names}. Skip touching off, and measure with calipers only.",
+      "either": "{n} (or {other}, if your screen leaves out the length of the tool)",
+      "ways": {
+        "plus": "plus",
+        "minus": "minus"
+      },
+      "where": {
+        "left": "to the left",
+        "right": "to the right",
+        "front": "at the front",
+        "back": "at the back"
+      },
+      "how": {
+        "top": [
+          "Keep the tip well clear of the blank in Z. Move X to about {x} and Y to about {y}, which is just inside the front edge.",
+          "Now bring the tip to the top of the blank: move Z in the minus direction."
+        ],
+        "side": [
+          "First move Z in the plus direction until the tip is clear of the whole blank. Then move X to about {x} and Y to about {y}, but stay 10 mm or more further out in {axis}. The tool is now {where} of the blank, on its {axis} {away} side, as the tool sees it in the drawing.",
+          "Look from the side and bring Z in until the tip is {below} past the top edge. Z then shows about {z}.",
+          "Turn the spindle by hand until a cutting edge faces the blank. Then move {axis} in the {way} direction, toward the blank."
+        ],
+        "level": [
+          "Move {axis} in the {away} direction until the whole tool is higher than the blank. Move X to about {x}.",
+          "Bring Z in until the tip is {below} past the {edge} edge of the blank. Z then shows about {z}.",
+          "Turn the spindle by hand until a cutting edge faces the blank. Then bring the side of the tool onto the top: move {axis} in the {way} direction."
+        ]
+      },
+      "leave": "Type the number in below. Then move the tool away from the blank, back the way it came.",
+      "expect": "Going by Setup, it touches at about {axis} {n}. The blank can be a little further or nearer, so trust the paper and not this number.",
+      "read": "{axis} on the mill’s screen",
+      "fine": "That is close to what Setup says.",
+      "doubts": {
+        "inches": "This looks like inches. Choose inch, then enter it again.",
+        "millimetres": "This looks like millimetres. Choose mm, then enter it again.",
+        "far": "This is {n} mm from where Setup puts the blank. Check the minus sign, the axis and the work offsets. If they are right, measure the blank and its place again.",
+        "size-x": "The left and right touches are {n} mm further apart or closer together than the width in Setup. Touch both again, or measure the width again.",
+        "size-y": "The front and back touches are {n} mm further apart or closer together than the depth in Setup. Touch both again, or measure the depth again.",
+        "length": "The tip and the side of the tool find the top {n} mm apart. Most likely the tool length is wrong, or the tool has slipped. Measure its length again, then touch the top again. A top that isn’t flat can do this too.",
+        "off-centre": "The bar stands {n} mm beside the middle of the table. Take it out, clean the collet and clamp it again. The app doesn’t correct this."
+      },
+      "open": "First do these:",
+      "nothingChanged": "Setup hasn’t changed. While this is so, no gcode can be saved.",
+      "change": "{now}, becomes {next}",
+      "large": "That is up to {n} mm off, which is a lot. The vise was measured the same way, so measure the jaws and the place of the vise again too. The mill can’t check those by touching the blank.",
+      "largeBar": "That is up to {n} mm off, which is a lot. The collet nut was measured the same way, so measure its height again too. The mill can’t check that by touching the bar.",
+      "correct": "Correct Setup",
+      "correctNote": "The app then plans the cut again and simulates it. Gcode that you saved before is no longer right.",
+      "corrected": "Setup now says the same as the mill."
+    },
+    "save": {
+      "how": "The simulator checks the corrected setup first. Save this gcode, and delete older files of this job from the mill.",
+      "changed": "The gcode has changed since you last saved it. Save it again, and don’t run the old file."
+    },
+    "practice": {
+      "intro": "This file makes every stop, tool change and turn of the real job. The spindle stays off, and each tool goes once around above the blank. Leave the blank clamped.",
+      "save": "Save the run without cutting",
+      "saveOf": "Save run {i} without cutting",
+      "file": "no-cut",
+      "notReady": "The job itself has to be ready first.",
+      "blocked": "Even above the blank, this run would hit something. Check under Setup what stands higher than the blank.",
+      "time": "About {n} minutes, without the stops.",
+      "two": "This job has two programs. Do run 1 before the first program. Do run 2 after you have turned the blank over, before the second.",
+      "look": [
+        "At each stop, read the message on the mill’s page, and check what it asks before you go on.",
+        "The right side must face the tool each time. The tip must stay above the blank, and the holder clear of what holds it."
+      ],
+      "wrong": "Keep a hand on the red button. If anything is wrong, press it and don’t cut. This run doesn’t go down beside the blank, so only the simulator has checked those moves.",
+      "worked": "It all went right"
+    },
+    "cut": {
+      "before": [
+        "Put on safety glasses. Keep hands, hair and sleeves away from the tool and the table.",
+        "Pull on the blank once more. It must not move at all."
+      ],
+      "during": [
+        "Open the file of the job, not the run without cutting.",
+        "Stay with the mill, with a hand near the red button. Watch the first cut of every tool and every side.",
+        "If it sounds different, smells hot or anything moves, press Reset. Don’t reach in while the tool turns."
+      ],
+      "after": "When it is done, let the spindle stop before you reach in. Under Make you can take pictures and write down how the cut went.",
+      "finish": "Back to Make"
+    }
+  },
   "make": {
     "save": "Save the gcode",
     "under": {
@@ -1361,7 +1483,8 @@
     "noPlan": "This job can’t be saved, because it can’t be cut as it is. See what to change under",
     "guesses": "{n} of {all} measurements are still guesses. You can save the gcode once all of them are yours.",
     "doubts": "Some of your measurements can’t be right. Look for the red notes, then you can save the gcode.",
-    "first": "Before the first cut, run it on the mill without a blank, and keep a hand on the stop button.",
+    "gcode": "The gcode",
+    "first": "Before the first cut, follow the steps above: touch the blank, correct the setup and do a run without cutting.",
     "pictures": "Take pictures",
     "change": {
       "title": "Test a tool change first",

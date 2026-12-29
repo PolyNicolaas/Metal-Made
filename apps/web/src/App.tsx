@@ -15,6 +15,7 @@ import { useAdvice } from './job/use-advice';
 import { useCuts } from './job/use-cuts';
 import { useComparison } from './job/use-comparison';
 import { useJob } from './job/use-job';
+import { useMilled } from './job/use-milled';
 import { useGuided } from './job/use-guided';
 import { useUnits } from './job/use-units';
 import { useChangeTested } from './job/use-change-tested';
@@ -25,6 +26,8 @@ import { CameraScreen } from './screens/CameraScreen';
 import { Materials } from './screens/Materials';
 import type { Way } from './screens/Lie';
 import { MakeScreen } from './screens/MakeScreen';
+import { millSteps } from './screens/mill-steps';
+import { MillStepScreen } from './screens/MillStepScreen';
 import { PartScreen } from './screens/PartScreen';
 import { PicturesScreen } from './screens/PicturesScreen';
 import { PlanScreen } from './screens/PlanScreen';
@@ -69,6 +72,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const job = useJob(storage, catalog, mill, part.part);
   const change = useChangeTested(storage, mill);
   const cuts = useCuts(storage);
+  const milled = useMilled(storage);
   const units = useUnits(storage, mill);
   const guided = useGuided(storage);
   const camera = useCamera(cameras, storage, mill, job.settled, place === CAMERA || place === PICTURES);
@@ -81,13 +85,17 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   };
   const partName = part.fileName?.replace(/\.[^.]*$/, '') ?? '';
   const planned = place !== 'part' && place !== WORKSHOP && place !== MATERIALS && place !== CAMERA;
-  const setup = place === 'setup' && job.settled ? setupSteps(job.job, measurementsFor(mill, job.job)) : null;
-  const setupStep = setup?.find((s) => s.id === spot);
+  const setup = (place === 'setup' || place === 'make') && job.settled ? setupSteps(job.job, measurementsFor(mill, job.job)) : null;
+  const setupStep = place === 'setup' ? setup?.find((s) => s.id === spot) : undefined;
+  // while the blank is being touched, every number would start a new plan
+  const touching = place === 'make' && spot !== null && (spot.startsWith('touch') || spot === 'correct');
   // a toolpath for every number on the way would only keep a phone busy
-  const planning = usePlan(job, partName, planned && !setupStep && !job.job.asAdvised);
+  const planning = usePlan(job, partName, planned && !setupStep && !touching && !job.job.asAdvised);
   const advice = useAdvice(job, catalog, place === 'part' || place === 'plan' || (planned && job.job.asAdvised));
   // without the advice a new part has no plan, so what stops the one stops the other
   const plan = job.job.asAdvised && advice.failed ? { ...planning, busy: false, failed: advice.failed, retry: advice.retry } : planning;
+  const atMill = place === 'make' && job.settled ? millSteps(job.job, job.settled, plan, milled) : [];
+  const millStep = atMill.find((s) => s.id === spot);
   const comparison = useComparison(job);
   const cutPictures = useCutPictures(camera, pictures);
   const partCheck = usePartCheck(camera, mill, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));
@@ -152,6 +160,8 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
         </main>
       ) : setup && setupStep && job.settled ? (
         <SetupStepScreen key={setupStep.id} step={setupStep} steps={setup} state={job} settled={job.settled} catalog={catalog} units={units} guided={guided.on} />
+      ) : millStep && job.settled ? (
+        <MillStepScreen key={millStep.id} step={millStep} steps={atMill} state={job} units={units} plan={plan} settled={job.settled} partName={partName} change={change} milled={milled} />
       ) : (
         <main className="job">
           <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} pick={place === 'part' && pointing ? { way: text.plan.faces[pointing].toLowerCase(), onPick: point } : null} />
@@ -170,11 +180,11 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             ) : place === 'simulate' ? (
               <SimulateScreen plan={plan} under={under} onUnder={setFirst} playback={playback} settled={job.settled} comparison={comparison} />
             ) : (
-              <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} cuts={cuts} />
+              <MakeScreen steps={atMill} mounted={setup?.every((s) => s.done) ?? false} milled={milled} plan={plan} settled={job.settled} partName={partName} change={change} cuts={cuts} />
             )}
             {next && part.part && (
               <p className="next">
-                <a className={setup?.some((s) => !s.done) ? 'button' : 'main button'} href={`#${next}`}>
+                <a className={place === 'setup' && setup?.some((s) => !s.done) ? 'button' : 'main button'} href={`#${next}`}>
                   {fill(text.next, { step: text.steps[next] })}
                 </a>
               </p>
