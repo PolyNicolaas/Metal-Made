@@ -1,17 +1,14 @@
-import { multiply, turnAbout, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { cross, dot, multiply, turnAbout, unit, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { laid, type Job } from './job';
 
 const ALIKE = Math.cos((0.5 * Math.PI) / 180);
 const SAME_LEVEL = 0.02; // mm
 const DECIMALS = 12;
 
-const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const corner = (t: Triangles, i: number): Point => [t[i]!, t[i + 1]!, t[i + 2]!];
 
 /** Makes both the length and the direction of a turn exact again, so that many small turns never stretch or skew the part. */
 function tidy(m: Matrix): Matrix {
-  const unit = (p: Point): Point => p.map((v) => v / Math.hypot(...p)) as Point;
   const x = unit([m[0], m[1], m[2]]);
   const z = unit(cross(x, [m[3], m[4], m[5]]));
   // adding 0 turns -0 into 0

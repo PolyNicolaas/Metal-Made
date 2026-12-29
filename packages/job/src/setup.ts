@@ -1,6 +1,7 @@
 import type { Mill } from '@metal-made/catalog';
 import { toolMeasurements, type Clamp, type ClampMeasurement, type Job, type JobTool, type Measurement, type Reading, type SetupTask, type ToolMeasurement, type ToolReading } from './job';
-import { extrasChecked, type SettledJob, type SettledTool } from './settle';
+import { extrasChecked, type SettledJob } from './settle';
+import type { SettledTool } from './settle-tools';
 import start from './starting-values.json';
 
 /** What each number that can't be measured in one go is worked out from. */

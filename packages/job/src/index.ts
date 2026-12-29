@@ -1,5 +1,9 @@
 export * from './job';
-export * from './settle';
+export { sourceOfCutting, suggestCutting } from './cutting';
+export { gcodeJob, planInput, simulatorInput, underInput } from './hand-over';
+export { extrasChecked, measurementsFor, settle, type SettledJob } from './settle';
+export { looksDown, sideFor } from './settle-sides';
+export { isLooselyHeld, type SettledTool } from './settle-tools';
 export * from './cuts';
 export * from './setup';
 export { adviceInput, followAdvice, hasMore, layAdvised, startAdvised, toolAdvised } from './advice';

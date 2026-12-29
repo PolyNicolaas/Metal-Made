@@ -3,7 +3,8 @@ import { reachOf } from '@metal-made/advice';
 import { isRound, madeForOther, mayCut, toolsToPlanWith, type Catalog, type Tool } from '@metal-made/catalog';
 import { deepestByStickOut, inverse, lowestByTravel, move, multiply, type Triangles } from '@metal-made/toolpath';
 import { laid, otherTool, type Job } from './job';
-import { sideFor, type SettledJob } from './settle';
+import type { SettledJob } from './settle';
+import { sideFor } from './settle-sides';
 import start from './starting-values.json';
 import { levelSides, lookOf } from './turns';
 

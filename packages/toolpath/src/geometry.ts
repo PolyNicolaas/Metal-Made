@@ -1,3 +1,5 @@
+import { unit } from './vectors';
+
 /** x, y and z of the lowest corner, then of the highest. */
 export type Box = [number, number, number, number, number, number];
 /** Three by three, row by row. */
@@ -54,11 +56,6 @@ export function turnBox(m: Matrix, b: Box): Box {
   for (let i = 0; i < 8; i++) corners.push(...apply(m, b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]));
   return boxOf(new Float32Array(corners));
 }
-
-const unit = (p: Point): Point => {
-  const size = Math.hypot(...p);
-  return [p[0] / size, p[1] / size, p[2] / size];
-};
 
 /** Counterclockwise when the line points at you. */
 export function turnAbout(about: Point, degrees: number): Matrix {
