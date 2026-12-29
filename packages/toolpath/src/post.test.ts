@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { bendOf, canCarry, growsInto, mostBend, move, postWidth, trianglesOf, turnAbout, widestPost, type Box, type Triangles } from './index';
+import { bendOf, canCarry, growsInto, mostBend, move, needsPost, postWidth, trianglesOf, turnAbout, widestPost, type Box, type Triangles } from './index';
+import { roundTriangles } from './geometry';
 
 const blocks = (...boxes: Box[]): Triangles => new Float32Array(boxes.flatMap((b) => [...trianglesOf(b)]));
 
@@ -33,14 +34,30 @@ it('asks for a post that is just stiff enough', () => {
   expect(bendOf([{ from: 0, to: 12, inertia: width ** 4 / 12 }], 42, push)).toBeCloseTo(mostBend, 6);
   expect(postWidth(12, 30, { force: 1, stiffness: 1e6 })).toBe(6); // stiff enough, but never this slender
 });
-it('grows into a part that stands on an edge, no further than it has to', () => {
-  const onEdge = move(blocks([0, 0, 0, 20, 20, 20]), turnAbout([1, 0, 0], 45));
-  const [thin, wide] = [widestPost(onEdge, 5), widestPost(onEdge, 10)];
+it('stands under one slanted face of a tilted part, clear of its edges', () => {
+  const tilted = move(blocks([0, 0, 0, 30, 30, 20]), turnAbout([1, 0, 0], 35));
+  const post = widestPost(tilted, 10);
+  expect([needsPost(post), growsInto(post), post.slanted, post.round]).toEqual([true, false, true, false]);
+  expect(post.width).toBe(10);
+  // the edge it stands on is at Y 0, and the end of the post follows the slope of the face
+  expect(post.centre[1] - 5).toBeGreaterThanOrEqual(0.5);
+  expect(post.rise).toBeCloseTo((post.centre[1] + 5) * Math.tan((35 * Math.PI) / 180) + 0.1, 3);
+  // as near to under the middle of its weight as it can
+  const middle = 15 * Math.cos((35 * Math.PI) / 180) - 10 * Math.sin((35 * Math.PI) / 180);
+  expect(Math.abs(post.centre[1] - middle)).toBeLessThan(2);
+});
+it('stays out of a pocket above the slanted face', () => {
+  const block = blocks([0, 0, 0, 30, 30, 4], [0, 0, 4, 30, 6, 20], [0, 24, 4, 30, 30, 20], [0, 6, 4, 6, 24, 20], [24, 6, 4, 30, 24, 20]);
+  const post = widestPost(move(block, turnAbout([1, 0, 0], 35)), 12);
+  expect(post.slanted && post.rise > 20).toBeFalsy();
+});
+it('grows into a round side, no further than it has to', () => {
+  const rod = move(roundTriangles([-10, -10, 0, 10, 10, 30]), turnAbout([1, 0, 0], 90));
+  const [thin, wide] = [widestPost(rod, 5), widestPost(rod, 10)];
   expect([growsInto(thin), thin.round, growsInto(widestPost(blocks([0, 0, 0, 20, 20, 20])))]).toEqual([true, false, false]);
   expect(thin.width).toBeGreaterThanOrEqual(5);
   expect(wide.width).toBeGreaterThanOrEqual(10);
-  // at 45 degrees it is as wide as twice its height above the edge
-  expect(thin.rise).toBeLessThan(5 / 2 + 1);
+  expect(thin.rise).toBeLessThan(1.5);
   expect(wide.rise).toBeGreaterThan(thin.rise);
 });
 it('never comes out of the top of a thin part that leans over', () => {

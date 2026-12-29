@@ -1,4 +1,4 @@
-import { boxOf, canCarry, growsInto, move, multiply, postBend, postWidth, SAME, turnAbout, TURNED_OVER, widestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { boxOf, canCarry, growsInto, move, multiply, needsPost, postBend, postWidth, SAME, turnAbout, TURNED_OVER, bestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { angledLooks } from './angles';
 import rules from './rules.json';
 
@@ -118,6 +118,8 @@ export interface Carry {
   stiffness: number;
 }
 export interface Hold {
+  /** Whether only a post holds the part this way. */
+  needed: boolean;
   /** How far that post grows into the part. That spot has to be finished by hand. */
   intoPart: number;
   /** How far the top of the part moves when it is cut from these level sides, as a share of the most it may move. */
@@ -126,12 +128,12 @@ export interface Hold {
 export function holdOf(triangles: Triangles, { height, thin, ...push }: Carry): Hold {
   const b = boxOf(triangles);
   const tall = b[5] - b[2];
-  const room = widestPost(triangles, postWidth(height, tall, push));
-  if (!canCarry(room)) return { intoPart: 0, bend: () => Infinity };
+  const room = bestPost(triangles, postWidth(height, tall, push));
+  if (!canCarry(room)) return { needed: needsPost(room), intoPart: 0, bend: () => Infinity };
   const bend = (looks: Point[]) => {
     // from the front and back alone, nothing cuts the post thinner that way
     const across = (k: 0 | 1) => looks.every((l) => Math.abs(l[k]) < LEVEL);
     return postBend(room, across(0) ? b[4] - b[1] : across(1) ? b[3] - b[0] : 0, thin, tall, push);
   };
-  return { intoPart: growsInto(room) ? room.rise : 0, bend };
+  return { needed: needsPost(room), intoPart: growsInto(room) ? room.rise : 0, bend };
 }

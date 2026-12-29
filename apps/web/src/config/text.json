@@ -457,6 +457,7 @@
       "underNone": "The underside of this part has no holes or hollows, so one program is enough.",
       "postWidth": "Width of the post",
       "postRound": "This part is hollow underneath, so the post is round and as wide as fits, {width} mm. The whole rim then stands on it.",
+      "postSlanted": "The post stands under one slanted face, clear of its edges. Saw it off along that face, then sand the face flat.",
       "postInto": "This part stands on an edge, a corner or a round side, so the post grows {height} mm into it to hold it. After sawing the post off, finish that spot by hand.",
       "postMissing": "A post would keep the tool clear of the vise, but none that is strong enough fits under the part this way. Lay it on a wider flat face if you can.",
       "postNote": "At most {widest} mm fits under this part.",

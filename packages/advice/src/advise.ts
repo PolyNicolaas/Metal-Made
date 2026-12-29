@@ -1,4 +1,4 @@
-import { apply, boxOf, canCarry, growsInto, inverse, move, widestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, canCarry, inverse, move, needsPost, widestPost, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { facings, holdOf, steppedShare, waysToLie, type Carry } from './lies';
 import rules from './rules.json';
 import { stepFor } from './steps';
@@ -147,7 +147,7 @@ export function waysFor(input: AdviceInput): Way[] {
     const held = () => {
       const hold = holdOf(triangles, input.carry);
       // cut from above alone, a part stays on the whole width of the blank
-      const bend = sides.length || hold.intoPart ? hold.bend(level) : 0;
+      const bend = sides.length || hold.needed ? hold.bend(level) : 0;
       return { ...shape, bend, intoPart: hold.intoPart, cost: cost + (hold.intoPart ? r.byHand : 0) + r.loose * Math.min(1, Math.max(0, bend - 1)) };
     };
     return { ...shape, held };
@@ -212,7 +212,7 @@ export function advise(input: AdviceInput): Advice {
     addSides: sidesFor(new Survey(triangles, rules.survey.coarseCells, rules.survey.beside), input, first, chosen).sides,
     tool: tools.length === 1 && own && (best.left < own.left - rules.tool.spare || (best.tool.diameter > first.diameter && best.left <= own.left + rules.survey.leastSpot)) ? { id: best.tool.id, left: best.left, leftNow: own.left } : null,
     // a part that stands on an edge or a corner has nothing else to hold it
-    post: (low.count > 0 || growsInto(room)) && roomForPost,
+    post: (low.count > 0 || needsPost(room)) && roomForPost,
     postMissing: low.count > 0 && !roomForPost,
     step: input.canTurn ? stepFor(triangles, sides.map((s) => s.look)) : null,
     corner: [box[0], box[1], box[2]],
