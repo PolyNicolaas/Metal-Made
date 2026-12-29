@@ -1,5 +1,5 @@
 import { loadCatalog, type Mill } from '@metal-made/catalog';
-import { writeFiles } from '@metal-made/gcode';
+import { writeFiles, writePractice } from '@metal-made/gcode';
 import { emptyJob, gcodeJob, planInput, settle, simulatorInput, underInput, type Job } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
 import { plan, type Triangles } from '@metal-made/toolpath';
@@ -28,6 +28,8 @@ it('reaches the lower inside edge of a ring from below, with two programs that p
   const run = (before: typeof first.left | null) => simulate(files, { ...simulatorInput(own, made), before });
   const [alone, both] = [run(null), run(first.left)];
   expect([...first.issues, ...both.issues].filter((i) => i.level === 'problem')).toEqual([]);
+  // both runs without cutting stay clear of a whole blank
+  for (const [p, half] of [[below, 'under'], [made, 'turned']] as const) expect(simulate(writePractice(p, { ...job, half }), { ...simulatorInput(own, p), goesOn: true }).issues.filter((i) => i.level === 'problem')).toEqual([]);
   expect(both.bend).toBeLessThan(0.02);
   const insideEdge = ({ comparison: { mesh, off } }: typeof both) => {
     const p = mesh.positions;

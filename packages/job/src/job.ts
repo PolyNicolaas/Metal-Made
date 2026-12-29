@@ -50,7 +50,20 @@ const clamp = z.strictObject({
   centreY: spot.nullable(),
 });
 /** Tasks of the setup that the person says are done. */
-const done = z.strictObject({ ready: z.boolean(), mount: z.boolean(), level: z.boolean(), clamp: z.boolean(), extras: z.boolean().default(false) });
+const done = z.strictObject({ ready: z.boolean(), mount: z.boolean(), level: z.boolean(), clamp: z.boolean(), extras: z.boolean().default(false), touch: z.boolean().default(false) });
+/** What the mill showed when the tool touched each face of the clamped blank. `level` is the top again, with the table on edge. */
+const touch = z.strictObject({
+  /** The place in the job of the tool that touches. */
+  tool: z.number().int().nonnegative(),
+  /** Thickness of the paper between the tool and the blank. */
+  paper: above.nullable(),
+  top: spot.nullable(),
+  left: spot.nullable(),
+  right: spot.nullable(),
+  front: spot.nullable(),
+  back: spot.nullable(),
+  level: spot.nullable(),
+});
 
 /** Cutting values the person changed. Null follows the material and tool. */
 export const cutting = z.strictObject({
@@ -70,7 +83,13 @@ export const cutting = z.strictObject({
 
 const noReadings = nothing(Object.keys(readings.shape) as Reading[]);
 const noToolReadings = nothing(Object.keys(toolReadings.shape) as ToolReading[]);
-const nothingDone: z.infer<typeof done> = { ready: false, mount: false, level: false, clamp: false, extras: false };
+const nothingDone: z.infer<typeof done> = { ready: false, mount: false, level: false, clamp: false, extras: false, touch: false };
+
+export type Touches = z.infer<typeof touch>;
+export type TouchKey = Exclude<keyof Touches, 'tool' | 'paper'>;
+/** In the order they are touched, so that the table turns only once. */
+export const touchKeys: readonly TouchKey[] = ['top', 'left', 'right', 'front', 'back', 'level'];
+export const untouched: Touches = { tool: 0, paper: null, ...nothing(touchKeys) };
 
 /** One tool of the job. Null follows the app's suggestion. */
 const jobTool = z.strictObject({
@@ -140,6 +159,7 @@ export const jobSchema = z.strictObject({
   fixtureId: id.default(null),
   /** What the vise's own box leaves out, such as clamps, screws and handles. */
   clamps: z.array(clamp).default([]),
+  touch: touch.default(untouched),
 });
 export type Job = z.infer<typeof jobSchema>;
 export type Measurement = keyof Job['measured'];
@@ -167,6 +187,7 @@ export const emptyJob: Job = {
   done: nothingDone,
   fixtureId: null,
   clamps: [],
+  touch: untouched,
 };
 
 /** The same job without what the improvements change about the cut. */
@@ -185,7 +206,8 @@ export const laid = (job: Job, turned: Matrix): Job => ({
     centreY: null,
   },
   readings: { ...job.readings, blankLeft: null, blankFront: null },
-  done: { ...job.done, clamp: false, extras: false },
+  done: { ...job.done, clamp: false, extras: false, touch: false },
+  touch: untouched,
 });
 
 /** The same place in the job for another tool. The old one's length and speeds would be wrong for it. */
@@ -202,7 +224,8 @@ export const forNewPart = (job: Job): Job => ({
   asAdvised: true,
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
   readings: { ...job.readings, blankLeft: null, blankFront: null },
-  done: { ...job.done, ready: false, level: false, clamp: false, extras: false },
+  done: { ...job.done, ready: false, level: false, clamp: false, extras: false, touch: false },
+  touch: untouched,
 });
 
 /** The same job with a round bar in this fixture, or with a block in the vise. Whatever holds the blank has to be mounted and measured again. */
@@ -215,8 +238,9 @@ export const heldIn = (job: Job, fixtureId: string | null): Job =>
         improve: { ...job.improve, ...(fixtureId !== null && { under: false }) },
         measured: { ...nothing(measurements), tableOffset: job.measured.tableOffset },
         readings: noReadings,
-        done: { ...job.done, mount: false, level: false, clamp: false, extras: false },
+        done: { ...job.done, mount: false, level: false, clamp: false, extras: false, touch: false },
         clamps: [],
+        touch: untouched,
       };
 
 /** Another mill has its own sides, table and tool lengths. What belongs to the part and the cut stays. */
@@ -230,6 +254,7 @@ export const forNewMill = (job: Job): Job => ({
   readings: noReadings,
   done: nothingDone,
   clamps: [],
+  touch: untouched,
 });
 
 /** Before a job could have several tools, its one tool was spread over the job. */

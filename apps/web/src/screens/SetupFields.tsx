@@ -21,7 +21,7 @@ import {
   type Measurement,
   type SettledJob,
   type SetupStep,
-  type SetupTask,
+  type MountTask,
   type WorkedOut,
 } from '@metal-made/job';
 import { createContext, useContext, useState } from 'react';
@@ -84,20 +84,20 @@ export const HowLink = ({ step, settled }: { step: SetupStep; settled: SettledJo
   ) : null;
 
 /** Instructions from the mill's own file or that of a fixture, and where they come from. */
-function FromCatalog({ entry, told, before = [], after = [] }: { entry: CatalogEntry; told: Told; before?: string[]; after?: string[] }) {
+export function FromCatalog({ entry, told, before = [], after = [], label = t.from }: { entry: CatalogEntry; told: Told; before?: string[]; after?: string[]; /** Says what comes from there, when most of the steps don't. */ label?: string }) {
   const source = sourceOf(entry, told);
   if (useContext(Brief)) return null;
   return (
     <>
       <Steps steps={[...before, ...told.steps, ...after]} />
       <p className="soft">
-        {t.from}: {source.url ? <a href={source.url}>{source.title}</a> : source.title}
+        {label}: {source.url ? <a href={source.url}>{source.title}</a> : source.title}
       </p>
     </>
   );
 }
 
-function Task({ task, state: { job }, settled }: Props & { task: SetupTask }) {
+function Task({ task, state: { job }, settled }: Props & { task: MountTask }) {
   const { mill, bar, measured, suggested, guesses } = settled;
   if (task === 'mount' && bar) return <FromCatalog entry={bar.fixture} told={bar.fixture.guide.mount} />;
   if (task === 'mount' || task === 'level') return <FromCatalog entry={mill} told={task === 'mount' ? mill.guide.mountVise : mill.guide.facing} />;

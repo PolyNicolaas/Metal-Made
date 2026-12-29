@@ -1,6 +1,7 @@
 {
   "title": "{part} for {mill}",
   "untested": "UNTESTED on a real machine. Simulate it, then run it in the air first.",
+  "practice": "NO-CUT RUN. The spindle stays off, and every tool stays above the blank.",
   "beta": "BETA: nobody has cut {material} with this app yet. Stay beside the mill and keep a hand on the stop button.",
   "firstFile": "File {file} of {files}. Run them in order, and leave the blank where it is in between.",
   "nextFile": "File {file} of {files}. Run it only after file {before} has finished. Do not move the blank in between.",

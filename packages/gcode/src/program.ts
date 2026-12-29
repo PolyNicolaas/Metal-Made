@@ -51,6 +51,7 @@ function describe({ comment }: Writer, plan: Plan, job: GcodeJob, sides: Piece[]
   comment(words.title, { part: job.part, mill: mill.name });
   if (part) comment(part.file > 1 ? words.nextFile : words.firstFile, { ...part, before: part.file - 1 });
   if (job.half) comment(words[job.half].title);
+  if (job.practice) comment(words.practice);
   comment(words.untested);
   if (job.beta) comment(words.beta, { material: job.materialName });
   if (job.guesses) comment(words.guesses, { n: job.guesses });
@@ -61,6 +62,7 @@ function describe({ comment }: Writer, plan: Plan, job: GcodeJob, sides: Piece[]
   if (mill.turning.length) comment(words.rotation, { offset: short(job.tableOffset) });
   comment(words.centre, { x: short(stock.centre[0]), y: short(stock.centre[1]) });
   for (const tool of tools) comment(words.tool, toolWords(tool));
+  if (job.practice) return;
   if (plan.post) {
     const [x0, y0, z0, x1, y1] = plan.post.box;
     comment(plan.post.round ? words.roundPost : words.post, { x: short(x1 - x0), y: short(y1 - y0), z: short(plan.part[2] - z0) });

@@ -1,4 +1,4 @@
-import { writeFiles, type GcodeJob } from '@metal-made/gcode';
+import { writeFiles, writePractice, type GcodeJob } from '@metal-made/gcode';
 import { simulatorInput, underInput, type SettledJob } from '@metal-made/job';
 import { simulate, type Simulation, type SimulatorInput } from '@metal-made/simulator';
 import { plan, type Plan, type PlanInput, type SidePlan } from '@metal-made/toolpath';
@@ -24,6 +24,8 @@ export interface PlanAnswer extends ProgramAnswer {
 export interface SimulatedProgram {
   input: SimulatorInput;
   result: Omit<Simulation, 'left'>;
+  /** The same program without a cut, above the blank. Null when even that would hit something. */
+  practice: { gcode: string; seconds: number } | null;
 }
 export interface SimulatedJob extends SimulatedProgram {
   under: SimulatedProgram | null;
@@ -47,12 +49,15 @@ answerWith<PlanRequest>({ doing: 'plan' }, ({ input, gcode: job, settled }, star
   if (!canRun(answer)) return;
   starts({ doing: 'simulate' });
   // only the text goes in, so the simulator checks the plan instead of repeating it
-  const run = (files: string[], input: SimulatorInput) => {
+  const run = (files: string[], input: SimulatorInput, made: Plan, half?: GcodeJob['half']) => {
     const { left, ...result } = simulate(files, input);
-    return { left, program: { input, result } };
+    const gcode = writePractice(made, half ? { ...job, half } : job);
+    // it never touches the blank, so what an earlier program took from it makes no difference
+    const { issues, seconds } = simulate(gcode, { ...input, before: null, goesOn: true });
+    return { left, program: { input, result, practice: issues.some((i) => i.level === 'problem') ? null : { gcode, seconds } } };
   };
-  const under = below && run(answer.under!.files, { ...simulatorInput(settled, below), goesOn: true });
-  const { program } = run(answer.files, { ...simulatorInput(settled, made), before: under ? under.left : null });
+  const under = below && run(answer.under!.files, { ...simulatorInput(settled, below), goesOn: true }, below, 'under');
+  const { program } = run(answer.files, { ...simulatorInput(settled, made), before: under ? under.left : null }, made, below ? 'turned' : undefined);
   // what the first one left has done its work, and is large
   send({ simulated: { ...program, input: { ...program.input, before: null }, under: under && under.program } });
 });

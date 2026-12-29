@@ -1,6 +1,6 @@
 import type { Mill } from '@metal-made/catalog';
 import { expect, it } from 'vitest';
-import { emptyJob, emptyTool, enterMeasured, enterReading, enterToolMeasured, enterToolReading, doubtsAbout, forNewPart, hasDoubts, heldBy, laid, measurements, otherTool, setupSteps, unitSlip, type Job, type Measurement, type SettledJob } from './index';
+import { emptyJob, emptyTool, enterMeasured, enterReading, enterToolMeasured, enterToolReading, doubtsAbout, forNewPart, hasDoubts, heldBy, laid, measurements, otherTool, setupSteps, unitSlip, untouched, type Job, type Measurement, type SettledJob } from './index';
 
 const mill = { turning: [{}] } as unknown as Mill;
 const flat = { turning: [] } as unknown as Mill;
@@ -41,7 +41,7 @@ it('asks for the tool length again when the tool sticks out differently or is an
 });
 
 it('asks for the blank again when the part is turned or another one is opened', () => {
-  const placed = enterMeasured(enterReading(vise({ ...emptyJob, done: { ready: true, mount: true, level: true, clamp: true, extras: true } }), mill, 'blankLeft', 10), mill, 'stockX', 36);
+  const placed = enterMeasured(enterReading(vise({ ...emptyJob, done: { ready: true, mount: true, level: true, clamp: true, extras: true, touch: true } }), mill, 'blankLeft', 10), mill, 'stockX', 36);
   for (const next of [laid(placed, emptyJob.turned), forNewPart(placed)]) {
     expect([next.measured.centreX, next.readings.blankLeft, next.done.clamp, next.measured.viseCentreX]).toEqual([null, null, false, 2]);
   }
@@ -84,7 +84,7 @@ it('finds a number that can’t be right, wherever it is', () => {
   const good = { ...measured, stockX: 30, stockY: 30, stockZ: 30, stockTop: 50, jawTop: 26 };
   const tool = (stickOut: number, offset: number) => ({ measured: { stickOut, offset }, suggested: { measured: { stickOut: 26, offset: -77 } } });
   const doubts = (change: Partial<typeof good>, own = tool(26, -77)) =>
-    hasDoubts({ measured: { ...good, ...change }, suggested: { measured: good }, guesses: [], partSize: [20, 20, 20], tools: [own] } as unknown as SettledJob);
+    hasDoubts({ measured: { ...good, ...change }, suggested: { measured: good }, guesses: [], partSize: [20, 20, 20], tools: [own], touch: untouched } as unknown as SettledJob);
   expect(doubts({})).toBe(false);
   expect(doubts({ stockX: 19 })).toBe(true); // smaller than the part
   expect(doubts({ jawTop: 19 })).toBe(true); // the blank hangs above the jaws
