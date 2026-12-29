@@ -20,7 +20,7 @@ npm run check   # types, tests and a full build
 
 | Folder | What it holds |
 | --- | --- |
-| `catalog/` | Mills, holders, tools and materials, one JSON file each |
+| `catalog/` | Mills, tool holders, fixtures for round bar, tools and materials, one JSON file each |
 | `packages/catalog` | Reads and checks the catalog |
 | `packages/import` | Turns a STEP, 3MF or STL file into one kind of part |
 | `packages/advice` | Works out what suits a part: whether the mill can reach it, how to lay it, which sides and tool to use, and which details the tools can't make. `rules.json` says when it speaks up |
@@ -117,6 +117,19 @@ Every message under Plan says why, with the numbers behind it, then what to do, 
 - When the app itself gets stuck, it says what it was doing and why: a part of the app didn't load (`load`, usually because a new version was published while the page was open), no internet, too little memory, or a fault in the code. `apps/web/src/job/run-worker.ts` tells them apart. A worker must say what it starts on before it does anything else.
 - "Copy the details" puts the messages and the job's settings on the clipboard, without the design. Nothing is sent.
 
+## Round bar
+
+At the top of Plan, and in Setup, the person chooses between a block in the vise and a round bar in a fixture that the mill can take, such as a collet that is let into the table.
+
+- A fixture is a file in `catalog/fixtures/`, and a mill's file lists the ones that fit it. It holds the nut's size, the collets sold for it, the thinnest and thickest bar, how much of the bar has to be in the collet, how far a bar may reach below the table, and how to mount it.
+- The app suggests the thinnest sold size that leaves `besideInBar` around the part (`packages/job/src/starting-values.json`), and a length that sticks out far enough and is still held.
+- The collet puts the bar in the middle of the table, so Setup only asks for the bar's diameter and length, the top of the nut and the top of the bar.
+- The planner stays clear of a bar that is `barRoom` thicker than measured (`packages/toolpath/src/rules.json`). The simulator has its own test for what is inside a bar.
+- A bar that is too thin, too short to hold, or so long that it would stick out below the platform stops the job.
+- The camera check and "Underside first" don't work with a bar.
+- The estimate of how far the part can move counts the post and the lowest bit of the part, not a thin neck higher up.
+- Not tried on a real mill.
+
 ## Setup, step by step
 
 Setup asks for one small thing per screen, in the order it is done on the mill: the mill, the tools, the blank, the vise, and where the blank sits. The list of all steps shows what is still a guess, and lets the person go back to any number.
@@ -146,7 +159,7 @@ Under Setup, "Check with a camera" has a practice mode with a pretend camera and
 
 [js-aruco2](https://github.com/damianofalcioni/js-aruco2) (MIT) finds the printed markers.
 
-## Add a mill, tool or material
+## Add a mill, fixture, tool or material
 
 Copy a file in `catalog/`, change its values and name it after its `id`. The app picks it up by itself, and `npm test` says what is missing or wrong. With more than one mill, the workshop lets you choose, and each mill keeps its own measurements. `apps/web/src/config/job.json` names the one a new visitor starts with.
 
