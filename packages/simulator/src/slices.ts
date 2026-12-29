@@ -1,35 +1,17 @@
 import { eachSpot, type Box, type Triangles } from '@metal-made/toolpath';
+import { brace, type Joint, type Spot3 } from './frame';
 
 const CLEARLY = 1; // square mm of the design in a piece, from which it counts as part of it
 
-/** How far something moves when it is pushed at a height: a·h² − 2·b·h + c, for a push of one newton and a stiffness of one. */
-type Give = readonly [a: number, b: number, c: number];
-export const giveAt = ([a, b, c]: Give, height: number) => a * height ** 2 - 2 * b * height + c;
-
 /** One separate piece of a slice. Two prongs of a fork are two, and so are a part and the waste beside it. */
-export interface Piece {
+export interface Piece extends Joint {
   slice: number;
-  /** Resistance to bending about its weakest line, in mm to the fourth power. */
-  inertia: number;
-  middle: [x: number, y: number];
   /** Whether it holds some of what has to stay, rather than only waste. */
   stays: boolean;
   /** The way it bends most easily. */
   weakest: [x: number, y: number];
   below: Piece[];
   above: Piece[];
-  /** How everything between here and the vise gives. Null when it hangs on nothing. */
-  give: Give | null;
-}
-
-/** Two supports side by side share the push. Each bends by itself, which is less stiff than the two really are together. */
-function together(p: Give, q: Give): Give {
-  const inverse = ([a, b, c]: Give): Give => {
-    const d = a * c - b * b;
-    return [c / d, -b / d, a / d];
-  };
-  const [u, v] = [inverse(p), inverse(q)];
-  return inverse([u[0] + v[0], u[1] + v[1], u[2] + v[2]]);
 }
 
 /** What is left of the blank above the vise, in thin level slices of small cells. */
@@ -143,14 +125,17 @@ export class Slices {
         if (j < ny - 1) visit(k + nx);
       }
       const [a, b, c] = [sxx - (sx * sx) / n, syy - (sy * sy) / n, sxy - (sx * sy) / n];
-      // it bends most easily about the axis with the least inertia. Each cell has a little of its own
+      // it bends most easily about the axis with the least inertia
       const least = (a + b) / 2 - Math.hypot((a - b) / 2, c);
       const along = Math.atan2(2 * c, a - b) / 2; // the way it is longest
       found.push({
         slice,
         inertia: (Math.max(0, least) + n / 12) * cell ** 4,
         stays: kept * cell ** 2 >= CLEARLY || kept * 2 >= n,
-        middle: [box[0] + (sx / n + 0.5) * cell, box[1] + (sy / n + 0.5) * cell],
+        at: [box[0] + (sx / n + 0.5) * cell, box[1] + (sy / n + 0.5) * cell, this.heightOf(slice)],
+        area: n * cell ** 2,
+        // each cell has a little of its own
+        spread: [(a + n / 12) * cell ** 4, (b + n / 12) * cell ** 4, c * cell ** 4],
         weakest: [-Math.sin(along), Math.cos(along)],
         below: [],
         above: [],
@@ -179,19 +164,20 @@ export class Slices {
         q.above.push(p);
       }
     }
-    for (let s = 0; s < this.count; s++) for (const p of pieces[s]!) p.give = this.giveOf(p);
-    // what hangs from above is held by what it hangs from
-    for (let s = this.count - 2; s >= 0; s--) for (const p of pieces[s]!) p.give ??= p.above.find((q) => q.give)?.give ?? null;
+    brace(pieces, this.thick, (piece, spot) => this.solid(piece.at, spot));
   }
 
-  private giveOf(p: Piece): Give | null {
-    const held = p.below.flatMap((q) => (q.give ? [q.give] : []));
-    if (p.slice && !held.length) return null;
-    const [low, high] = [p.slice * this.thick, (p.slice + 1) * this.thick];
-    const own: Give = [this.thick / p.inertia, (high ** 2 - low ** 2) / 2 / p.inertia, (high ** 3 - low ** 3) / 3 / p.inertia];
-    if (!held.length) return own;
-    const under = held.reduce(together);
-    return [own[0] + under[0], own[1] + under[1], own[2] + under[2]];
+  /** How much of the way between two spots goes through what stands at the height of the first. Never none, so that it still holds. */
+  private solid(from: Spot3, to: Spot3): number {
+    const { nx, cell, box, of } = this;
+    const start = this.sliceAt(from[2]) * nx * this.ny;
+    const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / cell) + 1;
+    let n = 0;
+    for (let k = 0; k < steps; k++) {
+      const [x, y] = [0, 1].map((a) => Math.floor((from[a]! + ((to[a]! - from[a]!) * (k + 0.5)) / steps - box[a]!) / cell));
+      if (of[start + y! * nx + x!]) n++;
+    }
+    return Math.max(n, 1) / steps;
   }
 
   /** The piece nearest to a spot in one slice that has to stay. */
@@ -212,9 +198,9 @@ export class Slices {
   }
 
   /** How thick a piece is across the way it bends most easily. */
-  thicknessOf({ slice, middle, weakest }: Piece): number {
+  thicknessOf({ slice, at: middle, weakest }: Piece): number {
     const { nx, ny, cell, box, of, pieces } = this;
-    const name = pieces[slice]!.findIndex((p) => p.middle === middle) + 1;
+    const name = pieces[slice]!.findIndex((p) => p.at === middle) + 1;
     let [low, high] = [Infinity, -Infinity];
     for (let j = 0, k = slice * nx * ny; j < ny; j++)
       for (let i = 0; i < nx; i++, k++) {
