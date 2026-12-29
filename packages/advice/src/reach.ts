@@ -17,3 +17,5 @@ export function withinReach(size: Size, mill: Mill): boolean {
   const reach = reachOf(mill);
   return ORDERS.some((order) => order.every((from, axis) => size[from] <= reach[axis]!));
 }
+/** Whether a part of this size is within reach in the way it lies. */
+export const withinReachAsLaid = (size: Size, mill: Mill): boolean => reachOf(mill).every((most, axis) => size[axis]! <= most);

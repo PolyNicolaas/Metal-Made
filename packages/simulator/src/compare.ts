@@ -1,4 +1,4 @@
-import { apply, boxOf, type Box, type HeightMap, type Point, type Triangles } from '@metal-made/toolpath';
+import { apply, boxOf, type Box, type HeightMap, type Point, type Post, type Triangles } from '@metal-made/toolpath';
 import { inBox } from './solids';
 import { stockMesh } from './stock-mesh';
 import type { Comparison, Cuts, View } from './types';
@@ -91,8 +91,8 @@ class Surface {
   }
 }
 
-/** Holds what is left of the blank against the design. What lies below the part is still in the vise and is left out. */
-export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> & { views: (View & { fine?: HeightMap })[] }, cell: number): Comparison {
+/** Holds what is left of the blank against the design. What lies below the part, and a post that grows into it, is sawn off later and is left out. */
+export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> & { views: (View & { fine?: HeightMap })[] }, cell: number, post: Post | null = null): Comparison {
   const mesh = stockMesh(stock, cuts, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / cell);
   const { positions: p, indices } = mesh;
   const surface = new Surface(part);
@@ -117,8 +117,10 @@ export function compare(part: Triangles, stock: Box, cuts: Omit<Cuts, 'views'> &
     }
     return (low + high) / 2;
   };
+  const held = (x: number, y: number, z: number) =>
+    z < bottom || (post !== null && z < post.box[5] + HELD && x > post.box[0] - HELD && x < post.box[3] + HELD && y > post.box[1] - HELD && y < post.box[4] + HELD && post.box[5] > bottom);
   const off = new Float32Array(p.length / 3);
-  for (let i = 0; i < off.length; i++) off[i] = p[i * 3 + 2]! < bottom ? NaN : measure([p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!]);
+  for (let i = 0; i < off.length; i++) off[i] = held(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!) ? NaN : measure([p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!]);
 
   let all = 0;
   let near = 0;

@@ -1,6 +1,6 @@
 import type { Advice } from '@metal-made/advice';
 import { expect, it } from 'vitest';
-import { adviceInput, emptyJob, emptyTool, followAdvice, forNewPart, hasMore, isLooselyHeld, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
+import { adviceInput, emptyJob, facing, lay, pointedTo, turnedBy, emptyTool, followAdvice, forNewPart, hasMore, isLooselyHeld, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
 import type { Catalog, Material, Mill, Tool } from '@metal-made/catalog';
 
 const v = (value: number) => ({ value });
@@ -168,4 +168,23 @@ it('warns about a spindle that turns faster than suits the material', () => {
   const slow = { ...material, cutting: { ...material.cutting, spindle: v(5000) } } as unknown as Material;
   const tools = [{ ...emptyTool, cutting: { ...emptyTool.cutting, spindle: 8000 } }];
   expect(settle({ ...emptyJob, tools }, flat, mill, { ...catalog, materials: [slow] }).tools[0]!.past).toEqual(['spindle']);
+});
+
+it('turns a part to any angle and back without drifting', () => {
+  const quarter = turnedBy(turnedBy(emptyJob.turned, [1, 0, 0], 45), [1, 0, 0], 45);
+  expect(quarter).toEqual([1, 0, 0, 0, 0, -1, 0, 1, 0]);
+  expect(turnedBy(quarter, [1, 0, 0], -90)).toEqual(emptyJob.turned);
+});
+it('points a face up or down, also one that points the other way now', () => {
+  const triangle = new Float32Array([0, 0, 0, 0, 4, 0, 4, 0, 0]);
+  const down = facing(triangle, 0)!;
+  expect(down).toEqual([0, 0, -1]);
+  expect(pointedTo(emptyJob.turned, down, [0, 0, -1])).toEqual(emptyJob.turned);
+  expect(pointedTo(emptyJob.turned, down, [0, 0, 1])[8]).toBe(-1);
+  expect(facing(new Float32Array(9), 0)).toBeNull();
+});
+it('chooses the sides again for a part that lies another way, but keeps its post', () => {
+  const job = lay({ ...emptyJob, asAdvised: false, sideIds: ['near'], measured: { ...emptyJob.measured, stockX: 40, tableOffset: 21 }, improve: { ...emptyJob.improve, post: true, steps: true } }, [0, -1, 0, 1, 0, 0, 0, 0, 1]);
+  expect([job.asAdvised, job.sideIds, job.improve.post, job.improve.steps]).toEqual([true, [], true, false]);
+  expect(job.measured).toMatchObject({ stockX: null, tableOffset: 21 });
 });

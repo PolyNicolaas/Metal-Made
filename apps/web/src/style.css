@@ -31,6 +31,7 @@ header a[aria-current] { border-color: #fff; }
 .viewer.over { box-shadow: inset 0 0 0 4px var(--act); }
 .viewer .canvas { position: absolute; inset: 0; overflow: hidden; }
 .viewer canvas { display: block; touch-action: none; }
+.viewer .picking { cursor: crosshair; }
 .viewer p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; color: var(--soft); pointer-events: none; }
 .panel { padding: 24px 20px 40px; overflow-y: auto; }
 .panel h1 { margin-bottom: 16px; }
@@ -187,7 +188,8 @@ progress { width: 100%; accent-color: var(--act); }
 .stepper .worked { margin: 10px 0; }
 .stepper .turns { display: flex; gap: 8px; margin: 22px 0 8px; }
 .stepper .turns .main { flex: 1; justify-content: center; min-height: 52px; }
-.segments { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.segments { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0; }
 button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
 .todo { margin: 0; padding: 0; list-style: none; }
 .todo a { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }

@@ -2,12 +2,16 @@ import { apply, bendOf, boxOf, type Section } from '@metal-made/toolpath';
 import type { Cuts, SimulatorInput } from './types';
 
 const SLICE = 1;
+/** How much of the part itself counts, because one that stands on an edge or a corner breaks off right there. */
+const FOOT = 3;
+const FOOT_SHARE = 0.2;
 
-/** How far the top of the part can move, by the bending of what the cut left between the vise and the part. */
+/** How far the top of the part can move, by the bending of what the cut left between the vise and the part, and of the foot of the part. */
 export function bend({ part, stock, vise, push }: SimulatorInput, { views, barrels }: Cuts, cell: number): number {
   const box = boxOf(part);
   const from = Math.max(vise.box[5], stock[2]);
-  const height = box[2] - from;
+  const foot = box[2] + Math.min(FOOT, (box[5] - box[2]) * FOOT_SHARE);
+  const height = foot - from;
   if (!views.length || height <= cell) return 0;
   const slices = Math.ceil(height / SLICE);
   const sections: Section[] = [];

@@ -1,5 +1,6 @@
 import type { Catalog } from '@metal-made/catalog';
-import { measurementsFor, setupSteps } from '@metal-made/job';
+import { facing, lay, measurementsFor, pointedTo, setupSteps } from '@metal-made/job';
+import { move } from '@metal-made/toolpath';
 import type { Connections } from '@metal-made/connections';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CameraView } from './camera/CameraView';
@@ -22,6 +23,7 @@ import { usePlayback } from './job/use-playback';
 import { usePart } from './part/use-part';
 import { CameraScreen } from './screens/CameraScreen';
 import { Materials } from './screens/Materials';
+import type { Way } from './screens/Lie';
 import { MakeScreen } from './screens/MakeScreen';
 import { PartScreen } from './screens/PartScreen';
 import { PicturesScreen } from './screens/PicturesScreen';
@@ -70,6 +72,9 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const units = useUnits(storage, mill);
   const guided = useGuided(storage);
   const camera = useCamera(cameras, storage, mill, job.settled, place === CAMERA || place === PICTURES);
+  const [pointing, setPointing] = useState<Way | null>(null);
+  // a face can only be picked where the 3D view shows the part alone
+  useEffect(() => setPointing(null), [place, part.part]);
   opened.current = () => {
     job.newPart();
     camera.forgetBlank();
@@ -97,8 +102,14 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
       const found = place === 'plan' && !plan.busy && job.job.improve.details ? advice.advice : null;
       return { bodies: [made.placed], plan: made, ...(found && { marks: { spots: found.details, shift: [0, 1, 2].map((k) => made.part[k]! - found.corner[k]!) } }) };
     }
-    return part.part && { bodies: part.part.bodies.map((b) => b.triangles) };
-  }, [place === 'part', place === 'plan', plan.answer, plan.busy, part.part, advice.advice, job.job.improve.details]);
+    return part.part && { bodies: part.part.bodies.map((b) => move(b.triangles, job.job.turned)), of: part.part, floor: true };
+  }, [place === 'part', place === 'plan', plan.answer, plan.busy, part.part, advice.advice, job.job.improve.details, job.job.turned]);
+  const point = (body: Float32Array, triangle: number) => {
+    const look = facing(body, triangle);
+    if (!look || !pointing) return;
+    job.change((j) => lay(j, pointedTo(j.turned, look, [0, 0, pointing === 'up' ? 1 : -1])));
+    setPointing(null);
+  };
 
   const next = steps[steps.findIndex((id) => id === place) + 1];
   return (
@@ -143,10 +154,10 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
         <SetupStepScreen key={setupStep.id} step={setupStep} steps={setup} state={job} settled={job.settled} catalog={catalog} units={units} guided={guided.on} />
       ) : (
         <main className="job">
-          <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} />
+          <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} pick={place === 'part' && pointing ? { way: text.plan.faces[pointing].toLowerCase(), onPick: point } : null} />
           <section className="panel">
             {place === 'part' ? (
-              <PartScreen state={part} mill={mill} />
+              <PartScreen state={part} mill={mill} job={job} picking={{ way: pointing, choose: setPointing }} />
             ) : !job.settled ? (
               <>
                 <h1>{text.steps[place]}</h1>

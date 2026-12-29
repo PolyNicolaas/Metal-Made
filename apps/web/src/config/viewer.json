@@ -1,6 +1,8 @@
 {
   "edgeAngle": 25,
   "markSize": 4,
+  "floorEvery": 10,
+  "floorOpacity": 0.45,
   "pathOpacity": { "cut": 0.16, "rapid": 0.12 },
   "colours": {
     "part": "#d9dce3",

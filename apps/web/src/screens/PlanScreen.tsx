@@ -1,6 +1,5 @@
 import { isRound, madeForOther, mayCut, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
-import { emptyTool, inMaterial, otherTool, finishingValues, laid, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
-import { multiply, type Matrix } from '@metal-made/toolpath';
+import { emptyTool, inMaterial, otherTool, finishingValues, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
@@ -9,16 +8,11 @@ import { fill, familyNames, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import { TroubleToggle } from '../ui/TroubleToggle';
 import { Improvements } from './Improvements';
+import { Lie } from './Lie';
 import { placeId } from './plan-words';
 import { PlanResult } from './PlanResult';
 
 const t = text.plan;
-/** A quarter turn about each axis of the part. */
-const QUARTERS: Record<keyof typeof t.turn, Matrix> = {
-  x: [1, 0, 0, 0, 0, -1, 0, 1, 0],
-  y: [0, 0, 1, 0, 1, 0, -1, 0, 0],
-  z: [0, -1, 0, 1, 0, 0, 0, 0, 1],
-};
 const FIELDS: Record<CuttingValue, { unit: Unit; percent?: true; max?: number }> = {
   spindle: { unit: 'rpm' },
   feed: { unit: 'mm/min' },
@@ -166,18 +160,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       <h2 id={placeId('lie')} tabIndex={-1}>
         {t.lie}
       </h2>
-      <div className="buttons">
-        {Object.entries(QUARTERS).map(([axis, quarter]) => (
-          <button
-            key={axis}
-            type="button"
-            onClick={() => change((j) => laid(j, multiply(quarter, j.turned)))}
-          >
-            {t.turn[axis as keyof typeof t.turn]}
-          </button>
-        ))}
-      </div>
-      <small>{t.lieNote}</small>
+      <Lie state={state} />
 
       <fieldset id={placeId('sides')} tabIndex={-1}>
         <legend>{t.sides}</legend>

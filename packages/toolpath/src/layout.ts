@@ -29,7 +29,7 @@ export function layOut({ triangles, stock, part, mill, post: wanted }: PlanInput
   const b = boxOf(triangles);
   const placed = move(triangles, SAME, [x + part.shift[0] - (b[0] + b[3]) / 2, y + part.shift[1] - (b[1] + b[4]) / 2, box[5] - part.below - b[5]]);
   const aboveJaws = table + stock.jawTop + gripGap;
-  const room = wanted ? widestPost(placed) : null;
+  const room = wanted ? widestPost(placed, wanted.width) : null;
   const post = wanted && room ? postUnder(boxOf(placed)[2], aboveJaws, wanted.width, room) : null;
   return { stock: box, part: boxOf(placed), triangles: placed, post, room, solid: post ? new Float32Array([...placed, ...postSolid(post)]) : placed, table, aboveJaws };
 }

@@ -55,6 +55,7 @@ Under Plan, each of these can be turned on or off. None changes the design.
 - When a part is opened, the app looks at its shape and turns on the sides, the post and the small steps that it needs. Safety and a clean match to the design come before cutting time, so no advice leaves more on the part to save time.
 - **Standoff post**: leaves a square post between the part and the vise, so the holder stays clear of the jaws. The app sizes it from the tool's push and the material's `stiffness` and `cuttingForce`. The simulator measures what is really left of the post, and warns when the part could move too much. These are rough estimates.
   Under a part that is hollow in the middle, such as a ring, the post is round and closes the hole from below, so that the whole rim stands on it. It is always as wide as fits. A post thinner than `thinnestPost` is not advised, and Plan warns about it.
+  Under a part that stands on an edge, a corner or a round side, the post grows into the part until it is wide enough, but never through more than `postIntoPart` of its height or out of its top. That spot has to be finished by hand. The simulator counts the lowest bit of the part as part of what holds it, so a job that leaves a part standing on a corner alone is stopped.
 - **Small steps**: turns the part between the chosen sides, for round shapes that can't be reached from above. The table turns without a stop at these steps, except when no side was checked before the first one. A mill can do this if one of its axes takes the part around while it stays level.
 - **Underside first** (off until someone asks, for each part again): for holes and hollows that are open at the bottom, such as the inside of a ring. A first program cuts them from below, with the blank upside down and still a solid block. The person turns the blank over front to back and seats it in the same place, and a second program does the normal job. The vise never holds a finished part.
   - `packages/toolpath/src/under.ts` finds the openings and makes the shape to cut. A hole that goes through is cut just past halfway. The blank gets taller, so that the jaws hold nothing that is cut from below.
@@ -90,6 +91,14 @@ The wrench beside a setting lists what a person might notice during a cut and wh
 Under each tool, Plan has settings for how much each rough and finishing pass cuts, and for the speeds. The post has a width and a height, and the small steps an angle. Each starts at a suggestion for the tool and material. A material's file can hold a careful depth and a finishing depth, which are then suggested instead of the deepest advised pass. Plan warns about values past the advice, and the simulator checks the gcode that follows from them: how much the tool removes, how far it moves per turn, and how fast it goes down.
 
 Simulate can run the job again without the post and steps, and shows both results side by side.
+
+## How the part lies
+
+Under Part and Plan, the part can be turned by any angle. Under Part, a click on a face in the 3D view points that face straight up or down.
+
+- The job keeps one turn (`turned`), and everything follows from the part as it then lies: the size check, the blank, the post, the path and the simulation. The code is in `packages/job/src/lie.ts`.
+- After a turn, the app looks at the part again to choose the sides and small steps. A post that was on stays on. The blank's measurements are cleared.
+- The advice only compares the six square ways to lay a part. It doesn't look for a better angle by itself.
 
 ## When a job can't be planned
 

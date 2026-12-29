@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bendOf, canCarry, mostBend, postWidth, trianglesOf, widestPost, type Box, type Triangles } from './index';
+import { bendOf, canCarry, growsInto, mostBend, move, postWidth, trianglesOf, turnAbout, widestPost, type Box, type Triangles } from './index';
 
 const blocks = (...boxes: Box[]): Triangles => new Float32Array(boxes.flatMap((b) => [...trianglesOf(b)]));
 
@@ -32,4 +32,18 @@ it('asks for a post that is just stiff enough', () => {
   const width = postWidth(12, 30, push);
   expect(bendOf([{ from: 0, to: 12, inertia: width ** 4 / 12 }], 42, push)).toBeCloseTo(mostBend, 6);
   expect(postWidth(12, 30, { force: 1, stiffness: 1e6 })).toBe(6); // stiff enough, but never this slender
+});
+it('grows into a part that stands on an edge, no further than it has to', () => {
+  const onEdge = move(blocks([0, 0, 0, 20, 20, 20]), turnAbout([1, 0, 0], 45));
+  const [thin, wide] = [widestPost(onEdge, 5), widestPost(onEdge, 10)];
+  expect([growsInto(thin), thin.round, growsInto(widestPost(blocks([0, 0, 0, 20, 20, 20])))]).toEqual([true, false, false]);
+  expect(thin.width).toBeGreaterThanOrEqual(5);
+  expect(wide.width).toBeGreaterThanOrEqual(10);
+  // at 45 degrees it is as wide as twice its height above the edge
+  expect(thin.rise).toBeLessThan(5 / 2 + 1);
+  expect(wide.rise).toBeGreaterThan(thin.rise);
+});
+it('never comes out of the top of a thin part that leans over', () => {
+  const plate = move(blocks([0, 0, 0, 30, 30, 2]), turnAbout([1, 0, 0], 45));
+  expect(canCarry(widestPost(plate))).toBe(false);
 });

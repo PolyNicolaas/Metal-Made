@@ -24,6 +24,8 @@
   "postSlack": 0.5,
   "postSlender": 0.5,
   "thinnestPost": 4,
+  "postIntoPart": 0.45,
+  "postIntoPartSteps": 16,
   "rimHeld": 0.6,
   "leastMouth": 1,
   "mouthRoom": 0.3,

@@ -445,7 +445,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
   }
   const own = views.filter((v) => v.cut);
   const left = { views: [...own, ...(input.before ? turnedOver(input.before, stock) : [])], barrels };
-  const comparison = compare(input.part, stock, left, cell);
+  const comparison = compare(input.part, stock, left, cell, input.post);
   // a program that only tests the mill leaves the blank as it was
   if (!input.goesOn && (own.length || barrels.length)) {
     if (comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
