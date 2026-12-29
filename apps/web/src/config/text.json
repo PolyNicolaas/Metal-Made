@@ -209,6 +209,7 @@
     "wrong": "This number can’t be used."
   },
   "openFirst": "Open a part first.",
+  "thinUnchecked": "The check for thin places in the part is turned off, so the app doesn’t say if they could bend. Turn it on under",
   "next": "Next: {step}",
   "plan": {
     "blank": "Blank",
@@ -523,7 +524,8 @@
         "details": "Warn me about details the tool can’t make",
         "angled": "Tilt the part for slanted faces and holes",
         "around": "Finish round shapes while the table turns",
-        "under": "Cut the underside first, then turn the blank over"
+        "under": "Cut the underside first, then turn the blank over",
+        "thin": "Check thin places in the part"
       },
       "notes": {
         "post": "The vise or collet holds extra material below the part, so the tool and its holder stay clear of it. The blank gets taller, and you saw the post off afterwards.",
@@ -537,9 +539,11 @@
         "notWithRound": "Not available with a ball end mill.",
         "noAngled": "This mill can’t tilt the part.",
         "noSteps": "This mill can’t turn the part around while it stays level.",
+        "thin": "Works out how far thin legs, necks and prongs bend under the tool. A small bend gives a warning, and a larger one stops you from saving the gcode. It is a rough estimate. It turns on again for each new part.",
         "notInBar": "Not for a round bar, because it can’t go back into the collet at the same height."
       },
       "suggested": "Suggested for this part.",
+      "thinOff": "Off. Thin places could bend or snap without a warning. The app still checks the post, and if the part comes loose.",
       "underCaution": "Use caution. This hasn’t been tried on a real mill yet. The blank must have flat, square sides and go back in exactly the same place, or the two halves won’t line up.",
       "underNone": "The underside of this part has no holes or hollows, so one program is enough.",
       "postWidth": "Width of the post",

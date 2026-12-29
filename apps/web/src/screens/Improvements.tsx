@@ -166,6 +166,13 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           </ul>
         ),
       )}
+      {toggle(
+        'thin',
+        <>
+          <small>{t.notes.thin}</small>
+          {!on.thin && <p className="warn">{t.thinOff}</p>}
+        </>,
+      )}
     </fieldset>
   );
 }

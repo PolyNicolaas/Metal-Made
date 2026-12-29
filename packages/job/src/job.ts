@@ -134,9 +134,11 @@ const improve = z.strictObject({
   around: z.boolean().default(false),
   /** Cut the underside first, and then turn the blank over. Off until the person asks for it, for each part again. */
   under: z.boolean().default(false),
+  /** Stop a job when a thin place in the part itself gives way. On again for each new part, because it is there for safety. */
+  thin: z.boolean().default(true),
 });
-export type Improvement = 'post' | 'steps' | 'advice' | 'details' | 'angled' | 'around' | 'under';
-const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null, angled: false, skipAngles: [], around: false, under: false };
+export type Improvement = 'post' | 'steps' | 'advice' | 'details' | 'angled' | 'around' | 'under' | 'thin';
+const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null, angled: false, skipAngles: [], around: false, under: false, thin: true };
 
 /** The person's choices for one job. It holds only what they chose, never what the app worked out. */
 export const jobSchema = z.strictObject({
@@ -194,7 +196,7 @@ export const emptyJob: Job = {
 };
 
 /** The same job without what the improvements change about the cut. */
-export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details } });
+export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details, thin: job.improve.thin } });
 
 /** The same job with the part turned. The blank's sizes and place were for the way it lay before, but a bar is still the same bar. */
 export const laid = (job: Job, turned: Matrix): Job => ({
@@ -224,7 +226,7 @@ export const forNewPart = (job: Job): Job => ({
   confirmed: false,
   turned: emptyJob.turned,
   sideIds: [],
-  improve: plainCut(job).improve,
+  improve: { ...plainCut(job).improve, thin: true },
   asAdvised: true,
   measured: { ...job.measured, stockX: null, stockY: null, stockZ: null, stockTop: null, jawTop: null, centreX: null, centreY: null },
   readings: { ...job.readings, blankLeft: null, blankFront: null },

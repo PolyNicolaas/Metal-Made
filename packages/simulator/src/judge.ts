@@ -28,7 +28,7 @@ function findGouges({ part, post, mill }: SimulatorInput, { views, barrels }: Bl
 
 /** Looks at what the finished program left of the blank. */
 export function judge(input: SimulatorInput, blank: Blank, flex: Flex, cell: number, log: Log): { comparison: Comparison; bend: number } {
-  const { part, stock, bar, post, before, goesOn, mostBend } = input;
+  const { part, stock, bar, post, before, goesOn, mostBend, checksThin = true } = input;
   findGouges(input, blank, log);
   const { barrels } = blank;
   const own = blank.views.filter((v) => v.cut);
@@ -48,6 +48,6 @@ export function judge(input: SimulatorInput, blank: Blank, flex: Flex, cell: num
   // what is under the part is weakest at the end, unless a later cut left less to push on
   if (flex.under && flex.under.bend > bent) during('bends', flex.under);
   else if (bent !== Infinity && bent > mostBend) log.report(level(bent), 'bends', { value: bent });
-  if (flex.part) during('part-bends', flex.part);
+  if (checksThin && flex.part) during('part-bends', flex.part);
   return { comparison, bend: bent };
 }

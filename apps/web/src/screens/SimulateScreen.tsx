@@ -114,6 +114,11 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
           </button>
         </p>
       )}
+      {!under && !settled.checksThin && (
+        <p className="warn">
+          {text.thinUnchecked} <a href="#plan">{text.steps.plan}</a>
+        </p>
+      )}
       {!under && weakest && !issues.some((i) => i.code === 'part-bends') && (
         <p>
           {fill(t.flex, { mm: showNumber(Math.max(weakest.bend, LEAST_BEND), 2) })}

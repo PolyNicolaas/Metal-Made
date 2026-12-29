@@ -38,6 +38,8 @@ export interface SettledJob {
   extrasChecked: boolean;
   /** Whether the person said that the opened part is their design, at the right size. */
   confirmed: boolean;
+  /** Whether thin places in the part itself are checked. */
+  checksThin: boolean;
   /** Every measurement the job asks for, those of the tools and clamps included. */
   asked: { all: number; guessed: number };
   /** The chosen sides, then the small turns between them. */
@@ -199,6 +201,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     offsetGuessed: job.tools.map((t) => t.measured.offset === null),
     extrasChecked: extrasChecked(job),
     confirmed: job.confirmed,
+    checksThin: improve.thin,
     asked: {
       all: asks.length + job.tools.length * toolMeasurements.length + clamps.length * clampMeasurements.length,
       guessed: guesses.length + guessedOfTools + clamps.reduce((n, c) => n + openIn(c), 0),

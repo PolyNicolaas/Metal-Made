@@ -13,9 +13,9 @@ const NECK = [4.5, 14.5] as const;
 /** A round head on a neck this thick, on a wide foot. */
 const headOn = (thick: number) => turnedShape([[7, 0], [7, 3], [thick / 2, 5], [thick / 2, 14], [6, 17], [6, 22]]);
 
-function run(thick: number) {
+function run(thick: number, thin = true) {
   const part = headOn(thick);
-  const job: Job = { ...emptyJob, sideIds: mill.sides.map((s) => s.id), improve: { ...emptyJob.improve, post: true } };
+  const job: Job = { ...emptyJob, sideIds: mill.sides.map((s) => s.id), improve: { ...emptyJob.improve, post: true, thin } };
   const settled = settle(job, part, mill, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
   const made = plan(planInput(job, settled, part));
   return simulate(writeGcode(made, gcodeJob(settled, 'neck')), simulatorInput(settled, made));
@@ -39,4 +39,10 @@ it.concurrent('leaves a part with a thick neck alone', () => {
   const { issues, weakest } = run(9);
   expect(issues.filter((i) => i.code === 'part-bends' || i.code === 'bends' || i.code === 'cut-loose')).toEqual([]);
   expect(weakest!.bend).toBeLessThan(0.1);
+});
+
+it.concurrent('says nothing about a thin neck when the person turned that off', () => {
+  const { issues, weakest } = run(3, false);
+  expect(issues.filter((i) => i.level === 'problem' || i.code === 'part-bends')).toEqual([]);
+  expect(weakest).toBeNull();
 });
