@@ -27,7 +27,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import timing from '../config/simulate.json';
 import settings from '../config/viewer.json';
-import type { SimulatedJob } from '../job/plan-worker';
+import type { SimulatedProgram } from '../job/plan-worker';
 import { buildMachine, type Look } from './machine';
 import { momentAt, Replay } from './replay';
 
@@ -77,7 +77,7 @@ function floorUnder({ min, max }: Box3, every: number): number[] {
 export interface PartScene {
   show(shown: Shown | null): void;
   /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
-  setJob(job: SimulatedJob | null): void;
+  setJob(job: SimulatedProgram | null): void;
   /** Whether the toolpath shows around the part. */
   showPath(on: boolean): void;
   /** Whether a job shows on the whole mill, close up or finished. */
@@ -125,7 +125,7 @@ export function createScene(host: HTMLElement): PartScene {
   let bodies: { mesh: Mesh; triangles: Float32Array }[] = [];
   let shownPart: object | undefined;
 
-  let playing: { job: SimulatedJob; machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
+  let playing: { job: SimulatedProgram; machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
   let blankTimer: ReturnType<typeof setTimeout> | undefined;
   let now = 0;
   let look: Look = 'part';

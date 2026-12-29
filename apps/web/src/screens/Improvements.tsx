@@ -29,7 +29,7 @@ interface Props {
 
 /** Ways to a better cut. Each one can be turned on or off, and none changes the design. */
 export function Improvements({ state: { job, change }, settled, catalog, advice: { advice, busy, failed } }: Props) {
-  const { post, steps, angled, canStep, canTilt, canTurnAround, around, mill, material } = settled;
+  const { post, steps, under, angled, canStep, canTilt, canTurnAround, around, mill, material } = settled;
   const squareOnly = fill(t.notes.notInMaterial, { material: material.name });
   // what keeps a choice off: the material, a round end, or the mill itself
   const whyNot = (byMill: string, round: boolean) => (material.narrow ? squareOnly : round ? t.notes.notWithRound : byMill);
@@ -86,6 +86,18 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           {steps && <NumberField label={t.stepAngle} value={on.stepAngle} suggested={steps.suggested} unit="deg" min={steps.least} max={90} warning={steps.angle > steps.suggested && t.stepWarning} trouble={{ setting: 'stepAngle' }} onChange={(stepAngle) => set({ stepAngle })} />}
         </>,
         canStep,
+      )}
+      {toggle(
+        'under',
+        <>
+          <small>
+            {material.notReady ? squareOnly : t.notes.under}
+            {suggested(!on.under && !material.notReady && post?.round === true)}
+          </small>
+          {under?.found && <p className="warn">{t.underCaution}</p>}
+          {under && !under.found && <small>{t.underNone}</small>}
+        </>,
+        !material.notReady,
       )}
       {toggle(
         'angled',

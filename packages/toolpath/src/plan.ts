@@ -101,7 +101,7 @@ export function plan(input: PlanInput, onStep: (step: PlanStep) => void = () => 
       }
       if (made.gouge > rules.maxGouge) findings.push({ level: 'problem', code: 'cuts-into-part', side: side.id, tool: tool.number, values: { depth: made.gouge } });
     }
-    if (offWalls) findings.push({ level: offWalls > rules.offWallsWarning ? 'warning' : 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
+    if (offWalls) findings.push({ level: offWalls > rules.offWallsWarning && !input.goesOn ? 'warning' : 'note', code: 'kept-off-walls', tool: tool.number, values: { length: tool.cuttingLength, gap: offWalls } });
     if (!own.length && input.tools.length > 1) findings.push({ level: 'warning', code: 'tool-not-needed', tool: tool.number });
 
     findings.push(...pastTravel(own, tool, input.mill.travel));
@@ -120,7 +120,7 @@ export function plan(input: PlanInput, onStep: (step: PlanStep) => void = () => 
       findings.push(...pastTravel([around], last.tool, input.mill.travel));
     } else findings.push({ level: 'note', code: 'around-not-possible' });
   }
-  if (sides.length) {
+  if (sides.length && !input.goesOn) {
     const volume = leftover(layout.solid, layout.stock, layout.part[2], sides);
     if (volume > rules.leftoverReport) findings.push({ level: 'warning', code: 'material-left', values: { volume } });
   }

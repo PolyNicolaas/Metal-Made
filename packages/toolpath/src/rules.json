@@ -27,6 +27,8 @@
   "postIntoPart": 0.45,
   "postIntoPartSteps": 16,
   "rimHeld": 0.6,
+  "leastMouth": 1,
+  "mouthRoom": 0.3,
   "postInMiddle": 0.7,
   "mostBend": 0.1,
   "narrow": { "widestBend": 2, "sharpestBend": 0.25, "tolerance": 0.01, "lift": 0.1, "aside": 0.15 },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import settings from '../config/viewer.json';
 import text from '../config/text.json';
-import type { SimulatedJob } from '../job/plan-worker';
+import type { SimulatedProgram } from '../job/plan-worker';
 import { fill, showNumber, showSteady } from '../ui/format';
 import type { Look } from './machine';
 import { positionAt } from './replay';
@@ -26,7 +26,7 @@ const COLOURS = [...settings.axes.straight, ...settings.axes.turning];
 interface Props {
   shown: Shown | null;
   /** A simulated job to show instead, and the moment in it. */
-  job: SimulatedJob | null;
+  job: SimulatedProgram | null;
   time: number;
   /** The person wants to see the end of the job. */
   onFinish: () => void;
@@ -44,7 +44,9 @@ export function Viewer({ shown, job, time, onFinish, onFile, pick }: Props) {
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const [chosen, setChosen] = useState<Look>('mill');
   // the finished part belongs to the end, so any other moment shows the tool at work
-  const look = chosen === 'finished' && job && time < job.result.seconds ? 'part' : chosen;
+  // and there is none yet when another program goes on with the blank
+  const looks = job?.input.goesOn ? LOOKS.filter((id) => id !== 'finished') : LOOKS;
+  const look = chosen === 'finished' && job && (job.input.goesOn || time < job.result.seconds) ? 'part' : chosen;
   const choose = (next: Look) => {
     setChosen(next);
     if (next === 'finished') onFinish();
@@ -105,7 +107,7 @@ export function Viewer({ shown, job, time, onFinish, onFile, pick }: Props) {
       {job && !failed && (
         <>
           <div className="looks" role="group" aria-label={text.viewer.from}>
-            {LOOKS.map((id) => (
+            {looks.map((id) => (
               <button key={id} type="button" aria-pressed={id === look} onClick={() => choose(id)}>
                 {text.viewer.views[id]}
               </button>

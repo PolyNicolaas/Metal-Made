@@ -3,7 +3,7 @@ import { poseOf, type StockMesh } from '@metal-made/simulator';
 import type { Point } from '@metal-made/toolpath';
 import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, SphereGeometry, MathUtils, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Sprite, Vector3, type Material } from 'three';
 import settings from '../config/viewer.json';
-import type { SimulatedJob } from '../job/plan-worker';
+import type { SimulatedProgram } from '../job/plan-worker';
 import { axisArrows } from './axis-arrows';
 import { finishedPart } from './difference';
 import type { Moment } from './replay';
@@ -31,7 +31,7 @@ export type Look = 'mill' | 'part' | 'finished';
 const UP = new Vector3(0, 0, 1); // in the scene
 
 /** The simulated job on its mill. Each piece hangs from the piece that carries it, as on the real machine. */
-export function buildMachine({ input, result }: SimulatedJob) {
+export function buildMachine({ input, result }: SimulatedProgram) {
   const { tools, mill, vise, clamps, table } = input;
   const { shapes, carriedBy } = mill;
   const { colours } = settings;

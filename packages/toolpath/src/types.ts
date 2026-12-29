@@ -60,6 +60,8 @@ export interface PlanInput {
   part: { shift: [number, number]; below: number };
   /** Leaves a post of this width between the part and the vise. A round one is always as wide as fits. */
   post?: { width: number } | null;
+  /** Another program goes on with this blank, so what is left standing says nothing yet. */
+  goesOn?: boolean;
   /** Travel is measured from the centre of rotation. */
   mill: { travel: Record<Axis, Span>; tableOffset: number; maxFeed: number; spindle: Span };
   /** False for a material that needs another way of cutting than this planner knows. */

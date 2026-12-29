@@ -4,6 +4,8 @@ import type { Issue } from '@metal-made/simulator';
 import settings from '../config/simulate.json';
 import text from '../config/text.json';
 import type { ComparisonState } from '../job/use-comparison';
+import type { SimulatedProgram } from '../job/plan-worker';
+import { canRun, hasProblem, inOrder } from '../job/programs';
 import type { PlanState } from '../job/use-plan';
 import type { Playback } from '../job/use-playback';
 import { fill, showNumber } from '../ui/format';
@@ -13,6 +15,7 @@ import { stepAt } from '../viewer/replay';
 
 const t = text.simulate;
 const LEAST_BEND = 0.01; // less would promise more than the estimate can
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 
 function clock(seconds: number): string {
@@ -30,7 +33,17 @@ function axesOf({ carriedBy, turning }: Mill): string {
 const words = ({ code, moving, obstacle, detail = '', value = 0 }: Issue) =>
   fill(t.issues[code], { moving: moving ? t.moving[moving] : '', obstacle: !obstacle ? '' : obstacle === 'mill' ? detail : fill(t.obstacle[obstacle], { n: detail }), detail, value: showNumber(value, 2) });
 
-export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry }, playback, settled, comparison: before }: { plan: PlanState; playback: Playback; settled: SettledJob; comparison: ComparisonState }) {
+interface Props {
+  plan: PlanState;
+  /** Whether to show the program that cuts the underside, when there is one. */
+  under: boolean;
+  onUnder: (under: boolean) => void;
+  playback: Playback;
+  settled: SettledJob;
+  comparison: ComparisonState;
+}
+
+export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry }, under, onUnder, playback, settled, comparison: before }: Props) {
   const head = (
     <>
       <h1>{text.steps.simulate}</h1>
@@ -38,11 +51,16 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
     </>
   );
   if (failed) return <>{head}<PlanFailed failure={failed} settled={settled} retry={retry} /></>;
-  if (!busy && answer && answer.gcode === null) return <>{head}<p role="status"><a href="#plan">{t.blocked}</a></p></>;
-  if (busy || !simulated || !answer?.gcode) return <>{head}<p role="status">{t.busy}</p></>;
+  if (!busy && answer && !canRun(answer)) return <>{head}<p role="status"><a href="#plan">{t.blocked}</a></p></>;
+  if (busy || !simulated || !answer) return <>{head}<p role="status">{t.busy}</p></>;
 
-  const { issues, steps, comparison, load, widest, bend } = simulated.result;
-  const bad = issues.some((i) => i.level === 'problem');
+  const shown = (under && simulated.under) || simulated;
+  const { gcode } = (under && answer.under) || answer;
+  const { issues, steps, comparison, load, widest, bend } = shown.result;
+  const results = inOrder<SimulatedProgram>(simulated).map(({ result }) => result);
+  const bad = hasProblem(simulated);
+  const elsewhere = bad && !issues.some((i) => i.level === 'problem');
+  const warned = results.some((r) => r.issues.length > 0);
   const { time, end, playing, speed, setSpeed, seek, toggle } = playback;
   const { guessed, all } = settled.asked;
   const unsure = !bad && guessed > 0;
@@ -52,10 +70,23 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
       {head}
       <div role="status">
         <p>
-          <strong className={bad ? 'bad' : issues.length || unsure ? 'warn' : 'good'}>{bad ? t.bad : issues.length ? t.warned : unsure ? t.unsure : t.clean}</strong>
+          <strong className={bad ? 'bad' : warned || unsure ? 'warn' : 'good'}>{bad ? t.bad : warned ? t.warned : unsure ? t.unsure : t.clean}</strong>
           {unsure && ` ${fill(t.guesses, { n: String(guessed), all: String(all) })}`}
+          {elsewhere && ` ${t.programs.elsewhere}`}
         </p>
       </div>
+      {simulated.under && (
+        <fieldset>
+          <legend>{t.programs.title}</legend>
+          {[true, false].map((first) => (
+            <label key={String(first)} className="check">
+              <input type="radio" name="program" checked={under === first} onChange={() => onUnder(first)} />
+              {first ? t.programs.under : t.programs.turned}
+            </label>
+          ))}
+          <p className="soft">{t.programs.note}</p>
+        </fieldset>
+      )}
       <ul className="findings">
         {issues.map((issue, i) => (
           <li key={i} className={issue.level === 'problem' ? 'bad' : 'warn'}>
@@ -69,7 +100,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
         ))}
       </ul>
       <p>
-        {fill(t.finished, { share: showNumber(Math.floor(comparison.share * 100), 0), close: showNumber(comparison.close, 1), most: showNumber(comparison.most, 1) })}{' '}
+        {!under && fill(t.finished, { share: showNumber(Math.floor(comparison.share * 100), 0), close: showNumber(comparison.close, 1), most: showNumber(comparison.most, 1) })}{' '}
         {fill(t.load, { share: showNumber(load.share * 100, 0) })}
         <button type="button" className="link" onClick={() => seek(load.time)}>
           {t.show}
@@ -83,8 +114,8 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
           </button>
         </p>
       )}
-      {answer.plan.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
-      {(settled.post || settled.steps) && <Comparison result={simulated.result} comparison={before} settled={settled} clock={clock} />}
+      {!under && answer.plan.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
+      {!under && (settled.post || settled.steps || simulated.under) && <Comparison result={{ ...simulated.result, seconds: sum(results.map((r) => r.seconds)), issues: results.flatMap((r) => r.issues) }} comparison={before} settled={settled} clock={clock} />}
       <div className="player">
         <button type="button" onClick={toggle}>
           {playing ? t.pause : t.play}
@@ -111,7 +142,7 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
           onChange={(e) => seek(Math.min(end, Number(e.target.value)))}
         />
         <code>
-          {line > 0 && `${fill(t.line, { n: String(line) })}: ${answer.gcode.split('\n', line)[line - 1]}`}
+          {line > 0 && `${fill(t.line, { n: String(line) })}: ${gcode!.split('\n', line)[line - 1]}`}
         </code>
       </div>
       <p className="soft">{axesOf(simulated.input.mill)}</p>

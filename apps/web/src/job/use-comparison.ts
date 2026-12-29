@@ -2,6 +2,7 @@ import { gcodeJob, planInput, plainCut } from '@metal-made/job';
 import { useEffect, useRef, useState } from 'react';
 import type { Failure } from './failure';
 import type { PlanRequest, SimulatedJob, WorkerMessage } from './plan-worker';
+import { canRun } from './programs';
 import { runWorker } from './run-worker';
 import type { JobState } from './use-job';
 
@@ -41,7 +42,7 @@ export function useComparison({ job, triangles, settleAs }: JobState): Compariso
     stop.current = runWorker<WorkerMessage>(() => new Worker(new URL('./plan-worker.ts', import.meta.url), { type: 'module' }), request, { doing: 'plan' }, {
       onAnswer: (data) => {
         if ('simulated' in data) finish({ ...IDLE, plain: data.simulated.result, state: 'done' });
-        else if (data.planned.gcode === null) finish({ ...IDLE, state: 'done' });
+        else if (!canRun(data.planned)) finish({ ...IDLE, state: 'done' });
       },
       onFailure: (failed) => finish({ ...IDLE, failed }),
     });

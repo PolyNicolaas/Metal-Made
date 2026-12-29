@@ -2,7 +2,7 @@ import { angledLooks, stepFor, type Slanted } from '@metal-made/advice';
 import { isRound, mayCut, toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
-import { apply, boxOf, mostBend, move, growsInto, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
+import { aboveForUnder, apply, boxOf, fromBelow, growsInto, hasMouths, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { clampMeasurements, cuttingValues, finishingValues, measurements, toolMeasurements, type Clamp, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
 import { angledSide, canGoAround, goingAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
@@ -108,6 +108,10 @@ export interface SettledJob {
   /** The small turns, when they are on and the mill can make them. */
   steps: { angle: number; suggested: number; least: number } | null;
   canStep: boolean;
+  /** Cutting the underside first, when it is on, and whether this part has anything there to cut. */
+  under: { found: boolean } | null;
+  /** How far below the top of the blank the part starts. */
+  above: number;
   /** Sides at an angle that this part asks for, when they are on. The mill can't turn to some, and others look down. */
   angled: { sides: { side: Side; for: Slanted[]; on: boolean }[]; unreachable: number } | null;
   canTilt: boolean;
@@ -188,7 +192,10 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
   // a round end has to go that much below the part to cut its walls to size
   const clear = job.improve.post ? height : start.belowPart + Math.max(0, ...tools.map(({ tool }) => (isRound(tool) ? tool.diameter.value / 2 : 0)));
   const stock = (size: number) => roundUpTo(size + 2 * start.besidePart, start.roundStockTo);
-  const stockZ = roundUpTo(b[5] - b[2] + start.abovePart + clear + start.held, start.roundStockTo);
+  // looked at only when it is asked for, because it takes a moment
+  const under = job.improve.under && !material.notReady ? { found: remembered(triangles, `under ${job.turned}`, () => hasMouths(lying)) } : null;
+  const above = under?.found ? Math.max(start.abovePart, aboveForUnder(b[5] - b[2], start.held)) : start.abovePart;
+  const stockZ = roundUpTo(b[5] - b[2] + above + clear + start.held, start.roundStockTo);
   const stockTop = start.underside + (m.stockZ ?? stockZ);
   const underside = (m.stockTop ?? stockTop) - (m.stockZ ?? stockZ);
   const suggested = {
@@ -264,6 +271,8 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     post,
     steps,
     canStep: canGoAround(mill, all),
+    under,
+    above,
     angled,
     canTilt: mayTilt,
     around: job.improve.around && steps && mayTurn ? round : null,
@@ -283,7 +292,7 @@ export function planInput(job: Job, settled: SettledJob, triangles: Triangles): 
   return {
     triangles: move(triangles, job.turned),
     stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop, jawTop: m.jawTop },
-    part: { shift: [0, 0], below: start.abovePart },
+    part: { shift: [0, 0], below: settled.above },
     post: settled.post && { width: settled.post.width },
     mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
     canCutMaterial: !settled.material.notReady,
@@ -312,6 +321,12 @@ export function gcodeJob(settled: SettledJob, partName: string): GcodeJob {
     guesses: settled.asked.guessed,
     beta: material.beta !== undefined,
   };
+}
+
+/** The first of two programs: what is cut from below, while the blank is still whole. It lies upside down in the same place. Null when there is nothing to cut there. */
+export function underInput(settled: SettledJob, input: PlanInput, { stock, placed }: Pick<Plan, 'stock' | 'placed'>): PlanInput | null {
+  const triangles = settled.under?.found ? fromBelow(placed, stock) : null;
+  return triangles && { ...input, triangles, part: { shift: [0, 0], below: 0 }, post: null, goesOn: true, sides: input.sides.filter((s) => s.pose[8] === 1), around: null };
 }
 
 const VISE: Measurement[] = ['viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'jawTop'];
