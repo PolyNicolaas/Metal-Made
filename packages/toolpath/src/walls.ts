@@ -47,7 +47,7 @@ export function wallsFor(triangles: Triangles, { rough, fine }: Levels, { tool, 
       const shank = z + tool.cuttingLength;
       const beside = shank < top && rough.find((l) => l.cut <= shank);
       if (!beside || beside.cut <= z) continue;
-      const kept = union([...shadows.get(z)!, ...grow(shadows.get(beside.cut)!, wider)]);
+      const kept = union(grow(shadows.get(beside.cut)!, wider), shadows.get(z)!);
       if (areaOf(kept) - areaOf(shadows.get(z)!) > SAME_AREA) offWall.set(z, wider + (offWall.get(beside.cut) ?? 0));
       shadows.set(z, kept);
     }
@@ -64,7 +64,7 @@ function keepRoundOff(reach: RoundReach, passes: number[], { wider, cuttingLengt
     // a pass takes a wall to its full width from the middle of the round end up
     const beside = z + cuttingLength < top ? passes.find((cut) => cut <= z + cuttingLength - radius) : undefined;
     if (wider && beside !== undefined && beside > z) {
-      const kept = union(shape, grow(at(beside), wider));
+      const kept = union(grow(at(beside), wider), shape);
       if (areaOf(kept) - areaOf(shape) > SAME_AREA) offWall.set(z, wider + (offWall.get(beside) ?? 0));
       shape = kept;
     }

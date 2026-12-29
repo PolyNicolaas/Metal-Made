@@ -19,7 +19,26 @@ function combine<T extends Shape | PolyTree>(operation: number, a: Shape, b: Sha
   clipper.Execute(operation, out, PolyFillType.pftNonZero, PolyFillType.pftNonZero);
   return out;
 }
-export const union = (a: Shape, b: Shape = []): Shape => combine(ClipType.ctUnion, a, b, []);
+
+const LOST = 0.01; // mm² that rounding may take off a shape
+const TRIES = [2, 3, 5];
+const scaled = (shape: Shape, by: number): Shape => shape.map((path) => path.map(({ X, Y }) => ({ X: Math.round(X * by), Y: Math.round(Y * by) })));
+/**
+ * What either shape covers. `b` has to be a clean shape, `a` may be loose pieces that overlap.
+ * Where many slivers meet, Clipper sometimes returns an outline the wrong way around, as if it were a hole. All that it holds would then count
+ * as free for the tool. A sum never covers less than `b`, which tells. On a finer grid the slivers fall differently, and it comes out right.
+ */
+export function union(a: Shape, b: Shape = []): Shape {
+  const least = areaOf(b) - LOST;
+  const sum = (by: number): Shape => combine(ClipType.ctUnion, scaled(a, by), scaled(b, by), []);
+  let best: Shape = combine(ClipType.ctUnion, a, b, []);
+  for (const by of TRIES) {
+    if (areaOf(best) >= least) break;
+    const again = scaled(sum(by), 1 / by).filter((path) => Clipper.Area(path) !== 0);
+    if (areaOf(again) > areaOf(best)) best = again;
+  }
+  return best;
+}
 export const overlap = (a: Shape, b: Shape): Shape => (b.length ? combine(ClipType.ctIntersection, a, b, []) : []);
 export const without = (a: Shape, b: Shape): Shape => combine(ClipType.ctDifference, a, b, []);
 export const rectangle = (x0: number, y0: number, x1: number, y1: number): Path => [point(x0, y0), point(x1, y0), point(x1, y1), point(x0, y1)];

@@ -3,6 +3,7 @@ import { ImportError, importPart, inUnit, type LengthUnit, type Part } from '@me
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import settings from '../config/import.json';
 import text from '../config/text.json';
+import { fill, showNumber } from '../ui/format';
 import { stepReader } from './step-reader';
 
 const FIRST_UNIT: LengthUnit = 'millimeter';
@@ -56,7 +57,7 @@ export function usePart(store: PartStore, onOpened: () => void) {
       } catch (error) {
         if (turn !== latest.current) return;
         if (!(error instanceof ImportError)) console.error(error);
-        setProblem(text.part.problems[error instanceof ImportError ? error.problem : 'failed']);
+        setProblem(error instanceof ImportError ? fill(text.part.problems[error.problem], { height: showNumber((error.height ?? 0) * 100, 0) }) : text.part.problems.failed);
       } finally {
         if (turn === latest.current) setBusy(false);
       }

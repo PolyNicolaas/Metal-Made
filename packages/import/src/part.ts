@@ -14,11 +14,15 @@ export interface Part {
   unitsKnown: boolean;
 }
 
-export type ImportProblem = 'unsupported' | 'damaged' | 'empty' | 'too-detailed';
+export type ImportProblem = 'unsupported' | 'damaged' | 'empty' | 'too-detailed' | 'open';
 
 /** Carries a reason instead of a sentence, so each app can word it. */
 export class ImportError extends Error {
-  constructor(readonly problem: ImportProblem) {
+  constructor(
+    readonly problem: ImportProblem,
+    /** How far up the part it is, from 0 to 1, for a problem in one place. */
+    readonly height?: number,
+  ) {
     super(problem);
     this.name = 'ImportError';
   }
