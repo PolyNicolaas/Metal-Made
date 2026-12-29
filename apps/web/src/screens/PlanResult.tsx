@@ -52,13 +52,13 @@ function Told({ finding, why, settled }: { finding: Finding; why: string; settle
       {changes.length > 0 && (
         <span className="changes">
           {t.change.title}
-          {changes.map(({ name, setup, plan }) =>
-            setup ? (
+          {changes.map(({ name, setup, on }) =>
+            !on ? (
               <a key={setup} href={`#setup/${setup}`}>
                 {name}
               </a>
             ) : (
-              <button key={plan} type="button" className="link" onClick={() => goTo('plan', plan!)}>
+              <button key={on.id} type="button" className="link" onClick={() => goTo(on.screen, on.id)}>
                 {name}
               </button>
             ),

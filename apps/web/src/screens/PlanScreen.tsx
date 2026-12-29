@@ -6,11 +6,11 @@ import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PlanState } from '../job/use-plan';
 import { fill, familyNames, showNumber } from '../ui/format';
+import { Fold } from '../ui/Fold';
 import { NumberField } from '../ui/NumberField';
 import { TroubleToggle } from '../ui/TroubleToggle';
 import { Holding } from './Holding';
 import { Improvements } from './Improvements';
-import { Lie } from './Lie';
 import { placeId } from './plan-words';
 import { PlanResult } from './PlanResult';
 
@@ -27,14 +27,17 @@ const FIELDS: Record<CuttingValue, { unit: Unit; percent?: true; max?: number }>
   finishDepth: { unit: 'mm' },
   finishStep: { unit: 'ratio', percent: true, max: 100 },
 };
-/** How the values are grouped on the screen. What a pass takes is in sight, the rest is folded away. */
-const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[]; open?: boolean }[] = [
-  { id: 'rough', values: ['depthPerPass', 'sidewaysStep', 'leaveWalls', 'leaveFlats'], open: true },
-  { id: 'finish', values: ['finishDepth', 'finishStep'], open: true },
+/** How the values are grouped on the screen. Each group is folded, with its main values in sight. */
+const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[] }[] = [
+  { id: 'rough', values: ['depthPerPass', 'sidewaysStep', 'leaveWalls', 'leaveFlats'] },
+  { id: 'finish', values: ['finishDepth', 'finishStep'] },
   { id: 'speeds', values: ['spindle', 'feed', 'plunge', 'rampAngle'] },
 ];
 /** Narrow cuts go straight to a flat face, so nothing is left there for a finishing pass. */
 const NOT_NARROW: CuttingValue[] = ['leaveFlats', 'finishStep'];
+/** The main values as they are now, for the line under the name of a group. */
+const nowOf = (cutting: Record<CuttingValue, number>) =>
+  Object.fromEntries(Object.entries(FIELDS).map(([key, { percent, unit }]) => [key, showNumber(cutting[key as CuttingValue] * (percent ? 100 : 1), unit === 'mm' ? 2 : 0)]));
 /** The next one down, because a thinner tool reaches what the last one left. */
 const nextTool = (list: Tool[], last: Tool, material: Material) =>
   list.filter((o) => !madeForOther(o, material) && mayCut(o, material) && o.diameter.value < last.diameter.value).sort((a, b) => b.diameter.value - a.diameter.value)[0] ?? last;
@@ -68,8 +71,8 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
   return (
     <>
       <h1>{text.steps.plan}</h1>
-      <Holding state={state} settled={settled} catalog={catalog} />
       <PlanResult plan={plan} settled={settled} advice={advice} />
+      <Holding state={state} settled={settled} catalog={catalog} />
       {pick(placeId('material'), t.material, catalog.materials, settled.material.id, (materialId) =>
         change((j) => inMaterial(j, materialId)),
       )}
@@ -104,19 +107,17 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
                 {t.removeTool}
               </button>
             )}
-            {GROUPS.map(({ id, values, open }) => {
+            {GROUPS.map(({ id, values }) => {
               const used = values.filter((key) => (job.finish || !finishingValues.includes(key)) && !(settled.material.narrow && NOT_NARROW.includes(key)));
               return (
                 used.length > 0 && (
-                  <details key={id} open={open}>
-                    <summary>
-                      {t.groups[id]}
-                      {id === 'speeds' && (
-                        <small className="note">
-                          {fill(t.speedsNow, { spindle: showNumber(cutting.spindle, 0), feed: showNumber(cutting.feed, 0), material: settled.material.name })}
-                        </small>
-                      )}
-                    </summary>
+                  <Fold
+                    key={id}
+                    title={t.groups[id]}
+                    note={fill(id === 'finish' && settled.material.narrow ? t.groupsNow.finishNarrow : t.groupsNow[id], nowOf(cutting))}
+                    warns={used.some((key) => past.includes(key)) || (id === 'speeds' && rubs)}
+                    startsOpen={used.some((key) => job.tools[at]!.cutting[key] !== null)}
+                  >
                     {used.map((key) => {
                       const { unit, percent, max } = FIELDS[key];
                       const from = sourceOfCutting(settled.material, key);
@@ -142,7 +143,7 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
                         />
                       );
                     })}
-                  </details>
+                  </Fold>
                 )
               );
             })}
@@ -159,11 +160,6 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
       </button>
       {settled.tools.length > 1 && <p className="soft">{t.toolsNote}</p>}
       <TroubleToggle setting="finish" label={t.finish} checked={job.finish} onChange={(finish) => change((j) => ({ ...j, finish }))} />
-
-      <h2 id={placeId('lie')} tabIndex={-1}>
-        {t.lie}
-      </h2>
-      <Lie state={state} />
 
       <fieldset id={placeId('sides')} tabIndex={-1}>
         <legend>{t.sides}</legend>
@@ -183,7 +179,9 @@ export function PlanScreen({ state, settled, catalog, plan, advice }: Props) {
             );
           })}
         </div>
-        <small>{t.sidesNote}</small>
+        <small>
+          {t.sidesNote} <a href="#part">{t.faces.here}</a>
+        </small>
       </fieldset>
       <Improvements state={state} settled={settled} catalog={catalog} advice={advice} />
     </>

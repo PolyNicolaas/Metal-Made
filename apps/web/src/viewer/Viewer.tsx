@@ -28,6 +28,8 @@ interface Props {
   /** A simulated job to show instead, and the moment in it. */
   job: SimulatedProgram | null;
   time: number;
+  /** Whether the tool path shows before the person says so. */
+  withPath: boolean;
   /** The person wants to see the end of the job. */
   onFinish: () => void;
   onFile: (file: File) => void;
@@ -35,12 +37,13 @@ interface Props {
   pick: { way: string; onPick: (body: Float32Array, triangle: number) => void } | null;
 }
 
-export function Viewer({ shown, job, time, onFinish, onFile, pick }: Props) {
+export function Viewer({ shown, job, time, withPath, onFinish, onFile, pick }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<PartScene | null>(null);
   const [failed, setFailed] = useState(false);
   const [over, setOver] = useState(false);
-  const [path, setPath] = useState(true);
+  const [path, setPath] = useState(withPath);
+  useEffect(() => setPath(withPath), [withPath]);
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const [chosen, setChosen] = useState<Look>('mill');
   // the finished part belongs to the end, so any other moment shows the tool at work
@@ -145,7 +148,7 @@ export function Viewer({ shown, job, time, onFinish, onFile, pick }: Props) {
       )}
       {shown?.plan && !job && !failed && (
         <ul className="legend">
-          {Object.entries(text.viewer.toolpath).map(([id, name]) => (
+          {Object.entries(text.viewer.toolpath).filter(([id]) => path || id === 'stock').map(([id, name]) => (
             <li key={id} style={{ '--colour': settings.colours[id as keyof typeof text.viewer.toolpath] } as CSSProperties}>
               {name}
             </li>

@@ -115,7 +115,7 @@ fieldset { border: 0; margin: 28px 0; padding: 0; }
 legend { font: 600 21px/1.1 'Barlow Semi Condensed', Barlow, sans-serif; padding: 0; margin-bottom: 6px; }
 .checks { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .checks label, .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--act); }
+input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; accent-color: var(--act); }
 .findings { margin: 0; padding: 0; list-style: none; }
 .findings li { padding: 4px 0; font-size: 15px; font-weight: 400; }
 .findings .fix, .findings .changes { color: var(--ink); }
@@ -133,7 +133,11 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--act); }
 .axes dd { margin: 0; font-variant-numeric: tabular-nums; }
 .legend li::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--colour); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+.later li { color: var(--soft); }
+details + .buttons, details + button { margin-top: 12px; }
+.marks { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .link { border: 0; background: none; color: var(--act); text-decoration: underline; padding: 0 6px; min-height: 32px; }
+p > .link { min-height: 0; padding: 0; }
 .player { display: grid; grid-template-columns: auto 1fr auto; gap: 10px 14px; align-items: center; margin: 20px 0 12px; }
 .player input, .player code { grid-column: 1 / -1; width: 100%; }
 .player input { accent-color: var(--act); min-height: 32px; margin: 0; }

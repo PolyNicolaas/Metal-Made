@@ -58,6 +58,7 @@ export function MakeScreen({ steps, mounted, cuts, ...saving }: Props) {
         {ready && <p>{answer?.plan.post ? t.post : t.noPost}</p>}
       </div>
       {ready && settled.mill.simulator && <SecondOpinion simulator={settled.mill.simulator} tools={settled.tools} />}
+      {made && !locked && programs.map(({ gcode }, i) => <GcodeView key={i} gcode={gcode!} />)}
       {locked && !noPlan && <ChangeTest settled={settled} plan={answer!.plan} change={change} />}
       {changes && change.tested && !change.known && (
         <p className="soft">
@@ -73,7 +74,6 @@ export function MakeScreen({ steps, mounted, cuts, ...saving }: Props) {
         </a>
       </p>
       <RecordCut settled={settled} part={partName} cuts={cuts} />
-      {made && !locked && programs.map(({ gcode }, i) => <GcodeView key={i} gcode={gcode!} />)}
     </>
   );
 }

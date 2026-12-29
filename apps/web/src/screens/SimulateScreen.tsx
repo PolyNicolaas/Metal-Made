@@ -87,48 +87,6 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
           <p className="soft">{t.programs.note}</p>
         </fieldset>
       )}
-      <ul className="findings">
-        {issues.map((issue, i) => (
-          <li key={i} className={issue.level === 'problem' ? 'bad' : 'warn'}>
-            {words(issue, settled)} {issue.count > 1 && fill(t.often, { n: showNumber(issue.count, 0) })}{' '}
-            {issue.line > 0 && (
-              <button type="button" className="link" onClick={() => seek(issue.time)}>
-                {t.show}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p>
-        {!under && fill(t.finished, { share: showNumber(Math.floor(comparison.share * 100), 0), close: showNumber(comparison.close, 1), most: showNumber(comparison.most, 1) })}{' '}
-        {fill(t.load, { share: showNumber(load.share * 100, 0) })}
-        <button type="button" className="link" onClick={() => seek(load.time)}>
-          {t.show}
-        </button>
-      </p>
-      {widest && (
-        <p>
-          {fill(t.widest, { share: showNumber(widest.share * 100, 0), advised: showNumber(settled.material.narrow!.width.value * 100, 0) })}
-          <button type="button" className="link" onClick={() => seek(widest.time)}>
-            {t.show}
-          </button>
-        </p>
-      )}
-      {!under && !settled.checksThin && (
-        <p className="warn">
-          {text.thinUnchecked} <a href="#plan">{text.steps.plan}</a>
-        </p>
-      )}
-      {!under && weakest && !issues.some((i) => i.code === 'part-bends') && (
-        <p>
-          {fill(t.flex, { mm: showNumber(Math.max(weakest.bend, LEAST_BEND), 2) })}
-          <button type="button" className="link" onClick={() => seek(weakest.time)}>
-            {t.show}
-          </button>
-        </p>
-      )}
-      {!under && answer.plan.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
-      {!under && (settled.post || settled.steps || simulated.under) && <Comparison result={{ ...simulated.result, seconds: sum(results.map((r) => r.seconds)), issues: results.flatMap((r) => r.issues) }} comparison={before} settled={settled} clock={clock} />}
       <div className="player">
         <button type="button" onClick={toggle}>
           {playing ? t.pause : t.play}
@@ -154,10 +112,50 @@ export function SimulateScreen({ plan: { answer, busy, failed, simulated, retry 
           value={time}
           onChange={(e) => seek(Math.min(end, Number(e.target.value)))}
         />
-        <code>
-          {line > 0 && `${fill(t.line, { n: String(line) })}: ${gcode!.split('\n', line)[line - 1]}`}
-        </code>
+        {line > 0 && <code>{`${fill(t.line, { n: String(line) })}: ${gcode!.split('\n', line)[line - 1]}`}</code>}
       </div>
+      <ul className="findings">
+        {issues.map((issue, i) => (
+          <li key={i} className={issue.level === 'problem' ? 'bad' : 'warn'}>
+            {words(issue, settled)} {issue.count > 1 && fill(t.often, { n: showNumber(issue.count, 0) })}{' '}
+            {issue.line > 0 && (
+              <button type="button" className="link" onClick={() => seek(issue.time)}>
+                {t.show}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p>
+        {!under && fill(t.finished, { share: showNumber(Math.floor(comparison.share * 100), 0), close: showNumber(comparison.close, 1), most: showNumber(comparison.most, 2) })}{' '}
+        {fill(t.load, { share: showNumber(load.share * 100, 0) })}{' '}
+        <button type="button" className="link" onClick={() => seek(load.time)}>
+          {t.show}
+        </button>
+      </p>
+      {widest && (
+        <p>
+          {fill(t.widest, { share: showNumber(widest.share * 100, 0), advised: showNumber(settled.material.narrow!.width.value * 100, 0) })}{' '}
+          <button type="button" className="link" onClick={() => seek(widest.time)}>
+            {t.show}
+          </button>
+        </p>
+      )}
+      {!under && !settled.checksThin && (
+        <p className="warn">
+          {text.thinUnchecked} <a href="#plan">{text.steps.plan}</a>
+        </p>
+      )}
+      {!under && weakest && !issues.some((i) => i.code === 'part-bends') && (
+        <p>
+          {fill(t.flex, { mm: showNumber(Math.max(weakest.bend, LEAST_BEND), 2) })}{' '}
+          <button type="button" className="link" onClick={() => seek(weakest.time)}>
+            {t.show}
+          </button>
+        </p>
+      )}
+      {!under && answer.plan.post && Number.isFinite(bend) && <p>{fill(t.bend, { mm: showNumber(Math.max(bend, LEAST_BEND), 2) })}</p>}
+      {!under && (settled.post || settled.steps || simulated.under) && <Comparison result={{ ...simulated.result, seconds: sum(results.map((r) => r.seconds)), issues: results.flatMap((r) => r.issues) }} comparison={before} settled={settled} clock={clock} />}
       <p className="soft">{axesOf(simulated.input.mill)}</p>
       <p className="soft">{t.limits}</p>
     </>

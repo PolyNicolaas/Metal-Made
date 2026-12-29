@@ -22,12 +22,12 @@ npm run check   # types, tests and a full build
 | --- | --- |
 | `catalog/` | Mills, tool holders, fixtures for round bar, tools and materials, one JSON file each |
 | `packages/catalog` | Reads and checks the catalog |
-| `packages/import` | Turns a STEP, 3MF or STL file into one kind of part |
+| `packages/import` | Turns a STEP, 3MF or STL file into one kind of part. `rules.json` holds its limits |
 | `packages/advice` | Works out what suits a part: whether the mill can reach it, how to lay it, which sides and tool to use, and which details the tools can't make. `rules.json` says when it speaks up |
-| `packages/job` | The person's choices and measurements, and what follows from them |
+| `packages/job` | The person's choices and measurements, and what follows from them. `rules.json` holds its limits |
 | `packages/toolpath` | Plans the cuts. `rules.json` holds its clearances and tolerances |
-| `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says |
-| `packages/simulator` | Runs finished gcode on a simple copy of the mill, looks for collisions and overloaded tools, and compares the result with the design |
+| `packages/gcode` | Writes a plan as gcode, the way the mill's catalog file says. `rules.json` holds its own limits |
+| `packages/simulator` | Runs finished gcode on a simple copy of the mill, looks for collisions and overloaded tools, and compares the result with the design. `rules.json` holds what it accepts |
 | `packages/camera` | Calibrates a camera, finds the blank in its pictures and compares it with the hand measurements, and the finished part with the design. `sheets.json` holds the printed markers, `rules.json` its tolerances |
 | `packages/connections` | What an app must provide: storage, mill, camera and places for the part and pictures |
 | `apps/web` | The web app. Its name, links and on-screen text are in `src/config` |
@@ -44,6 +44,7 @@ Where to start reading in the larger packages:
 ## Rules the checks enforce
 
 - Names, limits and addresses of mills, tools and materials live in `catalog/`, not in code.
+- Every other limit, tolerance and starting value lives in a settings file: `rules.json` in the package that uses it, or `src/config` in the web app. Code only names units, geometry and file layouts itself (`checks/settings.test.ts`). The simulator keeps its own numbers, even where the planner has the same ones, so that one mistake can't hide in both.
 - Every catalog value has a unit and a source: published, measured or a guess.
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
 - A part with a hole in its surface isn't opened, because the app would cut another shape than the design (`packages/import/src/gaps.ts`). The STEP reader sometimes leaves out a face without saying so.
@@ -109,7 +110,7 @@ Simulate can run the job again without the post and steps, and shows both result
 
 ## How the part lies
 
-Under Part and Plan, the part can be turned by any angle. Under Part, a click on a face in the 3D view points that face straight up or down.
+Under Part, the part can be turned by any angle, and a click on a face in the 3D view points that face straight up or down.
 
 - The job keeps one turn (`turned`), and everything follows from the part as it then lies: the size check, the blank, the post, the path and the simulation. The code is in `packages/job/src/lie.ts`.
 - After a turn, the app looks at the part again to choose the sides and small steps. A post that was on stays on. The blank's measurements are cleared.
@@ -126,7 +127,7 @@ Every message under Plan says why, with the numbers behind it, then what to do, 
 
 ## Round bar
 
-At the top of Plan, and in Setup, the person chooses between a block in the vise and a round bar in a fixture that the mill can take, such as a collet that is let into the table.
+On Plan, the person chooses between a block in the vise and a round bar in a fixture that the mill can take, such as a collet that is let into the table.
 
 - A fixture is a file in `catalog/fixtures/`, and a mill's file lists the ones that fit it. It holds the nut's size, the collets sold for it, the thinnest and thickest bar, how much of the bar has to be in the collet, how far a bar may reach below the table, and how to mount it.
 - The app suggests the thinnest sold size that leaves `besideInBar` around the part (`packages/job/src/starting-values.json`), and a length that sticks out far enough and is still held.
@@ -192,7 +193,7 @@ Copy a file in `catalog/`, change its values and name it after its `id`. The app
 - `carriedBy` and `shapes`: what each straight axis moves, and simple shapes for collisions and the picture.
 - `guide`: how a person sets it up, in words, and the units its papers and screen use.
 - `cameraAngles` and `probe`: `null` if the mill has no use for them.
-- `controller`: the codes it knows, the file extension, and every line of gcode the app writes. `checkPosition` holds the lines that make the controller stop by itself when its position isn't what the program expects. Leave it empty if the controller can't work out sums. `maxLineLength` is the longest line it reads: the writer shortens longer comments and messages, and the simulator reports any line that is still too long.
+- `controller`: the codes it knows, the file extension, and every line of gcode the app writes. `checkPosition` holds the lines that make the controller stop by itself when its position isn't what the program expects. Leave it empty if the controller can't work out sums. `maxLineLength` is the longest line it reads: the writer shortens longer comments and messages, and the simulator reports any line that is still too long. `firstPosition` is the number of the setting in which the controller keeps its position on the first axis.
 
 **What a mill's file can't describe yet:** a spindle that tilts, turning axes that don't cross in one point, a cut from below, and a controller without tool length offsets (G43). The camera check needs two turning axes.
 

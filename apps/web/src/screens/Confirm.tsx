@@ -36,7 +36,7 @@ export function Confirm({ size, volume, confirmed, onConfirm }: Props) {
           {fill(t.cubic, { cm3: showNumber(volume / MM3_PER_CM3, 3) })} <span className="soft">{fill(t.cubicInches, { in3: showNumber(volume / MM_PER_INCH ** 3, 4) })}</span>
         </dd>
       </dl>
-      <p>{t.how}</p>
+      {!confirmed && <p>{t.how}</p>}
       <div className="buttons" role="status">
         {confirmed ? (
           <>
