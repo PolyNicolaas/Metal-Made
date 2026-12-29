@@ -111,6 +111,22 @@ it.each([
   expect(await problem(open(name, bytes))).toBe(expected);
 });
 
+describe('a part with a hole in its surface', () => {
+  const block = (own: number[][]) => new Float32Array(own.flatMap((f) => f.flatMap((c) => corners[c]!)));
+  const read = (triangles: Float32Array) => open('a.step', strToU8('ISO-10303-21;'), async () => [{ name: '', positions: triangles, indices: [...Array(triangles.length / 3).keys()] }]);
+  it('is turned away, and it says how high the hole is', async () => {
+    const error = await read(block(faces.filter((_, i) => i !== 2 && i !== 3))).catch((e) => e);
+    expect(error).toBeInstanceOf(ImportError);
+    expect([error.problem, error.height]).toEqual(['open', 1]);
+  });
+  it('is not mistaken for triangles that meet halfway along an edge', async () => {
+    // the front in three triangles that share a spot in the middle of the lowest edge, which the bottom doesn't have
+    const front = [[0, 0, 0], [5, 0, 0], [0, 0, 30], [5, 0, 0], [10, 0, 30], [0, 0, 30], [5, 0, 0], [10, 0, 0], [10, 0, 30]].flat();
+    const triangles = new Float32Array([...block(faces.filter((_, i) => i !== 4 && i !== 5)), ...front]);
+    await expect(read(triangles)).resolves.toBeDefined();
+  });
+});
+
 it('turns away a part with too much detail', async () => {
   expect(await problem(open('b.stl', binaryStl(), noStep, 5))).toBe('too-detailed');
 });

@@ -46,6 +46,7 @@ Where to start reading in the larger packages:
 - Names, limits and addresses of mills, tools and materials live in `catalog/`, not in code.
 - Every catalog value has a unit and a source: published, measured or a guess.
 - A package only uses what its `package.json` lists. Shared packages can't use browser features or depend on an app.
+- A part with a hole in its surface isn't opened, because the app would cut another shape than the design (`packages/import/src/gaps.ts`). The STEP reader sometimes leaves out a face without saying so.
 - A plan with a problem never becomes gcode.
 - The simulator reads only the text of the gcode, never the plan. The gcode can be saved only when it finds no problem, every number is measured, none of them looks wrong, and the person has looked for anything outside the vise.
 - The gcode stops for the person at every tool change and after every turn to a chosen side, and applies the length of the new tool before it moves down.

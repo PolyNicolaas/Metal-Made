@@ -1,4 +1,5 @@
 import { strFromU8 } from 'fflate';
+import { gapIn } from './gaps';
 import { ImportError, type Part } from './part';
 import { readStep, type StepReader } from './step';
 import { readStl } from './stl';
@@ -24,5 +25,8 @@ export async function importPart(fileName: string, bytes: Uint8Array, options: I
 
   const triangles = part.bodies.reduce((n, b) => n + b.triangles.length / 9, 0);
   if (triangles > options.maxTriangles) throw new ImportError('too-detailed');
+  // some STEP readers leave out a face they can't handle, and the app would then cut another shape than the design
+  const gap = gapIn(part);
+  if (gap) throw new ImportError('open', gap.height);
   return part;
 }
