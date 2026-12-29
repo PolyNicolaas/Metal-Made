@@ -3,6 +3,7 @@ import { Collider, type Pose } from './collide';
 import { Barrel } from './barrel';
 import { bend } from './bend';
 import { compare } from './compare';
+import { turnedOver } from './over';
 import { poseOf } from './pose';
 import { rub } from './rub';
 import { cornersOf, inBox } from './solids';
@@ -442,10 +443,11 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
     const intoPost = input.post ? barrel.gouge(postSolid(input.post), FACET_SLACK) : 0;
     if (intoPost > MAX_GOUGE) report('problem', 'cuts-into-post', { value: intoPost, detail: turning[barrel.axis]!.letter });
   }
-  const left = { views: views.filter((v) => v.cut), barrels };
+  const own = views.filter((v) => v.cut);
+  const left = { views: [...own, ...(input.before ? turnedOver(input.before, stock) : [])], barrels };
   const comparison = compare(input.part, stock, left, cell);
   // a program that only tests the mill leaves the blank as it was
-  if (left.views.length || barrels.length) {
+  if (!input.goesOn && (own.length || barrels.length)) {
     if (comparison.most > MAX_LEFT) report('warning', 'unfinished', { value: comparison.most });
     if (comparison.thick > MAX_THICK) report('warning', 'not-to-size', { value: Math.round(comparison.thick * 100), detail: String(comparison.tooThick) });
   }
@@ -462,5 +464,6 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
     widest,
     comparison,
     bend: bent,
+    left: own.map(({ pose, heights, fine, box }) => ({ pose, heights, fine, box })),
   };
 }

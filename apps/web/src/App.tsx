@@ -86,7 +86,11 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const comparison = useComparison(job);
   const cutPictures = useCutPictures(camera, pictures);
   const partCheck = usePartCheck(camera, mill, job.settled, plan.busy ? null : (plan.answer?.plan.placed ?? null));
-  const playback = usePlayback(plan.simulated, place === 'simulate');
+  // with two programs, the one that Simulate shows
+  const [first, setFirst] = useState(true);
+  const under = plan.answer?.under ? first : false;
+  const running = under ? (plan.simulated?.under ?? null) : plan.simulated;
+  const playback = usePlayback(running, place === 'simulate');
   const shown = useMemo<Shown | null>(() => {
     if (place !== 'part' && plan.answer) {
       const { plan: made } = plan.answer;
@@ -139,7 +143,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
         <SetupStepScreen key={setupStep.id} step={setupStep} steps={setup} state={job} settled={job.settled} catalog={catalog} units={units} guided={guided.on} />
       ) : (
         <main className="job">
-          <Viewer shown={shown} job={place === 'simulate' ? plan.simulated : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} />
+          <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} />
           <section className="panel">
             {place === 'part' ? (
               <PartScreen state={part} mill={mill} />
@@ -153,7 +157,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
             ) : place === 'setup' ? (
               <SetupScreen steps={setup ?? []} state={job} settled={job.settled} catalog={catalog} guided={guided} camera={camera} plan={plan} units={units} />
             ) : place === 'simulate' ? (
-              <SimulateScreen plan={plan} playback={playback} settled={job.settled} comparison={comparison} />
+              <SimulateScreen plan={plan} under={under} onUnder={setFirst} playback={playback} settled={job.settled} comparison={comparison} />
             ) : (
               <MakeScreen plan={plan} settled={job.settled} partName={partName} change={change} cuts={cuts} />
             )}

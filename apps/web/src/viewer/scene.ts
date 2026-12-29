@@ -25,7 +25,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import timing from '../config/simulate.json';
 import settings from '../config/viewer.json';
-import type { SimulatedJob } from '../job/plan-worker';
+import type { SimulatedProgram } from '../job/plan-worker';
 import { buildMachine, type Look } from './machine';
 import { momentAt, Replay } from './replay';
 
@@ -61,7 +61,7 @@ function pathLines(sides: NonNullable<Shown['plan']>['sides']) {
 export interface PartScene {
   show(shown: Shown | null): void;
   /** Puts a simulated job on the screen in place of the part. Null brings the part back. */
-  setJob(job: SimulatedJob | null): void;
+  setJob(job: SimulatedProgram | null): void;
   /** Whether the toolpath shows around the part. */
   showPath(on: boolean): void;
   /** Whether a job shows on the whole mill, close up or finished. */
@@ -104,7 +104,7 @@ export function createScene(host: HTMLElement): PartScene {
   const around = new Sphere(new Vector3(), 1);
   let model = new Group();
 
-  let playing: { job: SimulatedJob; machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
+  let playing: { job: SimulatedProgram; machine: ReturnType<typeof buildMachine>; replay: Replay } | null = null;
   let blankTimer: ReturnType<typeof setTimeout> | undefined;
   let now = 0;
   let look: Look = 'part';

@@ -25,6 +25,8 @@ export interface GcodeJob {
   guesses: number;
   /** Whether nobody has cut this material with these paths yet. */
   beta?: boolean;
+  /** Which of two programs this is, when the part is also cut from below. The blank is turned over between them. */
+  half?: 'under' | 'turned';
 }
 
 const COMMENT_DECIMALS = 3;
@@ -186,6 +188,7 @@ function writeProgram(plan: Plan, job: GcodeJob, sides: Piece[], part?: { file: 
   p.open();
   comment(words.title, { part: job.part, mill: mill.name });
   if (part) comment(part.file > 1 ? words.nextFile : words.firstFile, { ...part, before: part.file - 1 });
+  if (job.half) comment(words[job.half].title);
   comment(words.untested);
   if (job.beta) comment(words.beta, { material: job.materialName });
   if (job.guesses) comment(words.guesses, { n: job.guesses });
@@ -206,10 +209,16 @@ function writeProgram(plan: Plan, job: GcodeJob, sides: Piece[], part?: { file: 
   if (plan.around) comment(words.around.caution);
   p.zero();
   p.begin();
+  // both programs count on the same measurements, so the way the blank goes in matters as much as the tool
+  if (job.half && !(part && part.file > 1)) {
+    p.message(words[job.half].fit, {});
+    p.pause();
+  }
 
   let looked = false; // whether the person has seen the table turned to a level side
   let loaded: number | null = null;
-  for (const { side, path, tool: toolNumber, goesOn } of sides) {
+  for (const { side: turned, path, tool: toolNumber, goesOn } of sides) {
+    const side = job.half === 'under' ? { ...turned, name: words.under.side } : turned;
     const tool = tools.find((t) => t.number === toolNumber)!;
     const first = loaded !== toolNumber; // the person has not seen this tool come down yet
     if (first) {

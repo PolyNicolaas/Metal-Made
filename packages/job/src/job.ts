@@ -113,9 +113,11 @@ const improve = z.strictObject({
   skipAngles: z.array(z.string()).default([]),
   /** End with a light pass while the table turns. Off until the person asks for it, for each part again. */
   around: z.boolean().default(false),
+  /** Cut the underside first, and then turn the blank over. Off until the person asks for it, for each part again. */
+  under: z.boolean().default(false),
 });
-export type Improvement = 'post' | 'steps' | 'advice' | 'details' | 'angled' | 'around';
-const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null, angled: false, skipAngles: [], around: false };
+export type Improvement = 'post' | 'steps' | 'advice' | 'details' | 'angled' | 'around' | 'under';
+const noImprovement: z.infer<typeof improve> = { post: false, steps: false, advice: true, details: true, postWidth: null, postHeight: null, stepAngle: null, angled: false, skipAngles: [], around: false, under: false };
 
 /** The person's choices for one job. It holds only what they chose, never what the app worked out. */
 export const jobSchema = z.strictObject({

@@ -1,7 +1,7 @@
 import { Barrel, stockMesh, type StockMesh, type Step, type View } from '@metal-made/simulator';
 import { HeightMap } from '@metal-made/toolpath';
 import settings from '../config/simulate.json';
-import type { SimulatedJob } from '../job/plan-worker';
+import type { SimulatedProgram } from '../job/plan-worker';
 
 const ROUNDING = 1e-6;
 
@@ -20,7 +20,7 @@ export function stepAt(steps: Step[], time: number): number {
 export type Moment = Pick<Step, 'tip' | 'angles' | 'tool'>;
 
 /** How the mill stands at a moment. */
-export function momentAt({ steps }: SimulatedJob['result'], time: number): Moment {
+export function momentAt({ steps }: SimulatedProgram['result'], time: number): Moment {
   const i = stepAt(steps, time);
   const b = steps[i]!;
   const a = steps[i - 1] ?? b;
@@ -38,7 +38,7 @@ export interface AxisPosition {
 }
 
 /** The position of each axis in machine coordinates, the straight ones first. */
-export function positionAt({ input, result }: SimulatedJob, time: number): AxisPosition[] {
+export function positionAt({ input, result }: SimulatedProgram, time: number): AxisPosition[] {
   const { tip, angles, tool } = momentAt(result, time);
   const { travel, turning, centre } = input.mill;
   const read = (letter: string, value: number, { min, max }: { min: number; max: number }, turns = false) => ({ letter, value, turns, inside: value >= min - ROUNDING && value <= max + ROUNDING });
@@ -56,7 +56,7 @@ export class Replay {
   private barrels: Barrel[] = [];
   private done = 0; // steps already cut away
 
-  constructor(private readonly job: SimulatedJob) {
+  constructor(private readonly job: SimulatedProgram) {
     this.restart();
   }
 

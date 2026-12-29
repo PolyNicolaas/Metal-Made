@@ -20,6 +20,15 @@
     "look": "T{number} must now be clear of the blank and the vise. Next the table turns once around and back with the spindle off. Stop it if anything gets close",
     "start": "Caution, the next start cuts while the table turns. Keep your hands out"
   },
+  "under": {
+    "title": "Program 1 of 2: cuts the underside, before the blank is turned over.",
+    "fit": "Mark the left side and the top of the blank. It must be whole, square and measured as in Setup",
+    "side": "Underside"
+  },
+  "turned": {
+    "title": "Program 2 of 2: run it only after program 1, with the blank turned over.",
+    "fit": "The blank must now be turned over: its marked top down, its left side still left, and seated in the same place as before"
+  },
   "tool": "T{number}: {tool}, {stickOut} mm out of the holder",
   "zero": {
     "turning": "centre of rotation",

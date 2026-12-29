@@ -4,4 +4,5 @@ export { insideOf } from './leftover';
 export { gridFor, plan } from './plan';
 export { bendOf, canCarry, mostBend, postHeight, postSolid, postWidth, widestPost, type Post, type Section } from './post';
 export { riseOf } from './tip';
+export { aboveForUnder, fromBelow, hasMouths, TURNED_OVER } from './under';
 export type * from './types';

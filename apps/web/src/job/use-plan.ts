@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import settings from '../config/job.json';
 import type { Doing, Failure } from './failure';
 import type { PlanAnswer, PlanRequest, SimulatedJob, WorkerMessage } from './plan-worker';
+import { canRun } from './programs';
 import { runWorker } from './run-worker';
 import type { JobState } from './use-job';
 
@@ -46,7 +47,7 @@ export function usePlan({ job, triangles, settled }: JobState, partName: string,
           onAnswer: (data) => {
             if ('planned' in data) setState({ ...NONE, answer: data.planned });
             else setState((s) => ({ ...s, doing: null, simulated: data.simulated }));
-            if ('planned' in data && data.planned.gcode !== null) return; // the simulation follows
+            if ('planned' in data && canRun(data.planned)) return; // the simulation follows
             finished.current = request;
             stop();
           },

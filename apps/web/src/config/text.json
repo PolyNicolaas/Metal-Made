@@ -230,6 +230,8 @@
     "ready": "Ready to simulate.",
     "notReady": "This job can’t be cut yet.",
     "time": "About {minutes} of cutting.",
+    "timeOfTwo": "About {minutes} for the two programs, without the stops.",
+    "ofUnder": "In the first program: {finding}",
     "guesses": "{n} of {all} measurements are still guesses. Enter yours under Setup before a real cut.",
     "minutes": "{n} min",
     "hours": "{h} h {m} min",
@@ -402,13 +404,15 @@
         "advice": "Advise me on sides, tool and how the part lies",
         "details": "Warn me about details the tool can’t make",
         "angled": "Tilt the part for slanted faces and holes",
-        "around": "Finish round shapes while the table turns"
+        "around": "Finish round shapes while the table turns",
+        "under": "Cut the underside first, then turn the blank over"
       },
       "notes": {
         "post": "The vise holds extra material below the part, so the tool and its holder stay clear of the jaws. The blank gets taller, and you saw the post off afterwards.",
         "steps": "For round shapes that can’t be reached from above. The mill turns the part by itself at each step, without waiting for you.",
         "angled": "The mill tilts the part, stands still, and then cuts. This makes flat slanted faces smooth, and reaches straight holes and pockets at an angle.",
         "around": "After all other cuts, the tool goes around the part once more in thin layers while the table turns. This takes the flat strips off round shapes. It needs the small steps, and adds time.",
+        "under": "For holes and hollows that are open at the bottom. A first program cuts them from below while the blank is still a solid block. You turn the blank over, and a second program cuts the rest. The blank gets taller.",
         "noAround": "This mill can’t turn the table all the way around while it cuts.",
         "aroundNeedsSteps": "Turn on the small steps first.",
         "notInMaterial": "Not available in {material} yet.",
@@ -417,6 +421,8 @@
         "noSteps": "This mill can’t turn the part around while it stays level."
       },
       "suggested": "Suggested for this part.",
+      "underCaution": "Use caution. This hasn’t been tried on a real mill yet. The blank must have flat, square sides and go back in exactly the same place, or the two halves won’t line up.",
+      "underNone": "The underside of this part has no holes or hollows, so one program is enough.",
       "postWidth": "Width of the post",
       "postRound": "This part is hollow underneath, so the post is round and as wide as fits, {width} mm. The whole rim then stands on it.",
       "postMissing": "A post would keep the tool clear of the vise, but none that is strong enough fits under the part this way. Lay it on a wider flat face if you can.",
@@ -1060,6 +1066,13 @@
     "lines": "{n} lines, {size}"
   },
   "simulate": {
+    "programs": {
+      "title": "Program to show",
+      "under": "1. The underside",
+      "turned": "2. The rest, after turning the blank over",
+      "note": "The second program is checked against a whole blank, which is the safe side. The finished surface counts both.",
+      "elsewhere": "The problem is in the other program."
+    },
     "busy": "Running the gcode…",
     "blocked": "There is no gcode to run, because this job can’t be cut as it is. See what to change under Plan.",
     "clean": "No problems found.",
@@ -1153,6 +1166,18 @@
   },
   "make": {
     "save": "Save the gcode",
+    "under": {
+      "first": "Mark the left side and the top of the blank with a pen. Then run this program, which cuts the underside.",
+      "turn": "When it has finished, turn the blank over.",
+      "how": [
+        "Take the blank out, and clean the chips out of the vise.",
+        "Roll it over front to back. The marked top now faces down, and the marked left side is still on the left.",
+        "Seat it in exactly the same place, at the same height. Change nothing in Setup."
+      ],
+      "second": "Run the second program, which cuts the rest.",
+      "save": "Save program {i}",
+      "hollow": "The blank is hollow after the first program. Clamp it firmly but gently, so its walls don’t bend or crack."
+    },
     "files": "This job is too long for one file. Save all {n}, and run them in order without moving the blank or changing the setup. Each one checks the position and stops for you before it cuts.",
     "saveFile": "Save file {i} of {n}",
     "of": "of-{n}",

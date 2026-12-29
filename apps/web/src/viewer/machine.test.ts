@@ -3,7 +3,7 @@ import { poseOf } from '@metal-made/simulator';
 import { apply, inverse, type Point } from '@metal-made/toolpath';
 import { Matrix4, Vector3, type Object3D } from 'three';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import type { SimulatedJob } from '../job/plan-worker';
+import type { SimulatedProgram } from '../job/plan-worker';
 import { readCatalog } from '../catalog';
 import { madeUpMills } from '../../../../checks/made-up-mills';
 import { axisArrows } from './axis-arrows';
@@ -20,7 +20,7 @@ afterAll(() => void vi.unstubAllGlobals());
 
 const comparison = { mesh: { positions: new Float32Array(), indices: new Uint32Array() }, off: new Float32Array() };
 const jobOn = (mill: Mill, steps: object[] = []) =>
-  ({ input: { mill, tools: [TOOL], table: -21, vise: { box: [-20, -20, -21, 20, 20, 0], guessed: false }, clamps: [] }, result: { steps, comparison } }) as unknown as SimulatedJob;
+  ({ input: { mill, tools: [TOOL], table: -21, vise: { box: [-20, -20, -21, 20, 20, 0], guessed: false }, clamps: [] }, result: { steps, comparison } }) as unknown as SimulatedProgram;
 const at = (o: Object3D) => new Vector3().setFromMatrixPosition(o.matrixWorld);
 
 for (const mill of mills)

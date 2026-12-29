@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import settings from '../config/simulate.json';
-import type { SimulatedJob } from './plan-worker';
+import type { SimulatedProgram } from './plan-worker';
 
 /** Where the simulated job is, in seconds, and what moves it along. */
-export function usePlayback(job: SimulatedJob | null, visible: boolean) {
+export function usePlayback(job: SimulatedProgram | null, visible: boolean) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(settings.speed);

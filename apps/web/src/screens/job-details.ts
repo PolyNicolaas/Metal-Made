@@ -6,8 +6,8 @@ const say = (values: Record<string, number>, guessed: (key: string) => boolean =
 
 /** A job in plain text, without the design, for whoever looks into a problem with it. */
 export function jobDetails(settled: SettledJob, messages: string[], { build, browser }: { build: string; browser: string }): string {
-  const { mill, material, tools, sides, post, steps, angled, around, finish, partSize, measured, guesses } = settled;
-  const on = { finish, angled: angled !== null, around: around !== null };
+  const { mill, material, tools, sides, post, steps, angled, around, under, finish, partSize, measured, guesses } = settled;
+  const on = { finish, angled: angled !== null, around: around !== null, under: under?.found === true };
   return [
     ...messages.map((m) => `- ${m}`),
     '',

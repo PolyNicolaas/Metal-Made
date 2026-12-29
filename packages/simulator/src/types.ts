@@ -45,7 +45,14 @@ export interface SimulatorInput {
   push: { force: number; stiffness: number };
   /** The most the part may move from that, in mm. */
   mostBend: number;
+  /** What an earlier program took from below, before the blank was turned over. The checks for collisions and load count on a whole blank. */
+  before?: Left | null;
+  /** Another program goes on with this blank, so what is left on the part says nothing yet. */
+  goesOn?: boolean;
 }
+
+/** What a program took from the blank, to go on from in the next one. */
+export type Left = (View & { fine: HeightMap; box: Box })[];
 
 export type Moving = 'tool' | 'shank' | 'holder' | 'spindle';
 /** `clamp` is one the person added, and `mill` any other piece of the mill. Both are named in the issue's detail. */
@@ -157,4 +164,5 @@ export interface Simulation {
   comparison: Comparison;
   /** How far the top of the part can move at the end of the job, in mm, by the bending of what is left between it and the vise. Infinity when nothing is. */
   bend: number;
+  left: Left;
 }

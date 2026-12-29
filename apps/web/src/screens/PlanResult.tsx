@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
+import { canRun, inOrder } from '../job/programs';
 import type { PlanState } from '../job/use-plan';
 import { fill, showAmount } from '../ui/format';
 import { goTo } from '../ui/go-to';
@@ -42,8 +43,8 @@ function Busy({ step }: { step: string }) {
 }
 
 /** One thing that is wrong or good to know, with what to do about it and links to the settings that can solve it. */
-function Told({ finding, settled }: { finding: Finding; settled: SettledJob }) {
-  const { why, fix } = findingWords(finding, settled);
+function Told({ finding, why, settled }: { finding: Finding; why: string; settled: SettledJob }) {
+  const { fix } = findingWords(finding, settled);
   const changes = finding.level === 'note' ? [] : changesFor(finding, settled);
   return (
     <li className={LEVEL_CLASS[finding.level]}>
@@ -72,24 +73,29 @@ function Told({ finding, settled }: { finding: Finding; settled: SettledJob }) {
 export function PlanResult({ plan: { answer, busy, doing, failed, retry }, settled, advice }: { plan: PlanState; settled: SettledJob; advice?: AdviceState }) {
   if (failed && !answer) return <PlanFailed failure={failed} settled={settled} retry={retry} />;
   if (busy || !answer) return <Busy step={stepWords(doing, settled)} />;
-  const { plan, files } = answer;
+  const { plan, under } = answer;
+  const files = inOrder(answer).flatMap((program) => program.files);
+  const usable = canRun(answer);
   const { guessed, all } = settled.asked;
   const { maxFileSize } = settled.mill.controller;
   const tooLarge = isTooLarge(files, settled);
-  const findings = [...plan.findings].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+  // what both programs run into needs saying once, and notes on the first would only be about what the second one does
+  const said = new Set(plan.findings.map((f) => JSON.stringify(f)));
+  const below = (under?.plan.findings ?? []).filter((f) => f.level !== 'note' && !said.has(JSON.stringify(f)));
+  const findings = [...plan.findings, ...below].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
   const problems = findings.filter((f) => f.level === 'problem').length;
-  const say = (f: Finding) => findingWords(f, settled).why;
+  const say = (f: Finding) => (below.includes(f) ? fill(t.ofUnder, { finding: findingWords(f, settled).why }) : findingWords(f, settled).why);
   const noAdvice = advice?.failed && failureWords(advice.failed, settled);
   return (
     <div role="status">
       <p>
-        <strong className={plan.usable && !tooLarge ? 'good' : 'bad'}>{plan.usable && !tooLarge ? t.ready : t.notReady}</strong>{' '}
-        {plan.usable && fill(t.time, { minutes: showTime(plan.seconds) })}
+        <strong className={usable && !tooLarge ? 'good' : 'bad'}>{usable && !tooLarge ? t.ready : t.notReady}</strong>{' '}
+        {usable && fill(under ? t.timeOfTwo : t.time, { minutes: showTime(plan.seconds + (under?.plan.seconds ?? 0)) })}
         {problems > 0 && fill(problems === 1 ? t.toFix.one : t.toFix.other, { n: String(problems) })}
       </p>
       <ul className="findings">
         {findings.slice(0, problems).map((f, i) => (
-          <Told key={i} finding={f} settled={settled} />
+          <Told key={i} finding={f} why={say(f)} settled={settled} />
         ))}
         {noAdvice && advice.failed && (
           <li className="warn">
@@ -99,7 +105,7 @@ export function PlanResult({ plan: { answer, busy, doing, failed, retry }, settl
             </button>
           </li>
         )}
-        {files.length > 1 && !tooLarge && <li className="soft">{fill(t.inFiles, { n: String(files.length), size: showAmount(maxFileSize) })}</li>}
+        {files.length > (under ? 2 : 1) && !tooLarge && <li className="soft">{fill(t.inFiles, { n: String(files.length), size: showAmount(maxFileSize) })}</li>}
         {tooLarge && <li className="bad">{fill(t.tooLarge, { size: showAmount(maxFileSize) })}</li>}
         {settled.tools.map(({ number, past }) =>
           past.length ? (
@@ -118,7 +124,7 @@ export function PlanResult({ plan: { answer, busy, doing, failed, retry }, settl
           ) : null,
         )}
         {findings.slice(problems).map((f, i) => (
-          <Told key={i} finding={f} settled={settled} />
+          <Told key={i} finding={f} why={say(f)} settled={settled} />
         ))}
         {guessed > 0 && <li className="soft">{fill(t.guesses, { n: String(guessed), all: String(all) })}</li>}
       </ul>
