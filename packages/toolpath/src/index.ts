@@ -1,5 +1,5 @@
 export { apply, boxOf, inRound, inverse, move, multiply, poseAt, roundTriangles, roundWidth, SAME, trianglesOf, turnAbout, turnBox, type Box, type Holding, type Matrix, type Point, type Triangles } from './geometry';
-export { HeightMap, NOTHING, partTops, type Lowered } from './height-map';
+export { eachSpot, HeightMap, NOTHING, partTops, type Lowered } from './height-map';
 export { insideOf } from './leftover';
 export { gridFor, plan } from './plan';
 export { bendOf, bestPost, canCarry, growsInto, mostBend, needsPost, postBend, postHeight, postSolid, postWidth, thinHeight, widestPost, type Post, type Section } from './post';

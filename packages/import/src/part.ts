@@ -50,6 +50,25 @@ export function boxOf(part: Part): Box {
 
 export const sizeOf = ({ min, max }: Box): [number, number, number] => [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
 
+/** How much material the part is, in cubic millimetres. Bodies that overlap count twice. */
+export function volumeOf(part: Part): number {
+  // measured from a corner of its own, because small numbers add up more exactly
+  const [x, y, z] = boxOf(part).min;
+  let sum = 0;
+  for (const { triangles: t } of part.bodies) {
+    let body = 0;
+    for (let i = 0; i < t.length; i += 9) {
+      const [a, b, c] = [t[i]! - x, t[i + 1]! - y, t[i + 2]! - z];
+      const [d, e, f] = [t[i + 3]! - x, t[i + 4]! - y, t[i + 5]! - z];
+      const [g, h, k] = [t[i + 6]! - x, t[i + 7]! - y, t[i + 8]! - z];
+      body += a * (e * k - f * h) - b * (d * k - f * g) + c * (d * h - e * g);
+    }
+    // a file can have all faces of a body inside out
+    sum += Math.abs(body) / 6;
+  }
+  return sum;
+}
+
 /** The same part read in another unit. */
 export function inUnit(part: Part, unit: LengthUnit): Part {
   const factor = MM_PER_UNIT[unit];

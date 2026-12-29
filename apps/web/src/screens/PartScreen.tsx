@@ -1,11 +1,13 @@
 import { reachOf, withinReach, withinReachAsLaid } from '@metal-made/advice';
 import type { Mill } from '@metal-made/catalog';
-import { boxOf, sizeOf, type LengthUnit } from '@metal-made/import';
+import { useMemo } from 'react';
+import { boxOf, sizeOf, volumeOf, type LengthUnit } from '@metal-made/import';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PartState } from '../part/use-part';
 import { fill, showNumber } from '../ui/format';
+import { Confirm } from './Confirm';
 import { isAsDrawn, Lie, type Way } from './Lie';
 import { LieOffer } from './LieOffer';
 
@@ -23,7 +25,8 @@ interface Props {
 export function PartScreen({ state, mill, job, advice, picking }: Props) {
   const { part, fileName } = state;
   const size = job.settled?.partSize;
-  const drawn = part && sizeOf(boxOf(part));
+  const drawn = useMemo(() => part && sizeOf(boxOf(part)), [part]);
+  const volume = useMemo(() => (part ? volumeOf(part) : 0), [part]);
   return (
     <>
       <h1>{text.steps.part}</h1>
@@ -55,8 +58,6 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
           <dl className="facts">
             <dt>{t.file}</dt>
             <dd>{fileName}</dd>
-            <dt>{t.sizeLabel}</dt>
-            <dd>{showSize(drawn)}</dd>
             {!isAsDrawn(job.job.turned) && (
               <>
                 <dt>{t.sizeAsLaid}</dt>
@@ -73,7 +74,10 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
           {!part.unitsKnown && (
             <label className="pick">
               {t.unit}
-              <select value={state.unit} onChange={(e) => state.setUnit(e.target.value as LengthUnit)}>
+              <select value={state.unit} onChange={(e) => {
+                  state.setUnit(e.target.value as LengthUnit);
+                  job.change((j) => ({ ...j, confirmed: false })); // another unit makes it another size
+                }}>
                 {Object.entries(t.units).map(([id, name]) => (
                   <option key={id} value={id}>
                     {name}
@@ -83,6 +87,7 @@ export function PartScreen({ state, mill, job, advice, picking }: Props) {
               <small>{t.unitNote}</small>
             </label>
           )}
+          <Confirm size={drawn} volume={volume} confirmed={job.job.confirmed} onConfirm={(confirmed) => job.change((j) => ({ ...j, confirmed }))} />
           <h2>{text.plan.lie}</h2>
           {job.job.improve.advice && (
             <div role="status">

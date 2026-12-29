@@ -53,6 +53,7 @@ button, .button { font: inherit; font-weight: 500; color: inherit; background: v
 .button:focus-within { outline: 3px solid light-dark(#7f86ff, #a9b0ff); outline-offset: 2px; }
 .button input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 20px; margin: 20px 0 0; }
+.buttons + details { margin-top: 12px; }
 .facts dt { color: var(--soft); }
 .facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .parts { margin: 20px 0 0; padding: 0; list-style: none; }

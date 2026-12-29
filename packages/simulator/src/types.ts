@@ -6,6 +6,7 @@ import type { Box, HeightMap, Matrix, Point, Post, Triangles } from '@metal-made
 export interface SimulatorTool {
   number: number;
   diameter: number;
+  flutes: number;
   /** Whether its end is half a ball, rather than flat. */
   round?: boolean;
   cuttingLength: number;
@@ -44,8 +45,8 @@ export interface SimulatorInput {
   part: Triangles;
   /** What must stay under the part to hold it. */
   post: Post | null;
-  /** How hard the tools push, in newton, and how hard the material is to bend, in newton per square mm. Rough estimates. */
-  push: { force: number; stiffness: number };
+  /** How hard the tools push at most, in newton, how hard they push for every square mm that a tooth cuts, and how hard the material is to bend, in newton per square mm. Rough estimates. */
+  push: { force: number; perArea: number; stiffness: number };
   /** The most the part may move from that, in mm. */
   mostBend: number;
   /** What an earlier program took from below, before the blank was turned over. The checks for collisions and load count on a whole blank. */
@@ -95,6 +96,8 @@ export type IssueCode =
   | 'unfinished'
   | 'not-to-size'
   | 'bends'
+  /** The part itself is too thin somewhere, rather than what holds it. */
+  | 'part-bends'
   | 'cut-loose';
 
 /** Something wrong in the program. The app that shows it chooses the words. */
@@ -111,6 +114,8 @@ export interface Issue {
   /** What the message needs to say, such as an axis or a code. */
   detail?: string;
   value?: number;
+  /** The thin place that gives way. */
+  thin?: Pick<Weakest, 'at' | 'thick' | 'above'>;
 }
 
 export interface Step {
@@ -155,6 +160,19 @@ export interface Comparison {
   tooThick: number;
 }
 
+/** The moment at which the tool pushes something furthest aside, going by what was still uncut then. */
+export interface Weakest {
+  /** How far it moves under the tool, in mm. */
+  bend: number;
+  time: number;
+  line: number;
+  /** Where it gives most: the middle of the thinnest place, from the centre of rotation, and how thick it is there. */
+  at: Point;
+  thick: number;
+  /** How far that is above the bottom of the part. */
+  above: number;
+}
+
 export interface Simulation {
   steps: Step[];
   views: { pose: Matrix; box: Box }[];
@@ -168,5 +186,7 @@ export interface Simulation {
   comparison: Comparison;
   /** How far the top of the part can move at the end of the job, in mm, by the bending of what is left between it and the vise. Infinity when nothing is. */
   bend: number;
+  /** The most that the part bends in a thin place of its own, with whatever holds it. Null when no tool pushed on it. */
+  weakest: Weakest | null;
   left: Left;
 }

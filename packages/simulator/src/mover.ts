@@ -1,6 +1,7 @@
-import type { Matrix, Point } from '@metal-made/toolpath';
+import { apply, type Matrix, type Point } from '@metal-made/toolpath';
 import type { Blank, OwnView } from './blank';
 import type { Pose } from './collide';
+import type { Flex } from './flex';
 import { LoadMeter, MAX_LOAD } from './load';
 import type { Log } from './log';
 import { poseOf } from './pose';
@@ -18,6 +19,9 @@ const WIDE = 2; // times the advised width. Where a strip meets a wall or a corn
 const WIDE_FOR = 0.1; // of the tool's diameter, which a cut may go on being that wide
 const MAX_WIDTH = 3; // never, however short
 const HIGHER = [0.35]; // of the deepest pass
+const DEPTHS = [1, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.05]; // of the deepest advised pass, to feel how deep a turning cut is
+const THINNEST_CHIP = 0.3; // of the thickest one
+const NEXT = 1.4; // times the depth that was felt, because it could be almost as deep as the next one
 const SHANK_IN = 0.5; // mm that the stock may stand above the cutting edges while the table turns
 
 export interface Axes {
@@ -55,6 +59,7 @@ export class Mover {
     private readonly blank: Blank,
     cell: number,
     private readonly log: Log,
+    private readonly flex: Flex,
   ) {
     this.touch = input.tools.map((tool) => new Touch(input, tool, blank, cell, log));
     this.load = new LoadMeter(log);
@@ -152,12 +157,16 @@ export class Mover {
     const radius = diameter / 2;
     view.cut = true;
     if (advised.narrow) this.checkWidth(view, a, b, kind, distance, advised.narrow);
-    const { count, volume } = this.blank.taken(view);
+    const { count, volume, deepest, spots } = this.blank.taken(view);
     view.heights.cut(...a, ...b, radius, { round, lowered: count });
     if (kind === 'feed') {
       const removed = volume();
       this.load.add(removed, distance, seconds, tool);
       if (removed > 0) {
+        const [down, over] = [Math.max(0, a[2] - b[2]), Math.hypot(b[0] - a[0], b[1] - a[1])];
+        // a tool that goes down a slope cuts as deep as the slope drops under it. One that goes straight down pushes with half its width
+        const deep = down > over ? Math.min(deepest(), radius) : deepest() + Math.min(down, (diameter * down) / over);
+        this.flex.push(view, spots.values(), this.forceOf(deep, removed / Math.max(distance, 0.01) / deep, rate, speed), removed);
         const bites = rate / Math.max(speed, 1) / advised.bite;
         const plunges = (((a[2] - b[2]) / seconds) * 60) / advised.plunge;
         if (bites > MAX_LOAD) log.report('problem', 'bites-too-much', { value: bites });
@@ -168,6 +177,13 @@ export class Mover {
     if (rubbed) log.report('problem', 'shank-rubs', { value: rubbed });
     view.slack.cut(...a, ...b, radius - FACET_SLACK, { round });
     view.fine.cut(...a, ...b, radius, { round });
+  }
+
+  /** How hard one tooth pushes, in newton. A narrow cut makes a thinner chip, but an edge that is a little blunt still pushes. */
+  private forceOf(deep: number, wide: number, rate: number, speed: number): number {
+    const share = Math.min(0.5, wide / this.tool.diameter);
+    const chip = Math.max(THINNEST_CHIP, 2 * Math.sqrt(share * (1 - share)));
+    return (this.input.push.perArea * deep * chip * rate) / Math.max(speed, 1) / this.tool.flutes;
   }
 
   /** For a material that a tool may never cut at its full width. */
@@ -207,6 +223,9 @@ export class Mover {
       const quick = (Math.hypot(distance, ((swing * Math.PI) / 180) * Math.hypot(tip[2], diameter / 2)) / seconds) * 60;
       const bites = quick / Math.max(speed, 1) / advised.bite;
       if (bites > MAX_LOAD) log.report('problem', 'bites-too-much', { value: bites }, when);
+      const deep = DEPTHS.map((share) => share * advised.depthPerPass).find((h) => touch.collider.stockAbove(pose, tip, h));
+      const at = apply(pose.back, ...tip);
+      if (deep) this.flex.push(null, [{ at, top: at[2] + diameter / 2 }], this.forceOf(deep * NEXT, diameter, quick, speed), 0, when);
     });
   }
   /** To the nearest degree, because a pass around comes past the same angles again and again. */

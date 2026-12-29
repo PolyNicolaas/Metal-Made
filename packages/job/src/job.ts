@@ -136,6 +136,8 @@ export const jobSchema = z.strictObject({
   asAdvised: z.boolean().default(true),
   readings: readings.default(noReadings),
   done: done.default(nothingDone),
+  /** Whether the person says that the opened part looks right and has the right size. */
+  confirmed: z.boolean().default(false),
   /** What holds a round bar. Null for a block in the vise. */
   fixtureId: id.default(null),
   /** What the vise's own box leaves out, such as clamps, screws and handles. */
@@ -165,6 +167,7 @@ export const emptyJob: Job = {
   asAdvised: true,
   readings: noReadings,
   done: nothingDone,
+  confirmed: false,
   fixtureId: null,
   clamps: [],
 };
@@ -196,6 +199,7 @@ export const otherHolder = (own: JobTool, holderId: string): JobTool => (holderI
 /** Another part needs another blank. What belongs to the mill and tools stays. */
 export const forNewPart = (job: Job): Job => ({
   ...job,
+  confirmed: false,
   turned: emptyJob.turned,
   sideIds: [],
   improve: plainCut(job).improve,
