@@ -7,10 +7,10 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Names that belong in the catalog or the app's config, never in code. */
 function reservedNames(): string[] {
-  const { mills, holders, tools, materials } = loadCatalog(catalogFiles());
+  const { mills, holders, fixtures, tools, materials } = loadCatalog(catalogFiles());
   return [
     app.name,
-    ...[...mills, ...holders, ...tools, ...materials].flatMap((e) => [e.id, e.name]),
+    ...[...mills, ...holders, ...fixtures, ...tools, ...materials].flatMap((e) => [e.id, e.name]),
     ...mills.flatMap((m) => [m.maker, m.maker.split(' ')[0]!, m.controller.fileExtension, ...m.controller.pages.map((p) => p.url)]),
   ];
 }

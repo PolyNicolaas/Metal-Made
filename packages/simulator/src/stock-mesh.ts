@@ -8,11 +8,12 @@ export interface StockMesh {
 const EPSILON = 1e-4;
 
 /** The surface of what is left of the blank, with about `across` cells along its longest side (surface nets). */
-export function stockMesh(stock: Box, { views, barrels }: Cuts, across: number): StockMesh {
+export function stockMesh(stock: Box, { views, barrels }: Cuts, across: number, bar = false): StockMesh {
   const cell = Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / across;
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((stock[i + 3]! - stock[i]!) / cell) + 3) as [number, number, number];
   const [ox, oy, oz] = [stock[0] - cell, stock[1] - cell, stock[2] - cell];
 
+  const [mx, my, radius] = [(stock[0] + stock[3]) / 2, (stock[1] + stock[4]) / 2, (stock[3] - stock[0]) / 2];
   // how deep each grid point lies in the stock, below zero outside
   const order = [...views]; // the view that cut one point away probably cut the next one too, so it is asked first
   const depth = new Float32Array(nx * ny * nz);
@@ -23,6 +24,7 @@ export function stockMesh(stock: Box, { views, barrels }: Cuts, across: number):
         const y = oy + j * cell;
         const z = oz + k * cell;
         let d = Math.min(x - stock[0], stock[3] - x, y - stock[1], stock[4] - y, z - stock[2], stock[5] - z);
+        if (bar) d = Math.min(d, radius - Math.hypot(x - mx, y - my));
         if (d >= 0) {
           d = Math.min(cell, d + EPSILON);
           for (let v = 0; v < order.length; v++) {

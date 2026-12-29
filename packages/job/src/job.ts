@@ -136,6 +136,8 @@ export const jobSchema = z.strictObject({
   asAdvised: z.boolean().default(true),
   readings: readings.default(noReadings),
   done: done.default(nothingDone),
+  /** What holds a round bar. Null for a block in the vise. */
+  fixtureId: id.default(null),
   /** What the vise's own box leaves out, such as clamps, screws and handles. */
   clamps: z.array(clamp).default([]),
 });
@@ -163,22 +165,21 @@ export const emptyJob: Job = {
   asAdvised: true,
   readings: noReadings,
   done: nothingDone,
+  fixtureId: null,
   clamps: [],
 };
 
 /** The same job without what the improvements change about the cut. */
 export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details } });
 
-/** The same job with the part turned. The blank's sizes and place were for the way it lay before. */
+/** The same job with the part turned. The blank's sizes and place were for the way it lay before, but a bar is still the same bar. */
 export const laid = (job: Job, turned: Matrix): Job => ({
   ...job,
   turned,
   improve: { ...job.improve, skipAngles: [] },
   measured: {
     ...job.measured,
-    stockX: null,
-    stockY: null,
-    stockZ: null,
+    ...(job.fixtureId === null && { stockX: null, stockY: null, stockZ: null }),
     stockTop: null,
     centreX: null,
     centreY: null,
@@ -204,6 +205,20 @@ export const forNewPart = (job: Job): Job => ({
   done: { ...job.done, ready: false, level: false, clamp: false, extras: false },
 });
 
+/** The same job with a round bar in this fixture, or with a block in the vise. Whatever holds the blank has to be mounted and measured again. */
+export const heldIn = (job: Job, fixtureId: string | null): Job =>
+  fixtureId === job.fixtureId
+    ? job
+    : {
+        ...job,
+        fixtureId,
+        improve: { ...job.improve, ...(fixtureId !== null && { under: false }) },
+        measured: { ...nothing(measurements), tableOffset: job.measured.tableOffset },
+        readings: noReadings,
+        done: { ...job.done, mount: false, level: false, clamp: false, extras: false },
+        clamps: [],
+      };
+
 /** Another mill has its own sides, table and tool lengths. What belongs to the part and the cut stays. */
 export const forNewMill = (job: Job): Job => ({
   ...job,
@@ -211,6 +226,7 @@ export const forNewMill = (job: Job): Job => ({
   asAdvised: true,
   measured: { ...emptyJob.measured, stockX: job.measured.stockX, stockY: job.measured.stockY, stockZ: job.measured.stockZ },
   tools: job.tools.map((t) => ({ ...emptyTool, toolId: t.toolId })),
+  fixtureId: null,
   readings: noReadings,
   done: nothingDone,
   clamps: [],

@@ -1,5 +1,6 @@
-import { apply, type Box, type Triangles } from './geometry';
+import { apply, inRound, type Box, type Triangles } from './geometry';
 import { eachSpot } from './height-map';
+import type { Layout } from './layout';
 import rules from './rules.json';
 import type { SidePlan } from './types';
 
@@ -32,7 +33,7 @@ export function insideOf(triangles: Triangles, box: Box, cell: number) {
 }
 
 /** Cubic millimetres of stock still standing around the part, leaving out what lies against it or below it. */
-export function leftover(triangles: Triangles, stock: Box, partBottom: number, sides: SidePlan[]): number {
+export function leftover(triangles: Triangles, { stock, bar, part: [, , partBottom] }: Pick<Layout, 'stock' | 'bar' | 'part'>, sides: SidePlan[]): number {
   const cell = Math.max(FINEST, Math.max(stock[3] - stock[0], stock[4] - stock[1], stock[5] - stock[2]) / CELLS_ACROSS);
   const { filled, nx, ny, nz } = insideOf(triangles, stock, cell);
   const near = Math.max(1, Math.round(rules.leftoverNearPart / cell));
@@ -51,6 +52,7 @@ export function leftover(triangles: Triangles, stock: Box, partBottom: number, s
       for (let x = 0; x < nx; x++) {
         if (skip[(z * ny + y) * nx + x]) continue;
         const spot = [stock[0] + (x + 0.5) * cell, stock[1] + (y + 0.5) * cell, stock[2] + (z + 0.5) * cell] as const;
+        if (bar && !inRound(stock, spot[0], spot[1])) continue;
         const stands = sides.every(({ view, heights }) => {
           const p = apply(view, ...spot);
           return heights.smooth(p[0], p[1]) - p[2] > STANDING;

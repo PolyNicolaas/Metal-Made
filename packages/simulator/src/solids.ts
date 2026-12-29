@@ -5,6 +5,8 @@ const AROUND = 36;
 const ACROSS = { x: [1, 2, 0], y: [0, 2, 1], z: [0, 1, 2] } as const; // two axes across, then the one along
 
 export const inBox = (b: Box, x: number, y: number, z: number) => x > b[0] && x < b[3] && y > b[1] && y < b[4] && z > b[2] && z < b[5];
+/** The same for something round that stands upright, as wide as the box. The simulator doesn't borrow this from the planner, so that one mistake can't hide in both. */
+export const inUpright = (b: Box, round: boolean | undefined, x: number, y: number, z: number) => inBox(b, x, y, z) && (!round || 2 * Math.hypot(x - (b[0] + b[3]) / 2, y - (b[1] + b[4]) / 2) < b[3] - b[0]);
 export const cornersOf = (b: Box): Point[] => Array.from({ length: 8 }, (_, i) => [b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]]);
 export const ring = (radius: number, n: number): [number, number][] =>
   Array.from({ length: n }, (_, i) => [Math.cos((i * 2 * Math.PI) / n) * radius, Math.sin((i * 2 * Math.PI) / n) * radius]);

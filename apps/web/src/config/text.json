@@ -15,7 +15,8 @@
     "tools": "Tools",
     "materials": "Materials",
     "materialsNote": "{n} materials, each with its suggested settings, what others report, and your own cuts.",
-    "openMaterials": "Open the materials table"
+    "openMaterials": "Open the materials table",
+    "fixtures": "For round bar"
   },
   "groups": {
     "reach": "Reach",
@@ -55,7 +56,11 @@
     "collet": "Collet",
     "overallLength": "Overall length",
     "cuts": "Made for",
-    "stiffness": "Stiffness"
+    "stiffness": "Stiffness",
+    "bar": "Bars it holds",
+    "collets": "Collets sold for it",
+    "grip": "Bar that must be in the collet",
+    "below": "Room for the bar below the table"
   },
   "toolChange": {
     "tested": "In one gcode file",
@@ -127,7 +132,7 @@
       "close": "As designed",
       "some": "{mm} mm left",
       "left": "{mm} mm or more left",
-      "held": "Still in the vise"
+      "held": "Still held"
     },
     "position": "Position of the mill",
     "marks": {
@@ -155,7 +160,7 @@
     },
     "fitTitle": "Will it fit?",
     "fits": "Its size is within reach.",
-    "fitsNote": "This only looks at the part itself. The tool, vise and stock are checked in later steps.",
+    "fitsNote": "This only looks at the part itself. The tool, the blank and what holds it are checked in later steps.",
     "tooBigThisWay": "It is too big the way it lies.",
     "tooBigThisWayNote": "The {mill} can reach around {size} at most. Turned another way, this part should be within reach.",
     "tooBig": "It is too big.",
@@ -200,7 +205,7 @@
     },
     "turnBy": "Each press turns it by",
     "asDrawn": "Back to how it was drawn",
-    "lieNote": "Up is where the tool comes from. The vise holds the bottom of the blank. After a turn, the app chooses the sides again, and the size of the blank has to be measured again.",
+    "lieNote": "Up is where the tool comes from. The vise or collet holds the bottom of the blank. After a turn, the app chooses the sides again, and the size and height of the blank have to be measured again.",
     "lieOffer": {
       "title": "Laid another way, this part should come out better:",
       "fits": "It fits on the mill. The way it lies now, it doesn’t.",
@@ -273,9 +278,29 @@
         "why": "The part is {part} mm along {axis}, but the blank is only {blank} mm.",
         "fix": "Use a blank of at least {suggested} mm that way, or lay the part another way."
       },
+      "part-outside-bar": {
+        "why": "The part needs a round bar of at least {part} mm, but this one is {blank} mm thick.",
+        "fix": "Use a bar of {suggested} mm, or lay the part another way."
+      },
+      "bar-not-for-collet": {
+        "why": "The bar is {blank} mm thick, but this collet fixture holds bars from {min} to {max} mm.",
+        "fix": "Use a bar in that range, or a block in the vise."
+      },
+      "bar-too-low": {
+        "why": "The bottom of the bar would be {distance} mm lower than the {below} mm there is under the table. It would stick out below the platform, where it can hit the mill when the table turns.",
+        "fix": "Use a shorter bar, or saw off at least {distance} mm."
+      },
+      "bar-too-short": {
+        "why": "The collet holds only {held} mm of the bar. It needs {needed} mm to hold it well.",
+        "fix": "Push the bar {distance} mm deeper if the part still fits, or use a longer bar."
+      },
       "part-too-tall": {
         "why": "The part is {part} mm tall and needs a blank of at least {needed} mm, but the blank is {blank} mm high.",
         "fix": "Use a taller blank. {suggested} mm also leaves room for the vise. Laying the part another way can help too."
+      },
+      "part-too-tall-bar": {
+        "why": "The part is {part} mm tall and needs at least {needed} mm of bar, but the bar is {blank} mm long.",
+        "fix": "Use a bar of at least {suggested} mm, which also leaves enough for the collet to hold."
       },
       "stock-below-table": {
         "why": "The blank is {blank} mm high, but its top is only {top} mm above the table. Its bottom would be {distance} mm below the table.",
@@ -305,21 +330,41 @@
         "why": "{side}: to clear the blank, the tool must pull back {distance} mm further than the mill’s {axis} travel goes.",
         "fix": "Let the tool stick out {distance} mm less. A smaller blank, or laying the part another way, can help too."
       },
+      "past-travel-lift-bar": {
+        "why": "{side}: to clear the bar, the tool must pull back {distance} mm further than the mill’s {axis} travel goes.",
+        "fix": "Let the tool stick out {distance} mm less, or push the bar deeper into the collet if the part still fits."
+      },
       "past-travel-lift-far": {
         "why": "{side}: to clear the blank, the tool must pull back {distance} mm further than the mill’s {axis} travel goes. The blank reaches too close to the spindle.",
         "fix": "Lay the part so that it is less tall, or use a shorter blank or a lower post. Pushing the tool further into its holder isn’t enough here."
+      },
+      "past-travel-lift-far-bar": {
+        "why": "{side}: to clear the bar, the tool must pull back {distance} mm further than the mill’s {axis} travel goes. The bar reaches too close to the spindle.",
+        "fix": "Push the bar deeper into the collet if the part still fits. Otherwise lay the part so that it is less tall, or use a lower post."
       },
       "past-travel-place": {
         "why": "{side}: the path goes {distance} mm past the end of the mill’s {axis} travel, because of where the blank sits.",
         "fix": "Move the blank {distance} mm {toward}, then measure its place again."
       },
+      "past-travel-place-bar": {
+        "why": "{side}: the path goes {distance} mm past the end of the mill’s {axis} travel, because of where the bar sits.",
+        "fix": "A bar always stands in the middle of the table. Change how far it sticks out, use a thinner bar, or leave this side out."
+      },
       "past-travel-tilted": {
         "why": "{side}: the path goes {distance} mm past the end of the mill’s {axis} travel, because of where the blank sits at this angle.",
         "fix": "Move the blank closer to the middle of the table, or leave this side out."
       },
+      "past-travel-tilted-bar": {
+        "why": "{side}: the path goes {distance} mm past the end of the mill’s {axis} travel, because of where the bar sits at this angle.",
+        "fix": "Let the bar stick out less, or leave this side out."
+      },
       "past-travel-size": {
         "why": "{side}: cutting around this blank takes {distance} mm more {axis} travel than the mill has.",
         "fix": "Moving the blank won’t solve this. Use a blank that is {distance} mm smaller that way, or lay the part another way."
+      },
+      "past-travel-size-bar": {
+        "why": "{side}: cutting around this bar takes {distance} mm more {axis} travel than the mill has.",
+        "fix": "Use a thinner bar, or lay the part so that it is less tall."
       },
       "tool-not-for-material": {
         "why": "This tool isn’t known to be made for {material}, and the app only cuts {material} with a tool that is.",
@@ -345,6 +390,10 @@
         "why": "No side can be cut. The vise jaws come up to the top of the blank or higher.",
         "fix": "Measure the jaws and the top of the blank again. The part has to stand above the jaws."
       },
+      "nothing-to-cut-vise-bar": {
+        "why": "No side can be cut. The collet nut comes up to the top of the bar or higher.",
+        "fix": "Let the bar stick out further, then measure the nut and the top of the bar again."
+      },
       "nothing-to-cut-empty": {
         "why": "The tools can reach the blank, but find nothing to take off with these choices.",
         "fix": "Check that the blank is bigger than the part, or use a thinner tool."
@@ -361,6 +410,10 @@
         "why": "The tool’s round end leaves the lowest {height} mm of the walls too thick.",
         "fix": "Use a taller blank, or lower the vise’s jaws."
       },
+      "round-foot-bar": {
+        "why": "The tool’s round end leaves the lowest {height} mm of the walls too thick.",
+        "fix": "Let the bar stick out further."
+      },
       "kept-off-walls": {
         "why": "The tool only cuts along {length} mm. Deeper than that it stays up to {gap} mm off the walls, so that its smooth shank doesn’t rub.",
         "fix": "Cuts from other sides can still take that off. If they don’t, use a tool that cuts along more of its length."
@@ -368,6 +421,10 @@
       "bottom-gripped": {
         "why": "The bottom {height} mm of the part is inside the vise, so it is not cut.",
         "fix": "To cut it too, leave a standoff post under the part or use a taller blank."
+      },
+      "bottom-gripped-bar": {
+        "why": "The bottom {height} mm of the part is inside the collet nut, so it is not cut.",
+        "fix": "To cut it too, let the bar stick out further or leave a standoff post under the part."
       },
       "out-of-reach-travel": {
         "why": "{side}: not cut. The tip of the tool stops {distance} mm short of the blank, where the mill’s Z travel ends.",
@@ -380,6 +437,10 @@
       "out-of-reach-vise": {
         "why": "{side}: not cut. The vise jaws come up to the top of the blank or higher.",
         "fix": "Measure the jaws and the top of the blank again."
+      },
+      "out-of-reach-vise-bar": {
+        "why": "{side}: not cut. The collet nut comes up to the top of the bar or higher.",
+        "fix": "Measure the nut and the top of the bar again."
       },
       "nothing-left": {
         "why": "{side}: nothing is left to cut from here.",
@@ -404,6 +465,10 @@
       "post-too-short": {
         "why": "The post needs {height} mm more room under the part, or the holder comes too close to the vise.",
         "fix": "Use a taller post or blank, or lower the vise’s jaws."
+      },
+      "post-too-short-bar": {
+        "why": "The post needs {height} mm more room under the part, or the holder comes too close to the collet nut.",
+        "fix": "Let the bar stick out further, or use a taller post."
       },
       "post-no-room": {
         "why": "There is no room for a post that can hold this part. At most {width} mm fits under it, and it needs {needed} mm.",
@@ -441,7 +506,7 @@
         "under": "Cut the underside first, then turn the blank over"
       },
       "notes": {
-        "post": "The vise holds extra material below the part, so the tool and its holder stay clear of the jaws. The blank gets taller, and you saw the post off afterwards.",
+        "post": "The vise or collet holds extra material below the part, so the tool and its holder stay clear of it. The blank gets taller, and you saw the post off afterwards.",
         "steps": "For round shapes that can’t be reached from above. The mill turns the part by itself at each step, without waiting for you.",
         "angled": "The mill tilts the part, stands still, and then cuts. This makes flat slanted faces smooth, and reaches straight holes and pockets at an angle.",
         "around": "After all other cuts, the tool goes around the part once more in thin layers while the table turns. This takes the flat strips off round shapes. It needs the small steps, and adds time.",
@@ -451,7 +516,8 @@
         "notInMaterial": "Not available in {material} yet.",
         "notWithRound": "Not available with a ball end mill.",
         "noAngled": "This mill can’t tilt the part.",
-        "noSteps": "This mill can’t turn the part around while it stays level."
+        "noSteps": "This mill can’t turn the part around while it stays level.",
+        "notInBar": "Not for a round bar, because it can’t go back into the collet at the same height."
       },
       "suggested": "Suggested for this part.",
       "underCaution": "Use caution. This hasn’t been tried on a real mill yet. The blank must have flat, square sides and go back in exactly the same place, or the two halves won’t line up.",
@@ -460,13 +526,13 @@
       "postRound": "This part is hollow underneath, so the post is round and as wide as fits, {width} mm. The whole rim then stands on it.",
       "postSlanted": "The post stands under one slanted face, clear of its edges. Saw it off along that face, then sand the face flat.",
       "postInto": "This part stands on an edge, a corner or a round side, so the post grows {height} mm into it to hold it. After sawing the post off, finish that spot by hand.",
-      "postMissing": "A post would keep the tool clear of the vise, but none that is strong enough fits under the part this way. Lay it on a wider flat face if you can.",
+      "postMissing": "A post would keep the tool clear of the vise or collet, but none that is strong enough fits under the part this way. Lay it on a wider flat face if you can.",
       "postNote": "At most {widest} mm fits under this part.",
       "postWarning": "Thinner than advised. The part could move while it is cut.",
       "postHeight": "Height of the post",
       "postHeightNote": "The blank gets as much taller.",
-      "postHeightWarning": "Lower than advised. The tool holder comes too close to the vise.",
-      "angledCaution": "Use caution. This has not been tried on a real mill. A tilted part brings the holder and spindle closer to the vise, and the app doesn’t see clamps, screws or handles. An owner of this kind of mill had the tool hit the table while it tilted, after a simulation without collisions. Check every angled side in Simulate, run the program without a blank first, and keep a hand on the stop button.",
+      "postHeightWarning": "Lower than advised. The tool holder comes too close to the vise or collet.",
+      "angledCaution": "Use caution. This has not been tried on a real mill. A tilted part brings the holder and spindle closer to the vise or collet, and the app doesn’t see clamps, screws or handles. An owner of this kind of mill had the tool hit the table while it tilted, after a simulation without collisions. Check every angled side in Simulate, run the program without a blank first, and keep a hand on the stop button.",
       "aroundCaution": "Use caution. This has not been tried on a real mill, and owners of this kind of mill report mixed results with cutting while the table turns. The app doesn’t see clamps, screws or handles that turn along. Watch it in Simulate, run the program without a blank first, and keep a hand on the stop button.",
       "angledFace": "flat face, {area} mm²",
       "angledHole": "hole, {diameter} mm wide",
@@ -562,9 +628,9 @@
             "how": "Go down by half."
           },
           {
-            "see": "The part is pushed down in the vise",
+            "see": "The part is pushed down in the vise or collet",
             "change": "down",
-            "how": "Go down by half, and check how the vise holds the blank."
+            "how": "Go down by half, and check how the vise or collet holds the blank."
           },
           {
             "see": "The material melts where the tool goes in",
@@ -584,7 +650,7 @@
             "how": "Go down about 30% at a time."
           },
           {
-            "see": "The part moves in the vise",
+            "see": "The part moves in the vise or collet",
             "change": "down",
             "how": "Stop, clamp and measure again. Then halve it."
           },
@@ -695,14 +761,14 @@
         ],
         "post": [
           {
-            "see": "The tool holder comes close to the vise",
+            "see": "The tool holder comes close to the vise or collet",
             "change": "on",
-            "how": "The part then stands higher above the jaws."
+            "how": "The part then stands higher above what holds it."
           },
           {
-            "see": "The bottom of the part can’t be cut because the vise holds it",
+            "see": "The bottom of the part can’t be cut because the vise or collet holds it",
             "change": "on",
-            "how": "The vise then holds the post instead of the part."
+            "how": "The vise or collet then holds the post instead of the part."
           },
           {
             "see": "The part shakes on its post",
@@ -729,7 +795,7 @@
         ],
         "postHeight": [
           {
-            "see": "The tool holder comes close to the vise",
+            "see": "The tool holder comes close to the vise or collet",
             "change": "up",
             "how": "Go up 2 mm at a time. The blank must be as much taller."
           },
@@ -831,6 +897,17 @@
       "copied": "Copied. Paste it where you report this.",
       "byHand": "Copy this text:",
       "note": "The details hold your settings and these messages, not your design."
+    },
+    "holding": {
+      "title": "What do you cut it from?",
+      "block": "Block in the vise",
+      "bar": "Round bar in the {fixture}",
+      "diameter": "Diameter of the bar",
+      "collet": "This bar goes in the {n} mm collet.",
+      "noCollet": "None of the collets sold for it closes on a bar this thick. {sizes} mm are sold, and each closes by about {closes} mm.",
+      "between": "It holds bars from {min} to {max} mm.",
+      "needs": "This part needs a bar of at least {least} mm thick and {length} mm long. It sticks out {out} mm above the nut.",
+      "again": "If you change this, whatever holds the blank has to be mounted and measured again."
     }
   },
   "setup": {
@@ -1037,7 +1114,11 @@
       "too-small": "The part is {n} mm this way, so it doesn’t fit in this blank.",
       "below-table": "With the blank’s height, its bottom would be {n} mm below the table. Measure both again.",
       "not-held": "The blank would hang {n} mm above the jaws. Measure the blank and the jaws again.",
-      "jaws-above": "The jaws would be higher than the blank. Measure both again."
+      "jaws-above": "The jaws would be higher than the blank. Measure both again.",
+      "part-in-bar": "The part needs a bar of at least {n} mm, so it doesn’t fit in this one.",
+      "bar-size": "This collet fixture holds bars from {min} to {max} mm.",
+      "bar-low": "The bar would stick out {n} mm below the platform. Use a shorter bar, or measure it again.",
+      "bar-grip": "The collet needs {n} mm more of the bar to hold it well. Push it deeper, or use a longer bar."
     },
     "held": "The jaws hold the bottom {n} mm of the blank.",
     "camera": {
@@ -1092,6 +1173,64 @@
         "centreX": "Its middle from the middle of the table, X",
         "centreY": "Its middle from the middle of the table, Y"
       }
+    },
+    "bar": {
+      "groups": {
+        "blank": "Bar",
+        "mount": "Collet and bar",
+        "vise": "Collet nut",
+        "place": "How far the bar sticks out"
+      },
+      "tasks": {
+        "mount": "Mount the {fixture}",
+        "clamp": "Clamp the bar",
+        "extras": "Look for anything outside the collet nut"
+      },
+      "values": {
+        "stockX": "Diameter of the bar",
+        "stockZ": "Length of the bar",
+        "stockTop": "Table to the top of the bar",
+        "jawTop": "Table to the top of the collet nut"
+      },
+      "titles": {
+        "stockX": "Measure the diameter of the bar",
+        "stockZ": "Measure how long the bar is",
+        "jawTop": "Measure how high the collet nut is",
+        "stockTop": "Measure how high the bar is"
+      },
+      "how": {
+        "stockX": [
+          "Measure across the bar in two directions, near the end that you will cut.",
+          "Enter the larger number. If the two differ by more than 0.2 mm, the bar isn’t round enough."
+        ],
+        "stockZ": [
+          "Measure from end to end. The app needs this to know how much the collet holds, and that the bar doesn’t stick out below the platform."
+        ],
+        "jawTop": [
+          "Measure from the table itself to the highest point of the tightened nut. Do it again for every bar, because the nut ends at a different height each time."
+        ],
+        "stockTop": [
+          "Measure from the table itself to the top of the clamped bar, at its highest point if the end isn’t sawn square."
+        ]
+      },
+      "clamp": [
+        "Put the bar down through the collet. It is {x} mm thick and {z} mm long.",
+        "Let it stick out {out} mm above the nut. At least {grip} mm has to be in the collet."
+      ],
+      "clampAfter": "Then pull on the bar and try to turn it. It must not move at all.",
+      "clampAgain": "The nut ends at another height for each bar. Measure it again in the next steps.",
+      "doubts": {
+        "jaws-above": "The nut would be higher than the bar. Measure both again."
+      },
+      "held": "The collet and nut hold the bottom {n} mm of the bar.",
+      "extras": {
+        "how": [
+          "Look at the clamped bar from all sides. Look for anything fixed to the table that sticks out further than the collet nut.",
+          "If there is nothing, press Done.",
+          "If there is something, first try to take it off, such as a loose handle. Otherwise add it here, and measure a box around all of it."
+        ]
+      },
+      "noCamera": "The camera check only knows square blanks, so it can’t check a round bar yet. Your own measurements have to be right."
     }
   },
   "gcode": {
@@ -1142,7 +1281,8 @@
       "stock": "blank",
       "vise": "vise",
       "table": "table",
-      "clamp": "extra piece {n}"
+      "clamp": "extra piece {n}",
+      "nut": "collet nut"
     },
     "issues": {
       "unreadable-line": "A line can’t be read.",
@@ -1175,10 +1315,11 @@
       "plunges-too-fast": "The tool goes down into the blank {value} times as fast as advised. It could break.",
       "unfinished": "Up to {value} mm of material is left on the part.",
       "change-without-pause": "The program doesn’t stop for you to change the tool.",
-      "change-too-low": "The tool is changed too close to the blank, vise or table.",
+      "change-too-low": "The tool is changed too close to the blank, the table or what holds the blank.",
       "bends": "What holds the part is thin. The part could move about {value} mm while it is cut. Use a post, or a wider one, lay the part on a wider face, or take lighter passes.",
-      "cut-loose": "The program cuts the part loose from the vise.",
-      "cuts-into-post": "The program cuts {value} mm into the post that holds the part."
+      "cut-loose": "The program cuts the part loose from what holds it.",
+      "cuts-into-post": "The program cuts {value} mm into the post that holds the part.",
+      "hits-guessed-nut": "The {moving} hits the collet nut, but the nut’s height is still a guess. Measure it under Setup."
     },
     "bend": "The post lets the part move about {mm} mm at most. This is a rough estimate.",
     "compare": {
@@ -1204,7 +1345,7 @@
       "first": "Mark the left side and the top of the blank with a pen. Then run this program, which cuts the underside.",
       "turn": "When it has finished, turn the blank over.",
       "how": [
-        "Take the blank out, and clean the chips out of the vise.",
+        "Take the blank out, and clean the chips out of the vise or collet.",
         "Roll it over front to back. The marked top now faces down, and the marked left side is still on the left.",
         "Seat it in exactly the same place, at the same height. Change nothing in Setup."
       ],
@@ -1226,7 +1367,7 @@
       "title": "Test a tool change first",
       "intro": "This job changes tools, which hasn’t been tested on this mill. Until it is, you can save jobs with one tool only.",
       "steps": [
-        "Take the blank out of the vise. Measure the length offset of each tool on the mill, as you do for a cut.",
+        "Take the blank out. Measure the length offset of each tool on the mill, as you do for a cut.",
         "Save the test and run it. It cuts nothing and the spindle stays off. Keep a hand on the stop button.",
         "The mill must wait at each change until you continue. Put in the tool its screen names.",
         "Each tip must then stop {height} mm above the table. Check that with a ruler or calipers."
@@ -1242,11 +1383,11 @@
     },
     "second": "For a second opinion, open the saved file in {simulator}. Enter these length offsets under Summary there: {offsets}. It shows wrong moves, but not collisions.",
     "offset": "T{number} {offset} mm",
-    "angled": "Use caution: this program tilts the part. It stops at every angled side, for every tool. Each time, check the angle, the vise and its clamps before you go on.",
+    "angled": "Use caution: this program tilts the part. It stops at every angled side, for every tool. Each time, check the angle, what holds the blank before you go on.",
     "around": "Use caution: this program ends with a pass where the table turns while the tool cuts. It first turns once around with the spindle off. Watch that nothing on the table catches.",
     "post": "After the cut, saw the part off its post and finish the underside by hand.",
     "noPost": "After the cut, the part is still joined to the rest of the blank. Saw it off and finish the underside by hand.",
-    "extras": "First check if anything sticks out further than the vise."
+    "extras": "First check if anything sticks out further than the vise or the collet nut."
   },
   "camera": {
     "title": "Camera check",
@@ -1396,7 +1537,7 @@
     },
     "part": "The finished part",
     "partSteps": [
-      "Leave the part in the vise, stop the spindle and brush off the chips.",
+      "Leave the part where it is held, stop the spindle and brush off the chips.",
       "Send X, Y and Z to the same spot as for the blank.",
       "Turn the mill to each pair of angles below and take the picture. One view can miss a mistake that another shows."
     ],

@@ -5,6 +5,7 @@
   "rampStart": 0.2,
   "gripGap": 1.5,
   "blankGap": 1,
+  "barRoom": 0.2,
   "holderGap": 3,
   "shankGap": 0.1,
   "offWallsWarning": 0.15,

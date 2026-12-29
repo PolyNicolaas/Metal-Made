@@ -248,6 +248,8 @@ export function CameraScreen({ state, settled }: { state: CameraState; settled: 
         <p>
           <a href="#part">{t.needsPart}</a>
         </p>
+      ) : settled.bar ? (
+        <p className="warn">{text.setup.bar.noCamera}</p>
       ) : (
         <>
           {!source && !hasPictures && (

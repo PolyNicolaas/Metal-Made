@@ -42,7 +42,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
   // as fine as the part needs, however much of the blank is below it
   const cell = gridFor([stock[3] - stock[0], stock[4] - stock[1], stock[5] - boxOf(input.part)[2]]);
   const log = new Log();
-  const blank = new Blank(mill, stock, cell);
+  const blank = new Blank(mill, stock, cell, input.bar);
   const mover = new Mover(input, blank, cell, log);
 
   const known = new Set(controller.codes);

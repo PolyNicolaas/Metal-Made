@@ -55,8 +55,9 @@ function describe({ comment }: Writer, plan: Plan, job: GcodeJob, sides: Piece[]
   if (job.beta) comment(words.beta, { material: job.materialName });
   if (job.guesses) comment(words.guesses, { n: job.guesses });
   const [w, d, h] = stock.size.map(short) as [string, string, string];
-  comment(words.stock, { x: w, y: d, z: h, material: job.materialName });
-  comment(words.heights, { underside: short(stock.top - stock.size[2]), top: short(stock.top) });
+  if (plan.bar) comment(words.bar, { x: w, z: h, material: job.materialName });
+  else comment(words.stock, { x: w, y: d, z: h, material: job.materialName });
+  comment(plan.bar ? words.barTop : words.heights, { underside: short(stock.top - stock.size[2]), top: short(stock.top) });
   if (mill.turning.length) comment(words.rotation, { offset: short(job.tableOffset) });
   comment(words.centre, { x: short(stock.centre[0]), y: short(stock.centre[1]) });
   for (const tool of tools) comment(words.tool, toolWords(tool));
@@ -111,11 +112,11 @@ function writeSide(p: Writer, plan: Plan, job: GcodeJob, { side: turned, path, g
 /** Brings the tool down slowly and stops. A wrong length or a blank in another place shows here, before anything moves fast near it. */
 function approachSlowly(p: Writer, plan: Plan, { mill }: GcodeJob, { side, goesOn }: { side: Side; goesOn: boolean | undefined }, tool: GcodeTool, start: Move, at: Spot): Mode {
   const blank = turnBox(side.pose, plan.stock);
-  const corner = side.between || side.angled || goesOn ? null : cornerToSee(blank, side, start, mill);
+  const corner = side.between || side.angled || goesOn ? null : cornerToSee(blank, plan.bar, side, start, mill);
   const over = corner ? { x: p.number(corner[0]), y: p.number(corner[1]) } : at;
   const feed = rules.firstApproachFeed;
   p.out.push(`G0 X${over.x} Y${over.y}`, `G1 Z${at.z} F${feed}`);
-  p.message(corner ? words.above : side.angled ? words.aboveAngled : words.aboveTurned, { number: tool.number, height: short(start.z - blank[5]), side: side.name.toLowerCase() });
+  p.message(corner ? (plan.bar ? words.aboveBar : words.above) : side.angled ? words.aboveAngled : words.aboveTurned, { number: tool.number, height: short(start.z - blank[5]), side: side.name.toLowerCase() });
   p.pause();
   p.spindleOn(tool.cutting.spindle);
   if (!corner) return { code: 'G1', feed };
@@ -123,12 +124,16 @@ function approachSlowly(p: Writer, plan: Plan, { mill }: GcodeJob, { side, goesO
   return { code: 'G0', feed };
 }
 
-/** The corner of the blank where the person can best see if the tool is in the right place, or null when the mill can't get there. */
-function cornerToSee([x0, y0, , x1, y1]: Box, { pose }: Side, start: { x: number; y: number }, { travel, centre }: Mill): [number, number] | null {
+/** The corner of the blank, or the middle of an edge of a bar, where the person can best see if the tool is in the right place, or null when the mill can't get there. */
+function cornerToSee([x0, y0, , x1, y1]: Box, bar: boolean, { pose }: Side, start: { x: number; y: number }, { travel, centre }: Mill): [number, number] | null {
   // as far from the table as it gets, then as near to the start
   const rank = ([x, y]: [number, number]) => [pose[2]! * x + pose[5]! * y, -Math.hypot(x - start.x, y - start.y)] as const;
   const within = (v: number, { min, max }: { min: number; max: number }) => v >= min && v <= max;
-  const corners = ([[x0, y0], [x0, y1], [x1, y0], [x1, y1]] as [number, number][]).filter(([x, y]) => within(x + centre.x.value, travel.x) && within(y + centre.y.value, travel.y));
+  const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  let spots: [number, number][] = bar ? [[x0, my], [x1, my], [mx, y0], [mx, y1]] : [[x0, y0], [x0, y1], [x1, y0], [x1, y1]];
+  // from beside a bar, only its free end has an edge to look along
+  if (bar && Math.hypot(pose[2]!, pose[5]!) > 0.5) spots = [spots.reduce((a, b) => (rank(b)[0] > rank(a)[0] ? b : a))];
+  const corners = spots.filter(([x, y]) => within(x + centre.x.value, travel.x) && within(y + centre.y.value, travel.y));
   corners.sort((a, b) => {
     const [p, q] = [rank(a), rank(b)];
     return Math.abs(q[0] - p[0]) > 1e-6 ? q[0] - p[0] : q[1] - p[1];

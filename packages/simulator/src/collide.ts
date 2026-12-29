@@ -1,6 +1,6 @@
 import type { Solid } from '@metal-made/catalog';
 import { apply, inverse, riseOf, type Box, type Matrix, type Point } from '@metal-made/toolpath';
-import { cornersOf, footprint, inBox, inSolid, outline, ring } from './solids';
+import { cornersOf, footprint, inSolid, inUpright, outline, ring } from './solids';
 import { carriedTo } from './pose';
 import type { Cuts, Moving, Obstacle, SimulatorInput, SimulatorTool } from './types';
 
@@ -41,10 +41,14 @@ interface Piece {
   outline: Point[];
 }
 
+const RIM = 36;
 const PARTS = [0, 0.25, 0.5, 0.75, 1];
 /** Points along the edges of a box, halfway up and at its top. */
 const edgeOf = ([x0, y0, z0, x1, y1, z1]: Box): Point[] =>
   PARTS.flatMap((f) => PARTS.filter((g) => f * g * (1 - f) * (1 - g) === 0).flatMap((g) => [(z0 + z1) / 2, z1].map((z): Point => [x0 + f * (x1 - x0), y0 + g * (y1 - y0), z])));
+
+/** The same for something round, as wide as its box. */
+const rimOf = ([x0, y0, z0, x1, y1, z1]: Box): Point[] => ring((x1 - x0) / 2, RIM).flatMap(([x, y]) => [(z0 + z1) / 2, z1].map((z): Point => [(x0 + x1) / 2 + x, (y0 + y1) / 2 + y, z]));
 
 /** A piece that moves with the tool, measured from its tip. */
 interface Carried {
@@ -76,7 +80,7 @@ export class Collider {
   private readonly beside: Box[];
   private readonly pieces: Piece[];
   /** What is fixed to the table, with points along its edges. */
-  private readonly held: { what: 'vise' | 'clamp'; name?: string; box: Box; edge: Point[] }[];
+  private readonly held: { what: 'vise' | 'clamp'; name?: string; box: Box; round?: boolean | undefined; edge: Point[] }[];
   /** Spots on the end of the tool, and how far each lies above the tip. */
   private readonly tipSpots: [number, number, number][];
   /** A box around what never turns, wide enough for the tool, holder and spindle beside it. */
@@ -129,7 +133,7 @@ export class Collider {
       : null;
 
     // points along their edges, so a corner that meets the flat of the spindle is not missed
-    this.held = [{ what: 'vise' as const, box: vise.box, edge: edgeOf(vise.box) }, ...clamps.map(({ name, box }) => ({ what: 'clamp' as const, name, box, edge: edgeOf(box) }))];
+    this.held = [{ what: 'vise' as const, box: vise.box, round: vise.round, edge: vise.round ? rimOf(vise.box) : edgeOf(vise.box) }, ...clamps.map(({ name, box }) => ({ what: 'clamp' as const, name, box, edge: edgeOf(box) }))];
     this.tipSpots = [[0, 0], ...ring(radius * 0.5, 6), ...ring(Math.max(radius * 0.6, radius - Math.max(0.1 * radius, cell)), 12)].map(([x, y]) => [x!, y!, riseOf(radius, Math.hypot(x!, y!), tool.round)]);
   }
 
@@ -182,7 +186,7 @@ export class Collider {
           const y = tip[1] + dy;
           if (nearBoard || nearStock || held.length) {
             const p = apply(pose.back, x, y, z);
-            const holds = held.find(({ box }) => inBox(box, p[0], p[1], p[2] + TOUCH));
+            const holds = held.find(({ box, round }) => inUpright(box, round, p[0], p[1], p[2] + TOUCH));
             if (nearBoard && inSolid(board, p[0], p[1], p[2] - table + TOUCH)) found(what, 'table');
             else if (holds) found(what, holds.what, holds.name);
             else if (nearStock && this.inStock(p)) found(what, 'stock');
@@ -215,7 +219,7 @@ export class Collider {
   }
 
   private inStock(p: Point): boolean {
-    if (!inBox(this.input.stock, p[0], p[1], p[2])) return false;
+    if (!inUpright(this.input.stock, this.input.bar, p[0], p[1], p[2])) return false;
     for (const { pose, heights } of this.cuts.views) if (heights.isCut(pose, p[0], p[1], p[2], STANDING)) return false;
     return this.cuts.barrels.every((b) => b.over(p[0], p[1], p[2]) >= STANDING);
   }

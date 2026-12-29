@@ -75,6 +75,20 @@ export function poseAt({ lies, turning }: Holding, angles: readonly number[]): M
   return pose.map((v) => (Math.abs(v - Math.round(v)) < ROUNDING ? Math.round(v) || 0 : v)) as unknown as Matrix;
 }
 
+/** Whether a spot is within the round bar, as wide as this box and `over` more. Says nothing about its ends. */
+export function inRound([x0, y0, , x1, y1]: Box, x: number, y: number, over = 0): boolean {
+  const [dx, dy, r] = [x - (x0 + x1) / 2, y - (y0 + y1) / 2, (x1 - x0) / 2 + over];
+  return dx * dx + dy * dy <= r * r;
+}
+
+/** The thinnest round bar, with its middle in the middle of the part's box, that holds all of the part. */
+export function roundWidth(triangles: Triangles, [x0, y0, , x1, y1]: Box): number {
+  const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  let far = 0;
+  for (let i = 0; i < triangles.length; i += 3) far = Math.max(far, (triangles[i]! - x) ** 2 + (triangles[i + 1]! - y) ** 2);
+  return 2 * Math.sqrt(far);
+}
+
 /** A round bar on its end, as wide as this box. */
 export function roundTriangles([x0, y0, z0, x1, y1, z1]: Box, parts = 96): Triangles {
   const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];

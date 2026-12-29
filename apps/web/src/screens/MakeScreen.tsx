@@ -5,6 +5,7 @@ import type { CutsState } from '../job/use-cuts';
 import type { ProgramAnswer } from '../job/plan-worker';
 import { canRun, hasProblem, inOrder } from '../job/programs';
 import type { PlanState } from '../job/use-plan';
+import { wordsOf } from './setup-words';
 import { fill, showNumber } from '../ui/format';
 import { saveFile } from '../ui/save-file';
 import { ChangeTest } from './ChangeTest';
@@ -110,7 +111,7 @@ export function MakeScreen({ plan: { answer, busy, failed, simulated, retry }, s
         )}
         {!settled.extrasChecked && (
           <p className="bad">
-            {t.extras} <a href="#setup/extras">{text.setup.tasks.extras}</a>
+            {t.extras} <a href="#setup/extras">{wordsOf(settled.bar).tasks.extras}</a>
           </p>
         )}
         {ready && <p>{t.first}</p>}

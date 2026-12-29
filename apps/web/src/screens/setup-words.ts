@@ -4,13 +4,27 @@ import type { LengthUnit, ReadFrom, Units } from '../job/use-units';
 import { fill, showNumber } from '../ui/format';
 
 const t = text.setup;
+const b = t.bar;
+/** The same words, for a round bar in a collet. */
+const ofBar: typeof t = {
+  ...t,
+  ...Object.fromEntries((['groups', 'tasks', 'values', 'titles', 'how', 'doubts', 'extras'] as const).map((k) => [k, { ...t[k], ...b[k] }])),
+  clamp: b.clamp,
+  clampAgain: b.clampAgain,
+  held: b.held,
+};
+/** What Setup says about a block in the vise, or about a round bar. */
+export const wordsOf = (bar: unknown): typeof t => (bar ? ofBar : t);
 
 export const isMeasure = (step: SetupStep) => step.kind === 'measure' || step.kind === 'measure-tool';
 
 /** What a step is called in the list. */
-export const nameOf = (step: SetupStep): string => (step.kind === 'task' ? t.tasks[step.task] : step.kind === 'fit' ? t.tasks.fit : t.values[step.key]);
+export function nameOf(step: SetupStep, { bar }: SettledJob): string {
+  const { tasks, values } = wordsOf(step.bar);
+  return step.kind === 'task' ? fill(tasks[step.task], { fixture: bar?.fixture.name ?? '' }) : step.kind === 'fit' ? tasks.fit : values[step.key];
+}
 /** What it asks, at the top of its own screen. */
-export const titleOf = (step: SetupStep): string => (step.kind === 'measure' || step.kind === 'measure-tool' ? t.titles[step.key] : nameOf(step));
+export const titleOf = (step: SetupStep, settled: SettledJob): string => (step.kind === 'measure' || step.kind === 'measure-tool' ? wordsOf(step.bar).titles[step.key] : nameOf(step, settled));
 
 /** Where the person reads the number of a step. */
 export const readFrom = (step: SetupStep): ReadFrom => (step.kind === 'measure' && step.key === 'tableOffset' ? 'paper' : step.kind === 'measure-tool' && step.key === 'offset' ? 'screen' : 'calipers');

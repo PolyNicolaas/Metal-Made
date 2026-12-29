@@ -2,6 +2,7 @@
   "//": "Used until the person measures or chooses. Millimetres.",
   "toolNumber": 1,
   "besidePart": 3,
+  "besideInBar": 0.9,
   "abovePart": 1,
   "belowPart": 2,
   "roundStockTo": 0.5,

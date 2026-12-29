@@ -16,11 +16,11 @@ const linkFeed = ({ mill }: SettledJob, feed: number) => Math.min(mill.maxFeed.v
 
 /** What the planner needs to know of a settled job. */
 export function planInput(job: Job, settled: SettledJob, triangles: Triangles): PlanInput {
-  const { mill, measured: m } = settled;
+  const { mill, measured: m, bar } = settled;
   const from = ({ min, max }: { min: number; max: number }, centre: number) => ({ min: min - centre, max: max - centre });
   return {
     triangles: move(triangles, job.turned),
-    stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop, jawTop: m.jawTop },
+    stock: { size: [m.stockX, m.stockY, m.stockZ], centre: [m.centreX, m.centreY], top: m.stockTop, jawTop: m.jawTop, bar: bar && { min: bar.fixture.bar.min, max: bar.fixture.bar.max, grip: bar.fixture.grip.value, below: bar.fixture.below.value } },
     part: { shift: [0, 0], below: settled.above },
     post: settled.post && { width: settled.post.width },
     mill: { travel: { ...mill.travel, x: from(mill.travel.x, mill.centre.x.value), y: from(mill.travel.y, mill.centre.y.value) }, tableOffset: m.tableOffset, maxFeed: mill.maxFeed.value, spindle: mill.spindle },
@@ -62,7 +62,7 @@ export function underInput(settled: SettledJob, input: PlanInput, { stock, place
 const VISE: Measurement[] = ['viseX', 'viseY', 'viseCentreX', 'viseCentreY', 'jawTop'];
 
 /** What the simulator may know: the machine, the tools and the blank, but nothing about the planned path. */
-export function simulatorInput(settled: SettledJob, { stock, placed, post }: Pick<Plan, 'stock' | 'placed' | 'post'>): SimulatorInput {
+export function simulatorInput(settled: SettledJob, { stock, bar, placed, post }: Pick<Plan, 'stock' | 'bar' | 'placed' | 'post'>): SimulatorInput {
   const { mill, material, measured: m, guesses } = settled;
   const table = -m.tableOffset;
   return {
@@ -79,7 +79,9 @@ export function simulatorInput(settled: SettledJob, { stock, placed, post }: Pic
     })),
     table,
     stock,
+    bar,
     vise: {
+      round: bar,
       box: [m.viseCentreX - m.viseX / 2, m.viseCentreY - m.viseY / 2, table, m.viseCentreX + m.viseX / 2, m.viseCentreY + m.viseY / 2, table + m.jawTop],
       guessed: VISE.some((k) => guesses.includes(k)),
     },

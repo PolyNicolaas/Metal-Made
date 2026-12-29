@@ -184,7 +184,7 @@ export function planAround(input: PlanInput, layout: Layout, use: ToolUse, done:
 
   const part = partReach(layout.solid, rows, radius, turn);
   const wider = Math.max(radius, tool.shankDiameter / 2) + rules.shankGap;
-  const [near, shank, holder] = stockReach(layout.stock, standing(layout.stock, done), rows, [radius, wider, tool.holderRadius + rules.holderGap], turn) as [Float32Array[], Float32Array[], Float32Array[]];
+  const [near, shank, holder] = stockReach(layout.stock, standing(layout, done), rows, [radius, wider, tool.holderRadius + rules.holderGap], turn) as [Float32Array[], Float32Array[], Float32Array[]];
   const deepest = Math.max(0, mill.travel.z.min - tool.offset + rules.travelMargin);
   const layer = cutting.depthPerPass * rules.aroundLayer;
   const samples = ROUND / SAMPLE;

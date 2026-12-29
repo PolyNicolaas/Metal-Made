@@ -1,7 +1,9 @@
 import { coarser, rectangle, union, type Shape, type XY } from './flat';
-import { apply, type Box, type Matrix } from './geometry';
+import { apply, inRound, type Box, type Matrix } from './geometry';
 import type { HeightMap } from './height-map';
+import type { Layout } from './layout';
 import type { Meets, Probe } from './path';
+import rules from './rules.json';
 import { riseOf } from './tip';
 import type { SidePlan } from './types';
 
@@ -14,10 +16,12 @@ const SKIN = 0.02; // above a round end, where it feels for what is left
 export const outside = (b: Box, x: number, y: number) => x < b[0] || x > b[3] || y < b[1] || y > b[4];
 
 /** Whether a spot on the table still holds stock after the sides cut so far. A skin thinner than `least` doesn't count. */
-export function standing(stock: Box, done: SidePlan[], least = STANDING) {
+export function standing({ stock, bar }: Pick<Layout, 'stock' | 'bar'>, done: SidePlan[], least = STANDING) {
   let last = done[0]; // the side that cut one spot probably cut the next one too
   return ([x, y, z]: readonly [number, number, number]) => {
     if (x < stock[0] || x > stock[3] || y < stock[1] || y > stock[4] || z < stock[2] || z > stock[5]) return false;
+    // a real bar is never quite round or in the middle
+    if (bar && !inRound(stock, x, y, rules.barRoom)) return false;
     if (last?.heights.isCut(last.view, x, y, z, least)) return false;
     for (const side of done) {
       if (side === last || !side.heights.isCut(side.view, x, y, z, least)) continue;

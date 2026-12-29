@@ -1,5 +1,5 @@
 import { areaOf, rectangle, type Shape, type XY } from './flat';
-import { apply, boxOf, inverse, move, multiply, SAME, turnBox, type Box, type Triangles } from './geometry';
+import { apply, boxOf, inverse, move, multiply, roundTriangles, SAME, turnBox, type Box, type Matrix, type Triangles } from './geometry';
 import { HeightMap, partTops } from './height-map';
 import type { Layout } from './layout';
 import { levels, SAME_LEVEL, type Levels } from './levels';
@@ -54,8 +54,9 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
   const wanted = worthFinishing(steps, walls, side.angled === true);
 
   const heights = new HeightMap(stock, cell);
-  // seen at an angle, the box around the blank is mostly air
-  const stands = done.length || (!fromAbove && side.pose[8] !== 0) ? standing(layout.stock, done) : null;
+  if (layout.bar) startRound(heights, layout.stock, pose);
+  // seen at an angle, the box around the blank is mostly air, and around a bar it always is
+  const stands = done.length || layout.bar || (!fromAbove && side.pose[8] !== 0) ? standing(layout, done) : null;
   const feeler: Feeler = {
     stock,
     radius,
@@ -64,7 +65,7 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     spots: toolSpots(radius, cell, tool.round),
     round: tool.round,
     stands,
-    shankMeets: wider ? shankFeeler(tool, heights, stock, stands && standing(layout.stock, done, 0), back) : null,
+    shankMeets: wider ? shankFeeler(tool, heights, stock, stands && standing(layout, done, 0), back) : null,
   };
   const onMove = (a: Move, b: Move) => heights.cut(a.x, a.y, a.z, b.x, b.y, b.z, radius, { round: tool.round });
 
@@ -115,6 +116,14 @@ export function planSide(input: SideInput, layout: Layout, side: Side, done: Sid
     gouge: gougeOf(path, triangles, stock, cell, tool),
     offWalls: cutting.narrow && floor + tool.cuttingLength < boxOf(triangles)[5] ? wider : Math.max(0, ...walls.offWall.values()),
   };
+}
+
+/** Leaves out the air beside a round bar, before anything is cut. The bar counts a little too wide, so that no edge of it is missed. */
+function startRound(heights: HeightMap, [x0, y0, z0, x1, y1, z1]: Box, pose: Matrix): void {
+  const more = rules.barRoom + heights.cell;
+  const tops = partTops(move(roundTriangles([x0 - more, y0 - more, z0, x1 + more, y1 + more, z1]), pose), heights);
+  const [, , lowest, , , highest] = turnBox(pose, [x0, y0, z0, x1, y1, z1]);
+  tops.forEach((z, i) => (heights.h[i] = Math.min(highest, Math.max(lowest, z))));
 }
 
 /** The lowest Y of the view where the tool stays clear of the table and the jaws, for a tip at each height. `up` and `towards` say how much of up from the table is up in the view, and towards the tool. */

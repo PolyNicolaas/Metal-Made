@@ -1,4 +1,5 @@
 import { bendOf, boxOf, type Section } from '@metal-made/toolpath';
+import { inUpright } from './solids';
 import type { Cuts, SimulatorInput } from './types';
 
 const SLICE = 1;
@@ -7,7 +8,7 @@ const FOOT = 3;
 const FOOT_SHARE = 0.2;
 
 /** How far the top of the part can move, by the bending of what the cut left between the vise and the part, and of the foot of the part. */
-export function bend({ part, stock, vise, push }: SimulatorInput, { views, barrels }: Cuts, cell: number): number {
+export function bend({ part, stock, bar, vise, push }: SimulatorInput, { views, barrels }: Cuts, cell: number): number {
   const box = boxOf(part);
   const from = Math.max(vise.box[5], stock[2]);
   const foot = box[2] + Math.min(FOOT, (box[5] - box[2]) * FOOT_SHARE);
@@ -20,7 +21,7 @@ export function bend({ part, stock, vise, push }: SimulatorInput, { views, barre
     let [n, sx, sy, sxx, syy, sxy] = [0, 0, 0, 0, 0, 0];
     for (let x = stock[0] + cell / 2; x < stock[3]; x += cell)
       for (let y = stock[1] + cell / 2; y < stock[4]; y += cell) {
-        const stands = !views.some(({ pose, heights }) => heights.isCut(pose, x, y, z)) && barrels.every((b) => b.over(x, y, z) >= 0);
+        const stands = inUpright(stock, bar, x, y, z) && !views.some(({ pose, heights }) => heights.isCut(pose, x, y, z)) && barrels.every((b) => b.over(x, y, z) >= 0);
         if (!stands) continue;
         n++;
         sx += x;
