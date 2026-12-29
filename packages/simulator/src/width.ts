@@ -9,7 +9,12 @@ const FLAKE = 0.05; // stock thinner than twice this is a flake between two maps
 const LAYER = 0.02;
 const BUCKET = 1;
 
-const squareOf = (x: number, y: number) => (x + 5000) * 10000 + y + 5000;
+const ROW = 10_000;
+const ROUNDING = 1e-6;
+/** From the middle of a square to its corner. */
+const HALF_ACROSS = BUCKET * Math.SQRT1_2;
+
+const squareOf = (x: number, y: number) => (x + ROW / 2) * ROW + y + ROW / 2;
 
 interface Swept {
   a: Point;
@@ -28,13 +33,29 @@ function takes({ a, b, radius }: Swept, x: number, y: number, z: number): boolea
   return length2 ? a[2] + (b[2] - a[2]) * t <= z : Math.min(a[2], b[2]) <= z;
 }
 
+/** What was cut in one square of the blank. */
+interface Square {
+  /** By the lowest height of a move, so a look at one depth skips the moves above it. */
+  levels: Map<number, Swept[]>;
+  /** The last move that took the whole square, and down to where. What went before it and no deeper is left out of `levels`. */
+  clear: { move: Swept; to: number } | null;
+}
+/** Whether a move comes this near to the middle of a square. */
+function nearSquare({ a, b }: Swept, square: number, reach: number): boolean {
+  const x = (Math.floor(square / ROW) - ROW / 2 + 0.5) * BUCKET;
+  const y = ((square % ROW) - ROW / 2 + 0.5) * BUCKET;
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const length2 = dx * dx + dy * dy;
+  const t = length2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / length2)) : 0;
+  return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < reach;
+}
+
 /**
  * How wide a tool cuts, worked out from every move the program made on this side before. The height maps are too coarse
  * for that: a strip can be thinner than one of their cells.
  */
 export class WidthGauge {
-  /** Per square of the blank and per lowest height, so a look at one depth skips the moves above it. */
-  private readonly swept = new Map<number, Map<number, Swept[]>>();
+  private readonly squares = new Map<number, Square>();
 
   /** Call it after `widest`, for every move below the top of the blank. */
   add(a: Point, b: Point, radius: number): void {
@@ -47,9 +68,19 @@ export class WidthGauge {
       for (let p = -reach; p <= reach; p++) for (let q = -reach; q <= reach; q++) places.add(squareOf(x + p, y + q));
     }
     const low = Math.min(a[2], b[2]);
+    const high = Math.max(a[2], b[2]);
     for (const place of places) {
-      let levels = this.swept.get(place);
-      if (!levels) this.swept.set(place, (levels = new Map()));
+      if (!nearSquare(move, place, radius + HALF_ACROSS + ROUNDING)) continue;
+      let square = this.squares.get(place);
+      if (!square) this.squares.set(place, (square = { levels: new Map(), clear: null }));
+      const { levels, clear } = square;
+      // nothing new where a move before took all of the square, at least as deep
+      if (clear && clear.to <= low) continue;
+      // a move this near takes all of the square
+      if (nearSquare(move, place, radius - HALF_ACROSS - ROUNDING)) {
+        square.clear = { move, to: high };
+        for (const level of levels.keys()) if (level >= high) levels.delete(level);
+      }
       const list = levels.get(low);
       if (list) list.push(move);
       else levels.set(low, [move]);
@@ -59,8 +90,10 @@ export class WidthGauge {
   /** The move that cut away a spot at a height, or null when it still stands as far as this side goes. */
   private cutBy(x: number, y: number, z: number, likely: Swept | null): Swept | null {
     if (likely && takes(likely, x, y, z)) return likely;
-    const levels = this.swept.get(squareOf(Math.floor(x / BUCKET), Math.floor(y / BUCKET)));
-    if (!levels) return null;
+    const square = this.squares.get(squareOf(Math.floor(x / BUCKET), Math.floor(y / BUCKET)));
+    if (!square) return null;
+    const { levels, clear } = square;
+    if (clear && clear.to <= z) return clear.move;
     for (const [low, list] of levels) {
       if (low > z) continue;
       // the last moves were probably the nearest

@@ -68,11 +68,8 @@ export class Blank implements Cuts {
     return (x, y, z) => {
       const p = apply(own.at.back, x, y, z);
       if (!inBox(this.stock, ...p)) return false;
-      return this.views.every((v) => {
-        if (v === own || !v.cut) return true;
-        const q = apply(v.pose, ...p);
-        return v.heights.at(q[0], q[1]) > q[2];
-      });
+      for (const v of this.views) if (v !== own && v.cut && !v.heights.isOver(v.pose, ...p)) return false;
+      return true;
     };
   }
 

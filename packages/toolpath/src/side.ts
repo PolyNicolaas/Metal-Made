@@ -165,11 +165,13 @@ function highestUnder(spots: XY[], { stock, radius, round, back, stands }: Feele
   const end = onEnd(spots, radius, round);
   return ([x, y]: XY, from: number): number => {
     let found = from;
-    for (const [a, b, rise] of end)
-      for (let z = Math.min(stock[5], heights.at(x + a, y + b)) - LOOK_DOWN / 10; z - rise > found; z -= LOOK_DOWN) {
-        if (outside(stock, x + a, y + b) || (stands && !stands(apply(back, x + a, y + b, z)))) continue;
-        found = z - rise;
-      }
+    for (let i = 0; i < end.length; i++) {
+      const [a, b, rise] = end[i]!;
+      let z = Math.min(stock[5], heights.at(x + a, y + b)) - LOOK_DOWN / 10;
+      if (z - rise <= found || outside(stock, x + a, y + b)) continue;
+      while (stands && z - rise > found && !stands(apply(back, x + a, y + b, z))) z -= LOOK_DOWN;
+      found = Math.max(found, z - rise);
+    }
     return found;
   };
 }

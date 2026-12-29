@@ -1,4 +1,4 @@
-import type { Box, Triangles } from './geometry';
+import type { Box, Matrix, Triangles } from './geometry';
 import { riseOf } from './tip';
 
 const LEVEL = 1e-6;
@@ -29,6 +29,17 @@ export class HeightMap {
 
   at(x: number, y: number): number {
     return this.h[this.cellAt(x, y)]!;
+  }
+
+  // The next two are asked millions of times for one job, so they work out what they need without making a point for it.
+
+  /** Whether the stock at a spot on the table is taken away, for a map seen in this pose. Stock that rises less than `least` over the spot counts as gone. */
+  isCut(pose: Matrix, x: number, y: number, z: number, least = 0): boolean {
+    return this.at(pose[0] * x + pose[1] * y + pose[2] * z, pose[3] * x + pose[4] * y + pose[5] * z) < pose[6] * x + pose[7] * y + pose[8] * z + least;
+  }
+  /** Whether stock still stands over a spot on the table, for a map seen in this pose. */
+  isOver(pose: Matrix, x: number, y: number, z: number): boolean {
+    return this.at(pose[0] * x + pose[1] * y + pose[2] * z, pose[3] * x + pose[4] * y + pose[5] * z) > pose[6] * x + pose[7] * y + pose[8] * z;
   }
 
   /** The cell a spot lies in, or the nearest one for a spot outside. */
@@ -96,12 +107,14 @@ export class HeightMap {
     const dx = bx - ax;
     const dy = by - ay;
     const length2 = dx * dx + dy * dy;
-    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - x0) / cell));
-    const i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + r - x0) / cell));
     const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r - y0) / cell));
     const j1 = Math.min(ny - 1, Math.floor((Math.max(ay, by) + r - y0) / cell));
     for (let j = j0; j <= j1; j++) {
       const py = y0 + (j + 0.5) * cell - ay;
+      // only the piece of the move that comes near enough to this row, because a long slanted one passes far from most cells
+      const [t0, t1] = Math.abs(dy) > LEVEL ? [(py - r) / dy, (py + r) / dy].map((t) => Math.max(0, Math.min(1, t))) as [number, number] : [0, 1];
+      const i0 = Math.max(0, Math.floor((ax + Math.min(dx * t0, dx * t1) - r - x0) / cell) - 1);
+      const i1 = Math.min(nx - 1, Math.floor((ax + Math.max(dx * t0, dx * t1) + r - x0) / cell) + 1);
       for (let i = i0; i <= i1; i++) {
         const k = j * nx + i;
         if (h[k]! <= z) continue;

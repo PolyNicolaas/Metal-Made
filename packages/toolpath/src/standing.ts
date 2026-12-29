@@ -15,17 +15,16 @@ export const outside = (b: Box, x: number, y: number) => x < b[0] || x > b[3] ||
 
 /** Whether a spot on the table still holds stock after the sides cut so far. A skin thinner than `least` doesn't count. */
 export function standing(stock: Box, done: SidePlan[], least = STANDING) {
-  const cutBy = ({ view, heights }: SidePlan, p: readonly [number, number, number]) => {
-    const q = apply(view, ...p);
-    return heights.at(q[0], q[1]) < q[2] + least;
-  };
   let last = done[0]; // the side that cut one spot probably cut the next one too
-  return (p: readonly [number, number, number]) => {
-    for (let i = 0; i < 3; i++) if (p[i]! < stock[i]! || p[i]! > stock[i + 3]!) return false;
-    if (last && cutBy(last, p)) return false;
-    const by = done.find((side) => side !== last && cutBy(side, p));
-    if (by) last = by;
-    return !by;
+  return ([x, y, z]: readonly [number, number, number]) => {
+    if (x < stock[0] || x > stock[3] || y < stock[1] || y > stock[4] || z < stock[2] || z > stock[5]) return false;
+    if (last?.heights.isCut(last.view, x, y, z, least)) return false;
+    for (const side of done) {
+      if (side === last || !side.heights.isCut(side.view, x, y, z, least)) continue;
+      last = side;
+      return false;
+    }
+    return true;
   };
 }
 
