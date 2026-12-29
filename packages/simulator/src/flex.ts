@@ -1,6 +1,7 @@
 import { boxOf, type Point } from '@metal-made/toolpath';
 import type { Log } from './log';
-import { giveAt, Slices, type Piece } from './slices';
+import { giveAt } from './frame';
+import { Slices, type Piece } from './slices';
 import { inUpright } from './solids';
 import type { Cuts, SimulatorInput, View, Weakest } from './types';
 
@@ -104,13 +105,12 @@ export class Flex {
     // what nothing holds is looked for at the end
     if (!piece?.give) return;
     const { stiffness } = this.input.push;
-    const height = top - this.floor;
-    const bend = (force / stiffness) * giveAt(piece.give, height);
+    const bend = (force / stiffness) * giveAt(piece, [at[0], at[1], top]);
     if (bend <= Math.min(this.part?.bend ?? 0, this.under?.bend ?? 0)) return;
-    const thin = thinnest(piece, height, slices.thick);
-    const kind = slices.heightOf(thin.slice) > this.bottom ? 'part' : 'under';
+    const thin = thinnest(piece, top);
+    const kind = thin.at[2] > this.bottom ? 'part' : 'under';
     if (bend <= (this[kind]?.bend ?? 0)) return;
-    this[kind] = { bend, time, line, at: [...thin.middle, slices.heightOf(thin.slice)], above: slices.heightOf(thin.slice) - this.bottom, thick: slices.thicknessOf(thin) };
+    this[kind] = { bend, time, line, at: [...thin.at], above: thin.at[2] - this.bottom, thick: slices.thicknessOf(thin) };
   }
 
   /** Whether the program left a piece of the part that nothing holds. */
@@ -120,11 +120,11 @@ export class Flex {
 }
 
 /** The place between a piece and the vise that adds most to how far it moves. */
-function thinnest(piece: Piece, height: number, thick: number): Piece {
+function thinnest(piece: Piece, top: number): Piece {
   let worst = piece;
   let most = 0;
   for (let p: Piece | undefined = piece; p; p = stiffest(p.below)) {
-    const share = (height - (p.slice + 0.5) * thick) ** 2 / p.inertia;
+    const share = (top - p.at[2]) ** 2 / p.inertia;
     if (share > most) [worst, most] = [p, share];
   }
   return worst;
