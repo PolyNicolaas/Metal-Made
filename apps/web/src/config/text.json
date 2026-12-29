@@ -170,6 +170,7 @@
       "damaged": "This file couldn’t be read. Try exporting it again.",
       "empty": "There is no solid body in this file.",
       "too-detailed": "This part has too much detail to work with. Export it at a lower quality.",
+      "open": "A piece of this part’s surface is missing, about {height}% of the way up. The app would cut another shape than your design, so it didn’t open it. If this is a STEP file, export the part as 3MF or STL instead. If it is missing there too, look for a gap in the design at that height.",
       "failed": "Something went wrong while opening this file. Try again, or export it in another format."
     },
     "drop": "You can also drop a file on the 3D view."
