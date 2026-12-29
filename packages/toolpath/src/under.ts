@@ -5,7 +5,7 @@ import { shadowsAt } from './slices';
 
 /** Turned over about the table's X, so the left side of the blank stays on the left. */
 export const TURNED_OVER: Matrix = [1, 0, 0, 0, -1, 0, 0, 0, -1];
-const JOIN = 0.1; // above the very bottom, where the outline of the underside is sure
+const JOIN = rules.under.join; // above the very bottom, where the outline of the underside is sure
 const STEPS_PER_MM = 1000;
 
 /** A flat shape as triangles that face up, exact, in strips between the heights of its corners. */

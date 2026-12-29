@@ -2,15 +2,16 @@ import { boxOf, type Box, type HeightMap, type Point, type Post, type Triangles 
 import { inUpright } from './solids';
 import { stockMesh } from './stock-mesh';
 import type { Comparison, Cuts, View } from './types';
+import rules from './rules.json';
 
-const CLOSE = 0.2;
-const TOO_THICK = 0.15;
-const HALVINGS = 6;
-const FURTHEST = 3; // anything further off counts as this far
+const CLOSE = rules.compare.close;
+const TOO_THICK = rules.compare.tooThick;
+const HALVINGS = rules.compare.halvings;
+const FURTHEST = rules.compare.furthest; // anything further off counts as this far
 const BUCKET = 1;
-const NEARBY = 0.25;
+const NEARBY = rules.compare.nearby;
 const TIE = 1e-9;
-const HELD = 0.6; // the first bit above where the part is held can't be judged on a grid
+const HELD = rules.compare.held; // the first bit above where the part is held can't be judged on a grid
 
 /** Finds how far a point is from the surface of the part. */
 class Surface {

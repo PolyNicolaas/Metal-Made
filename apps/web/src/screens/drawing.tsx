@@ -1,15 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react';
 import text from '../config/text.json';
+import settings from '../config/viewer.json';
 
 const t = text.setup.picture;
 export type Pair = readonly [number, number];
 /** Left, bottom, right and top, in millimetres with up as plus. */
 export type Frame = readonly [number, number, number, number];
 
-export const LETTER = 0.075; // of the picture's size
-export const EDGE = 0.17;
-const WIDE = 1.5; // a screen has more room sideways
-const TICK = 0.018;
+export const LETTER = settings.drawing.letter; // of the picture's size
+export const EDGE = settings.drawing.edge;
+const WIDE = settings.drawing.wide; // a screen has more room sideways
+const TICK = settings.drawing.tick;
 
 /** A drawing in millimetres around what matters, with room for words. */
 export function Drawing({ frame: [x0, y0, x1, y1], children }: { frame: Frame; children: (size: number) => ReactNode }) {

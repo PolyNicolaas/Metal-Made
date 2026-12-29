@@ -5,10 +5,11 @@ import type { Levels } from './levels';
 import { RoundReach } from './round';
 import { shadowsAt, type FlatFace } from './slices';
 import type { ToolUse } from './types';
+import rules from './rules.json';
 
-const ROUND_CELLS = 8; // in the radius of a round end
+const ROUND_CELLS = rules.walls.roundCells; // in the radius of a round end
 /** Two shapes that differ less than this, in mm², are the same wall. */
-export const SAME_AREA = 0.3;
+export const SAME_AREA = rules.walls.sameArea;
 
 export interface Walls {
   /** Where the middle of the tool may not come with its tip at a height. */

@@ -1,13 +1,14 @@
 import { inFromEdge, touchOff, type SettledJob } from '@metal-made/job';
 import text from '../config/text.json';
+import settings from '../config/viewer.json';
 import type { Units } from '../job/use-units';
 import { Box, Disc, Drawing, LETTER, Line, Word, type Frame, type Pair } from './drawing';
 import type { MillStep } from './mill-steps';
 import { tableFrame, ToolShape } from './SetupPicture';
 
 const t = text.setup.picture;
-const ARROW = 0.16; // of the picture's size
-const HEAD = 0.035;
+const ARROW = settings.drawing.arrow; // of the picture's size
+const HEAD = settings.drawing.arrowHead;
 
 interface Props {
   step: MillStep;

@@ -8,21 +8,22 @@ import { poseOf } from './pose';
 import { rub } from './rub';
 import { Touch } from './touch';
 import type { Simulation, SimulatorInput, SimulatorTool, Step } from './types';
+import rules from './rules.json';
 
-export const FACET_SLACK = 0.03; // a path may sit this much inside a facet of a curve
-const TURN_STEP = 2; // degrees
-const AROUND_STEP = 4;
-const ROUNDED = 0.02;
-const FEED_STEP = 1.5;
-const RAPID_STEP = 0.75;
-const WIDE = 2; // times the advised width. Where a strip meets a wall or a corner it is wider for a moment
-const WIDE_FOR = 0.1; // of the tool's diameter, which a cut may go on being that wide
-const MAX_WIDTH = 3; // never, however short
-const HIGHER = [0.35]; // of the deepest pass
-const DEPTHS = [1, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.05]; // of the deepest advised pass, to feel how deep a turning cut is
-const THINNEST_CHIP = 0.3; // of the thickest one
-const NEXT = 1.4; // times the depth that was felt, because it could be almost as deep as the next one
-const SHANK_IN = 0.5; // mm that the stock may stand above the cutting edges while the table turns
+export const FACET_SLACK = rules.mover.facetSlack; // a path may sit this much inside a facet of a curve
+const TURN_STEP = rules.mover.turnStep; // degrees
+const AROUND_STEP = rules.mover.aroundStep;
+const ROUNDED = rules.mover.rounded;
+const FEED_STEP = rules.mover.feedStep;
+const RAPID_STEP = rules.mover.rapidStep;
+const WIDE = rules.mover.wide; // times the advised width. Where a strip meets a wall or a corner it is wider for a moment
+const WIDE_FOR = rules.mover.wideFor; // of the tool's diameter, which a cut may go on being that wide
+const MAX_WIDTH = rules.mover.maxWidth; // never, however short
+const HIGHER = rules.mover.higher; // of the deepest pass
+const DEPTHS = rules.mover.depths; // of the deepest advised pass, to feel how deep a turning cut is
+const THINNEST_CHIP = rules.mover.thinnestChip; // of the thickest one
+const NEXT = rules.mover.next; // times the depth that was felt, because it could be almost as deep as the next one
+const SHANK_IN = rules.mover.shankIn; // mm that the stock may stand above the cutting edges while the table turns
 
 export interface Axes {
   x: number;

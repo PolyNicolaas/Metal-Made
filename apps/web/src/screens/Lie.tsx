@@ -1,6 +1,7 @@
 import { lay, turnedBy } from '@metal-made/job';
 import { SAME, type Matrix, type Point } from '@metal-made/toolpath';
 import { useState } from 'react';
+import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { JobState } from '../job/use-job';
 import { NumberField } from '../ui/NumberField';
@@ -17,9 +18,6 @@ const TURNS: Record<keyof typeof t.turn, { about: Point; way: 1 | -1 }> = {
   counterclockwise: { about: [0, 0, 1], way: 1 },
   clockwise: { about: [0, 0, 1], way: -1 },
 };
-const QUARTER = 90;
-const LEAST = 0.1;
-const HALF = 180;
 /** Whether the part lies the way it was drawn. */
 export const isAsDrawn = (turned: Matrix) => turned.every((v, i) => v === SAME[i]);
 
@@ -55,12 +53,12 @@ export function Lie({ state: { job, change }, picking }: Props) {
       )}
       <div className="buttons pairs">
         {Object.entries(TURNS).map(([id, { about, way }]) => (
-          <button key={id} type="button" onClick={() => change((j) => lay(j, turnedBy(j.turned, about, way * (step ?? QUARTER))))}>
+          <button key={id} type="button" onClick={() => change((j) => lay(j, turnedBy(j.turned, about, way * (step ?? settings.turn.suggested))))}>
             {t.turn[id as keyof typeof t.turn]}
           </button>
         ))}
       </div>
-      <NumberField label={t.turnBy} value={step} suggested={QUARTER} unit="deg" min={LEAST} max={HALF} onChange={setStep} />
+      <NumberField label={t.turnBy} value={step} suggested={settings.turn.suggested} unit="deg" min={settings.turn.min} max={settings.turn.max} onChange={setStep} />
       {!isAsDrawn(job.turned) && (
         <p>
           <button type="button" onClick={() => change((j) => lay(j, SAME))}>

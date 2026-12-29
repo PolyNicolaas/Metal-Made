@@ -8,14 +8,14 @@ import type { AroundPlan, PlanInput, SidePlan, ToolUse, TurnMove } from './types
 
 const ROUND = 360;
 /** Degrees between the places where the part is felt. */
-const SAMPLE = 0.25;
+const SAMPLE = rules.around.sample;
 /** Degrees between the places where the stock is felt, and the size of its cells. */
-const STOCK_SAMPLE = 1;
+const STOCK_SAMPLE = rules.around.stockSample;
 const PER_STOCK_SAMPLE = STOCK_SAMPLE / SAMPLE;
-const STOCK_CELL = 0.25;
-const STEEP = 2;
-const LEAST_JUMP = 0.02;
-const TOLERANCE = 0.005;
+const STOCK_CELL = rules.around.stockCell;
+const STEEP = rules.around.steep;
+const LEAST_JUMP = rules.around.leastJump;
+const TOLERANCE = rules.around.tolerance;
 const SLACK = 1e-9;
 const LEVEL = 1e-6;
 const SECONDS = 60;

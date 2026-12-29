@@ -207,6 +207,7 @@
     "maxLineLength": { "value": 252, "unit": "count", "from": "interpreter" },
     "codes": ["G0", "G1", "G4", "G17", "G20", "G21", "G40", "G43", "G49", "G53", "G54", "G55", "G56", "G57", "G58", "G59", "G61", "G64", "G90", "G93", "G94", "M0", "M1", "M2", "M3", "M5", "M6", "M30"],
     "waitsIn": "seconds",
+    "firstPosition": 5420,
     "pages": [
       { "system": "Windows", "url": "http://192.168.7.2", "from": "docs" },
       { "system": "Mac", "url": "http://192.168.6.2", "from": "docs" }

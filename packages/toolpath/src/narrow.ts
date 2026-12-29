@@ -5,15 +5,15 @@ import { peel, type Entry, type Pass, type Peeled } from './peel';
 import rules from './rules.json';
 import type { Move, PathItem, Stage } from './types';
 
-const SKIN = 0.02; // rounding may leave this much of the layer above
+const SKIN = rules.narrow.skin; // rounding may leave this much of the layer above
 const SAME_SPOT = 1e-4;
-const LOOK_ALONG = 0.2;
-const TURNS_EVERY = 15; // degrees
-const ROUNDING = 0.05; // share of a strip's width
-const SLIDE_IN = [0.5, 0.25, 0.1, 0]; // shares of the radius
-const JOG = 0.03;
-const SIDEWAYS = 0.7; // about 45 degrees
-const RUN_IN = 1; // share of the radius over which a closed pass moves into the stock
+const LOOK_ALONG = rules.narrow.lookAlong;
+const TURNS_EVERY = rules.narrow.turnsEvery; // degrees
+const ROUNDING = rules.narrow.rounding; // share of a strip's width
+const SLIDE_IN = rules.narrow.slideIn; // shares of the radius
+const JOG = rules.narrow.jog;
+const SIDEWAYS = rules.narrow.sideways; // about 45 degrees
+const RUN_IN = rules.narrow.runIn; // share of the radius over which a closed pass moves into the stock
 
 export interface Layer {
   z: number;

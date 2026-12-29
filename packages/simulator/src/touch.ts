@@ -1,12 +1,13 @@
 import type { Point } from '@metal-made/toolpath';
 import { Collider, type Pose } from './collide';
 import type { Log } from './log';
+import rules from './rules.json';
 import type { Cuts, Moving, SimulatorInput } from './types';
 
 /** How near each piece may pass, in mm. About as far off as a hand measurement and a simple shape can be together. The tip works closer to the jaws than the rest. */
 const NEAR: { of: Moving[]; gap: number }[] = [
-  { of: ['tool', 'shank'], gap: 1 },
-  { of: ['holder', 'spindle'], gap: 2 },
+  { of: ['tool', 'shank'], gap: rules.touch.tool },
+  { of: ['holder', 'spindle'], gap: rules.touch.holder },
 ];
 
 /** What one tool of the job, and all that holds it, runs into. */

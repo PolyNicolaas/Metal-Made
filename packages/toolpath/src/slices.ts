@@ -2,10 +2,10 @@ import { grow, isSpeck, point, union, type Shape } from './flat';
 import type { Point, Triangles } from './geometry';
 import rules from './rules.json';
 
-const JUST_ABOVE = 0.004;
-const HAIRLINE = 0.004;
+const JUST_ABOVE = rules.slices.justAbove;
+const HAIRLINE = rules.slices.hairline;
 const FLAT = 0.99999;
-const LEVEL_SLACK = 0.005;
+const LEVEL_SLACK = rules.slices.levelSlack;
 const UPWARD = 1e-7;
 
 /** The piece of a polygon above (or, with sign -1, below) a height. */

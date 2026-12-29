@@ -1,11 +1,12 @@
 import { bendOf, boxOf, type Section } from '@metal-made/toolpath';
 import { inUpright } from './solids';
 import type { Cuts, SimulatorInput } from './types';
+import rules from './rules.json';
 
-const SLICE = 1;
+const SLICE = rules.bend.slice;
 /** How much of the part itself counts, because one that stands on an edge or a corner breaks off right there. */
-const FOOT = 3;
-const FOOT_SHARE = 0.2;
+const FOOT = rules.bend.foot;
+const FOOT_SHARE = rules.bend.footShare;
 
 /** How far the top of the part can move, by the bending of what the cut left between the vise and the part, and of the foot of the part. */
 export function bend({ part, stock, bar, vise, push }: SimulatorInput, { views, barrels }: Cuts, cell: number): number {

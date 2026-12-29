@@ -194,6 +194,8 @@ const millShape = z.strictObject({
     codes: z.array(z.string().regex(/^[GM]\d+$/)).min(1),
     /** What the P of a wait counts in. */
     waitsIn: z.enum(['seconds', 'milliseconds']),
+    /** Number of the parameter that holds the position of X. Those of Y, Z and the turning axes A, B, C, U, V and W follow it. */
+    firstPosition: z.number().int().positive(),
     /** The mill's own page, as seen from the computer it is plugged into. */
     pages: z.array(z.strictObject({ system: text, url: z.url(), from })).min(1),
     /** The mill may not wait at a tool change by itself, so the gcode carries its own stop. */

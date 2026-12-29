@@ -5,11 +5,11 @@ import rules from './rules.json';
 import { shadowsAt } from './slices';
 
 /** How far the post reaches into the part, so the two are one piece. What the part covers this low holds the post. */
-const JOIN = 0.1;
+const JOIN = rules.post.join;
 const UPSIDE_DOWN: Matrix = [1, 0, 0, 0, -1, 0, 0, 0, -1];
-const CLOSE = 0.05;
-const AROUND = 72;
-const ALONG_EDGE = [-1, -0.5, 0, 0.5, 1];
+const CLOSE = rules.post.close;
+const AROUND = rules.post.around;
+const ALONG_EDGE = rules.post.alongEdge;
 
 /** The most a part may move under the tool before the app warns, in mm. */
 export const mostBend = rules.mostBend;

@@ -9,8 +9,7 @@ import { finishedPart } from './difference';
 import type { Moment } from './replay';
 
 const SIDES = 40;
-const SEE_THROUGH = 0.45;
-const GLOW = 0.5;
+const { seeThrough: SEE_THROUGH, glow: GLOW } = settings;
 const AXES = ['x', 'y', 'z'] as const;
 
 function geometryOf(s: Solid): BufferGeometry {

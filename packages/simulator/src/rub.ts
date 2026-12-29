@@ -1,8 +1,9 @@
 import type { HeightMap, Point } from '@metal-made/toolpath';
+import rules from './rules.json';
 
-const TOUCH = 0.05;
+const TOUCH = rules.rub.touch;
 /** Less than this is a ridge that the grid may have made up. */
-const LEAST_HEIGHT = 0.5;
+const LEAST_HEIGHT = rules.rub.leastHeight;
 
 /**
  * How high the stock stands against the smooth shank of a tool that moves from one point to another, or 0 when nothing does.

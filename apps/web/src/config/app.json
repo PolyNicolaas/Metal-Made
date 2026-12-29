@@ -3,5 +3,7 @@
   "name": "Metal Made",
   "description": "Turn a part from Shapr3D into checked gcode for a desktop mill.",
   "repository": "https://github.com/PolyNicolaas/Metal-Made",
-  "licences": "licences.txt"
+  "licences": "licences.txt",
+  "keepSavedFile": 60000,
+  "lookForSetting": { "tries": 20, "every": 50 }
 }

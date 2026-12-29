@@ -1,12 +1,13 @@
 /// <reference path="./clipper-lib.d.ts" />
 import { Clipper, ClipperOffset, ClipType, EndType, JoinType, PolyFillType, PolyTree, PolyType, type IntPoint, type Path, type PolyNode } from 'clipper-lib';
+import rules from './rules.json';
 
 /** Shapes seen from the tool. Clipper counts in whole numbers, so one step is a micron. */
 export type Shape = Path[];
 export type XY = [number, number];
 const STEPS_PER_MM = 1000;
-const ARC_TOLERANCE = 0.004;
-const CLEAN = 0.375; // of the tolerance
+const ARC_TOLERANCE = rules.flat.arcTolerance;
+const CLEAN = rules.flat.clean; // of the tolerance
 
 export const point = (x: number, y: number): IntPoint => ({ X: Math.round(x * STEPS_PER_MM), Y: Math.round(y * STEPS_PER_MM) });
 export const areaOf = (shape: Shape) => shape.reduce((sum, p) => sum + Clipper.Area(p), 0) / STEPS_PER_MM ** 2;
@@ -20,8 +21,8 @@ function combine<T extends Shape | PolyTree>(operation: number, a: Shape, b: Sha
   return out;
 }
 
-const LOST = 0.01; // mm² that rounding may take off a shape
-const TRIES = [2, 3, 5];
+const LOST = rules.flat.lost; // mm² that rounding may take off a shape
+const TRIES = rules.flat.tries;
 const scaled = (shape: Shape, by: number): Shape => shape.map((path) => path.map(({ X, Y }) => ({ X: Math.round(X * by), Y: Math.round(Y * by) })));
 /**
  * What either shape covers. `b` has to be a clean shape, `a` may be loose pieces that overlap.

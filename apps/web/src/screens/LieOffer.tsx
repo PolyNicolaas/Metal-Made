@@ -1,12 +1,13 @@
 import type { Advice } from '@metal-made/advice';
 import { layAdvised } from '@metal-made/job';
+import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { JobState } from '../job/use-job';
 import { fill, showNumber } from '../ui/format';
 
 const t = text.plan.lieOffer;
-const LEAST_LEFT = 1; // mm³, as small as the advice can tell
-const LEAST_SHARE = 0.02; // of the surface
+const LEAST_LEFT = settings.lieOffer.leastLeft; // mm³, as small as the advice can tell
+const LEAST_SHARE = settings.lieOffer.leastShare; // of the surface
 const PERCENT = 100;
 
 type Offer = NonNullable<Advice['lie']>;

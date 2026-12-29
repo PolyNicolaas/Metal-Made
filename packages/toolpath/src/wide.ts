@@ -8,9 +8,9 @@ import { feel, type Feeler } from './standing';
 import type { PathItem, ToolUse } from './types';
 import type { Walls } from './walls';
 
-const WALL_SLACK = 0.01; // so a track that touches the wall is not counted as inside it
-const LEAST_FEEL = 0.3; // mm to look up, however thin the layer
-const FINE_FEEL = 0.5;
+const WALL_SLACK = rules.wide.wallSlack; // so a track that touches the wall is not counted as inside it
+const LEAST_FEEL = rules.wide.leastFeel; // mm to look up, however thin the layer
+const FINE_FEEL = rules.wide.fineFeel;
 
 export interface WideInput {
   writer: PathWriter;

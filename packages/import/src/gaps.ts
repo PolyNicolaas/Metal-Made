@@ -1,4 +1,5 @@
 import { boxOf, type Part, type Triangles } from './part';
+import rules from './rules.json';
 
 /** Where a piece of the surface is missing. */
 export interface Gap {
@@ -7,8 +8,8 @@ export interface Gap {
 }
 type Point = [number, number, number];
 
-const SAME_SPOT = 1e-5; // of the part's size. Corners nearer than this are one
-const LEAST = 1e-5; // of the part's size squared. Smaller gaps come from rounding
+const SAME_SPOT = rules.gaps.sameSpot; // of the part's size. Corners nearer than this are one
+const LEAST = rules.gaps.least; // of the part's size squared. Smaller gaps come from rounding
 
 /**
  * The largest hole in the surface of a part, or null when it is closed. Edges that have no neighbour are joined into groups, and

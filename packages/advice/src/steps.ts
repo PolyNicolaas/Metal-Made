@@ -3,7 +3,7 @@ import rules from './rules.json';
 
 const r = rules.steps;
 const QUARTER = 90;
-const STEEP = 0.95;
+const STEEP = rules.steps.steep;
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 const fromMultiple = (v: number, of: number) => Math.abs(v - Math.round(v / of) * of);
 

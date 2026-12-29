@@ -1,8 +1,9 @@
 import { climbLoops, grow, type Shape, type XY } from './flat';
 import type { Box } from './geometry';
 import { closeTo, nearest, trim, type PathWriter, type Probe, type Track } from './path';
+import rules from './rules.json';
 
-const MAX_RINGS = 2000;
+const MAX_RINGS = rules.clear.maxRings;
 
 /** Whether any part of the loops comes near enough to touch the stock. */
 function touches(loops: XY[][], stock: Box, radius: number): boolean {

@@ -1,12 +1,13 @@
 import type { Point } from '@metal-made/toolpath';
+import rules from './rules.json';
 
-const EVERY = 5; // degrees around the front of the tool
-const ALONG = 0.4; // mm between the spots it looks at
-const INSIDE = 0.01; // looks this far within the edge of the tool, so rounding in the program doesn't count
-const BEHIND = 0.05; // what the tool cut this far back is gone
-const SCRAPE = 0.1; // on its way down it may touch a wall this much, which is far less than a strip
-const FLAKE = 0.05; // stock thinner than twice this is a flake between two maps, not something a tool lands on
-const LAYER = 0.02;
+const EVERY = rules.width.every; // degrees around the front of the tool
+const ALONG = rules.width.along; // mm between the spots it looks at
+const INSIDE = rules.width.inside; // looks this far within the edge of the tool, so rounding in the program doesn't count
+const BEHIND = rules.width.behind; // what the tool cut this far back is gone
+const SCRAPE = rules.width.scrape; // on its way down it may touch a wall this much, which is far less than a strip
+const FLAKE = rules.width.flake; // stock thinner than twice this is a flake between two maps, not something a tool lands on
+const LAYER = rules.width.layer;
 const BUCKET = 1;
 
 const ROW = 10_000;

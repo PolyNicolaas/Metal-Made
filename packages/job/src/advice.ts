@@ -1,14 +1,13 @@
 import type { Advice, AdviceInput } from '@metal-made/advice';
 import { reachOf } from '@metal-made/advice';
 import { isRound, madeForOther, mayCut, toolsToPlanWith, type Catalog, type Tool } from '@metal-made/catalog';
-import { deepestByStickOut, inverse, lowestByTravel, move, multiply, type Triangles } from '@metal-made/toolpath';
+import { clearance, deepestByStickOut, inverse, lowestByTravel, move, multiply, type Triangles } from '@metal-made/toolpath';
 import { laid, otherTool, type Job } from './job';
 import type { SettledJob } from './settle';
 import { sideFor } from './settle-sides';
 import start from './starting-values.json';
 import { levelSides, lookOf } from './turns';
 
-const CLEARANCE = 5; // above the blank
 const asTool = ({ id, diameter, cuttingLength }: Tool) => ({ id, diameter: diameter.value, cuttingLength: cuttingLength.value });
 
 /** The tools worth advising, with the same kind of end as the first one, because the advice only compares diameters: one for each diameter. The chosen ones come first, then those known to suit the material. */
@@ -52,7 +51,7 @@ export function adviceInput(job: Job, settled: SettledJob, triangles: Triangles,
     holderRadius: Math.max(...tools.map((t) => t.holder.nutRadius.value)),
     carry,
     post: post !== null,
-    room: [Math.min(x - around, widest), Math.min(y - around, widest), mill.travel.z.max - offset - CLEARANCE + measured.tableOffset - spare],
+    room: [Math.min(x - around, widest), Math.min(y - around, widest), mill.travel.z.max - offset - clearance + measured.tableOffset - spare],
   };
 }
 

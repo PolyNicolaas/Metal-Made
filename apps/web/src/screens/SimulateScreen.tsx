@@ -14,7 +14,7 @@ import { PlanFailed } from './PlanFailed';
 import { stepAt } from '../viewer/replay';
 
 const t = text.simulate;
-const LEAST_BEND = 0.01; // less would promise more than the estimate can
+const LEAST_BEND = settings.leastBend; // less would promise more than the estimate can
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const list = new Intl.ListFormat('en', { type: 'conjunction' });
 

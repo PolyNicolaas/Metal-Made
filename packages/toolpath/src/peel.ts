@@ -1,16 +1,17 @@
 import { areaOf, climbLoops, coarser, grow, outlineOutside, overlap, piecesOf, point, union, without, type Shape, type XY } from './flat';
 import { lengthOf, type Track } from './path';
+import rules from './rules.json';
 
 /** Too little to go on for, in square mm of new room for the middle of the tool. */
-const NO_PROGRESS = 0.01;
-const TOLERANCE = 0.005; // a skin this thin is left for the next pass
-const SHORTEST = 0.03;
-const TIGHTER = 0.65; // how much sharper the bends may get once the wider ones no longer fit
-const CLOSE = 0.02;
-const LOOSE = 0.01;
-const ROUNDING = 0.04; // share of a strip's width
-const MOST_PASSES = 20000;
-const ENTRY_SHARE = 0.8; // of the radius, so a spiral leaves no core
+const NO_PROGRESS = rules.peel.noProgress;
+const TOLERANCE = rules.peel.tolerance; // a skin this thin is left for the next pass
+const SHORTEST = rules.peel.shortest;
+const TIGHTER = rules.peel.tighter; // how much sharper the bends may get once the wider ones no longer fit
+const CLOSE = rules.peel.close;
+const LOOSE = rules.peel.loose;
+const ROUNDING = rules.peel.rounding; // share of a strip's width
+const MOST_PASSES = rules.peel.mostPasses;
+const ENTRY_SHARE = rules.peel.entryShare; // of the radius, so a spiral leaves no core
 
 /** A pass takes a thin strip from the stock that the passes before it left. */
 export interface Pass extends Track {

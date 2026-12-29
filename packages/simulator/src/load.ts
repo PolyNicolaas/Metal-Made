@@ -1,8 +1,9 @@
 import type { Log } from './log';
 import type { Simulation, SimulatorTool } from './types';
+import rules from './rules.json';
 
 /** Times what is advised before it is a problem. The grid makes a full-width cut look up to a tenth heavier than it is. */
-export const MAX_LOAD = 1.3;
+export const MAX_LOAD = rules.load.maxLoad;
 const nothing = { volume: 0, length: 0, seconds: 0 };
 
 /** How hard the tool works, over stretches as long as the tool is wide. */

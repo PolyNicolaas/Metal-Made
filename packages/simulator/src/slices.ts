@@ -1,7 +1,8 @@
 import { eachSpot, type Box, type Triangles } from '@metal-made/toolpath';
 import { brace, type Joint, type Spot3 } from './frame';
+import rules from './rules.json';
 
-const CLEARLY = 1; // square mm of the design in a piece, from which it counts as part of it
+const CLEARLY = rules.slices.clearly; // square mm of the design in a piece, from which it counts as part of it
 
 /** One separate piece of a slice. Two prongs of a fork are two, and so are a part and the waste beside it. */
 export interface Piece extends Joint {

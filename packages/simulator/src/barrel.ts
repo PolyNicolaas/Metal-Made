@@ -1,11 +1,12 @@
 import type { Mill } from '@metal-made/catalog';
 import type { Box, Point, Triangles } from '@metal-made/toolpath';
 import { poseOf } from './pose';
+import rules from './rules.json';
 
 const ROUND = 360;
 const LEVEL = 1e-9;
-const ROOM = 0.3;
-const SAMPLE = 0.25; // mm between the spots of the part that are looked at
+const ROOM = rules.barrel.room;
+const SAMPLE = rules.barrel.sample; // mm between the spots of the part that are looked at
 
 /** A tool that stands still at one angle of the table. */
 interface Stand {

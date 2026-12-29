@@ -1,3 +1,5 @@
+import rules from './rules.json';
+
 /**
  * How far a shape made of level pieces moves when it is pushed: a frame of short beams, each piece a joint. Pieces that are
  * joined above and below brace each other. Everything is for a stiffness (Young's modulus) of one.
@@ -22,11 +24,11 @@ export interface Joint {
 const SHEAR = 2.6; // giving way sideways, against stretching: 2 (1 + Poisson's ratio)
 const SIDEWAYS = SHEAR * 1.2; // with the shape of a section
 const TWIST = SHEAR * 40; // Saint-Venant's rule for how a solid section twists
-const SPREAD = 1; // a push spreads out at 45 degrees in the slab that joins pillars
-const SAME = 0.8; // of the area of the next slice, from which a pillar goes on as it was
-const STRAIGHT = 0.1; // sideways for each mm up. Less is only the roughness of the cells
-const STEEPEST = 0.5; // the share of its height that counts in a pillar that leans the most
-const MOST = 8; // pieces of one slice that brace each other. Any other only stands on what is under it
+const SPREAD = rules.frame.spread; // a push spreads out at 45 degrees in the slab that joins pillars
+const SAME = rules.frame.same; // of the area of the next slice, from which a pillar goes on as it was
+const STRAIGHT = rules.frame.straight; // sideways for each mm up. Less is only the roughness of the cells
+const STEEPEST = rules.frame.steepest; // the share of its height that counts in a pillar that leans the most
+const MOST = rules.frame.most; // pieces of one slice that brace each other. Any other only stands on what is under it
 
 type Matrix = Float64Array;
 /** What the slices themselves know. */

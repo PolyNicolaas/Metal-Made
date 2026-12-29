@@ -18,9 +18,9 @@ export interface MeasuredBlock {
   camera: Pose;
 }
 
-const FULL_HD = 1920;
-const MARKER_NOISE = 0.15; // expected miss of a marker corner, in pixels
-const EDGE_NOISE = 0.5; // and of a point on an edge
+const FULL_HD = rules.block.atWidth;
+const MARKER_NOISE = rules.block.markerNoise; // expected miss of a marker corner, in pixels
+const EDGE_NOISE = rules.block.edgeNoise; // and of a point on an edge
 const AROUND = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 
 /** The four top corners from the front left, going around, then the four at height `low`. */
@@ -78,13 +78,14 @@ interface EdgePoint {
   at: Pixel;
   across: Pixel;
 }
-const STEPS = 40;
+const STEPS = rules.block.steps;
 
 /** Looks for a straight edge in the picture near where the block should have one. */
 function findEdge(g: Gray, l: Lens, seen: Pose, from: Point, to: Point, reach: number): EdgePoint[] | null {
+  const e = rules.block.edge;
   const expected: { x: number; y: number; along: number }[] = [];
   for (let i = 0; i <= STEPS; i++) {
-    const along = 0.06 + (0.88 * i) / STEPS;
+    const along = e.skipEnds + ((1 - 2 * e.skipEnds) * i) / STEPS;
     const p = project(l, seen, between(from, to, along));
     if (p) expected.push({ x: p[0], y: p[1], along });
   }
@@ -92,34 +93,34 @@ function findEdge(g: Gray, l: Lens, seen: Pose, from: Point, to: Point, reach: n
   const first = expected[0]!;
   const last = expected.at(-1)!;
   const n = Math.hypot(last.x - first.x, last.y - first.y);
-  if (n < 25) return null;
+  if (n < e.shortest) return null;
   const nx = -(last.y - first.y) / n;
   const ny = (last.x - first.x) / n;
-  const found = expected.map((p) => jumps(g, p.x, p.y, nx, ny, reach, 5));
+  const found = expected.map((p) => jumps(g, p.x, p.y, nx, ny, reach, e.leastJump));
 
   // try straight lines at every offset and slant, and keep the one with the most jumps on it
   let best = { score: -1, start: 0, end: 0 };
   for (let start = -reach; start <= reach; start += 0.5)
-    for (let end = Math.max(-reach, start - reach * 0.7); end <= Math.min(reach, start + reach * 0.7); end += 0.5) {
+    for (let end = Math.max(-reach, start - reach * e.slant); end <= Math.min(reach, start + reach * e.slant); end += 0.5) {
       let score = 0;
       expected.forEach((p, k) => {
         const offset = start + (end - start) * p.along;
         let most = 0;
         for (const [o, strength] of found[k]!) {
           const d = Math.abs(o - offset);
-          if (d < 1) most = Math.max(most, (1 - d) * Math.min(strength, 40));
+          if (d < 1) most = Math.max(most, (1 - d) * Math.min(strength, e.mostStrength));
         }
         score += most;
       });
-      score *= 1 - (0.25 * Math.abs(start + end)) / (2 * reach); // prefer an edge near the expected place
+      score *= 1 - (e.preferNear * Math.abs(start + end)) / (2 * reach); // prefer an edge near the expected place
       if (score > best.score) best = { score, start, end };
     }
   const points = expected.flatMap((p, k): EdgePoint[] => {
     const offset = best.start + (best.end - best.start) * p.along;
-    const near = found[k]!.map(([o]) => o).filter((o) => Math.abs(o - offset) < 1.2).sort((a, b) => Math.abs(a - offset) - Math.abs(b - offset))[0];
+    const near = found[k]!.map(([o]) => o).filter((o) => Math.abs(o - offset) < e.onLine).sort((a, b) => Math.abs(a - offset) - Math.abs(b - offset))[0];
     return near === undefined ? [] : [{ along: p.along, at: [p.x + nx * near, p.y + ny * near], across: [nx, ny] }];
   });
-  return points.length >= 0.55 * expected.length ? points : null;
+  return points.length >= e.leastFound * expected.length ? points : null;
 }
 
 const stepOf = (k: BlockValue) => (k === 'twist' ? 100 : 10);
@@ -150,7 +151,7 @@ export function measureBlock(l: Lens, standing: Standing, pictures: BlankPicture
           return at && pixel ? [at[0] - pixel[0], at[1] - pixel[1]] : [];
         }),
       );
-      return [...out, ...blockValues.map((k) => (b[k] - hand[k]) * 0.05)]; // a light pull towards the hand measurements
+      return [...out, ...blockValues.map((k) => (b[k] - hand[k]) * rules.block.pull)]; // a light pull towards the hand measurements
     }).value;
 
   const edgeMisses = (b: Block, poses: Pose[], hits: Hit[], out: number[] = [], weight: (h: Hit) => number = () => 1) => {
@@ -167,7 +168,7 @@ export function measureBlock(l: Lens, standing: Standing, pictures: BlankPicture
 
   let hits: Hit[] = [];
   const perPixel = l.width / FULL_HD;
-  for (const reach of isPlaced ? [10, 6, 4] : [22, 12, 7, 4]) {
+  for (const reach of isPlaced ? rules.block.reachPlaced : rules.block.reach) {
     hits = pictures.flatMap((p, picture) => {
       const { corners, edges } = edgesSeen(block, low, eyeOf(seen[picture]!));
       return edges.flatMap((edge) => {
@@ -261,7 +262,7 @@ export function topCornersSeen(l: Lens, camera: Pose, table: Matrix, b: Block): 
     return at && [at[0], at[1]];
   });
 }
-const OUTLINE_STEPS = 8; // the lens bends straight edges
+const OUTLINE_STEPS = rules.block.outlineSteps; // the lens bends straight edges
 /** The block's visible edges as lines over a picture. */
 export function outlineSeen(l: Lens, camera: Pose, table: Matrix, b: Block, low: number): Pixel[][] {
   const seen = tableSeen(camera, table);

@@ -42,9 +42,9 @@ interface Spot {
   away: number;
   on: Point;
 }
-const LARGEST = 1000; // width of the coarse picture that decides what is hidden
-const HIDDEN_BY = 0.35; // mm that something must be in front to hide an edge
-const EVERY = 4; // pixels between spots on an edge
+const LARGEST = rules.compare.largest; // width of the coarse picture that decides what is hidden
+const HIDDEN_BY = rules.compare.hiddenBy; // mm that something must be in front to hide an edge
+const EVERY = rules.compare.every; // pixels between spots on an edge
 
 /** The parts of the design's edges that show from here, as runs of spots a few pixels apart. */
 function visibleEdges(l: Lens, seen: Pose, triangles: Triangles, edges: DesignEdge[]): Spot[][] {
@@ -165,6 +165,7 @@ function lowestOf(triangles: Triangles): number {
  */
 export function comparePart(l: Lens, camera: Pose, table: Matrix, triangles: Triangles, gray: Gray, blank: Block, jawTop: number): PartCheck {
   const r = rules.part;
+  const limits = rules.compare;
   const seen = tableSeen(camera, table);
   const bottom = Math.max(lowestOf(triangles), jawTop);
   const above = bottom + rules.blank.aboveJaws;
@@ -180,17 +181,17 @@ export function comparePart(l: Lens, camera: Pose, table: Matrix, triangles: Tri
   for (const run of runs) {
     const [a, b] = [run[0]!.at, run.at(-1)!.at];
     const n = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (n < 3) continue;
+    if (n < limits.shortest) continue;
     const nx = -(b[1] - a[1]) / n;
     const ny = (b[0] - a[0]) / n;
     for (const spot of run) {
       if (spot.on[2] <= above) continue;
       const perPixel = spot.away / l.focusX;
-      const reach = Math.min(40, r.reach / perPixel);
+      const reach = Math.min(limits.mostReach, r.reach / perPixel);
       const found = jumps(gray, ...spot.at, nx, ny, reach, r.leastContrast).filter(([o]) => Math.abs(o) <= reach);
       const strongest = Math.max(0, ...found.map(([, strength]) => strength));
       const nearest = found
-        .filter(([o, strength]) => strength >= 0.3 * strongest && (Math.abs(o) * perPixel <= r.tolerance || !isOther([spot.at[0] + nx * o, spot.at[1] + ny * o], run)))
+        .filter(([o, strength]) => strength >= limits.strong * strongest && (Math.abs(o) * perPixel <= r.tolerance || !isOther([spot.at[0] + nx * o, spot.at[1] + ny * o], run)))
         .sort(([p], [q]) => Math.abs(p) - Math.abs(q))[0];
       const by = nearest ? nearest[0] * perPixel : null;
       looked.push({ spot, nx, ny, by });
@@ -198,16 +199,16 @@ export function comparePart(l: Lens, camera: Pose, table: Matrix, triangles: Tri
   }
 
   // one spot is noisy, so each takes the middle value of its neighbours along the same line
-  const near = byPlace(looked, (s) => s.spot.at, 14);
+  const near = byPlace(looked, (s) => s.spot.at, limits.neighbours);
   const judged = looked.map((s) => {
     const group = near(s.spot.at).flatMap((q) => {
       const same = q.nx * s.nx + q.ny * s.ny;
       const [dx, dy] = [q.spot.at[0] - s.spot.at[0], q.spot.at[1] - s.spot.at[1]];
-      const alongside = Math.abs(same) > 0.97 && Math.hypot(dx, dy) < 14 && Math.abs(dx * s.nx + dy * s.ny) < 3;
+      const alongside = Math.abs(same) > limits.parallel && Math.hypot(dx, dy) < limits.neighbours && Math.abs(dx * s.nx + dy * s.ny) < limits.sameLine;
       return alongside ? [q.by === null ? null : q.by * Math.sign(same)] : [];
     });
     const values = group.filter((v) => v !== null);
-    const by = values.length >= 3 && values.length >= group.length / 2 ? middle(values) : null;
+    const by = values.length >= limits.leastValues && values.length >= group.length / 2 ? middle(values) : null;
     const state: PartSpot['state'] = by === null ? 'unclear' : Math.abs(by) <= r.tolerance ? 'same' : 'off';
     return { ...s.spot, by, state };
   });
@@ -215,10 +216,10 @@ export function comparePart(l: Lens, camera: Pose, table: Matrix, triangles: Tri
   const share = (state: PartSpot['state']) => judged.filter((s) => s.state === state).length / Math.max(1, judged.length);
   let worst: (NonNullable<PartCheck['worst']> & { weight: number }) | null = null;
   for (const s of off) {
-    const group = off.filter((q) => Math.hypot(q.at[0] - s.at[0], q.at[1] - s.at[1]) < 30);
-    if (group.length < 8) continue;
+    const group = off.filter((q) => Math.hypot(q.at[0] - s.at[0], q.at[1] - s.at[1]) < limits.placeSize);
+    if (group.length < limits.leastSpots) continue;
     const by = middle(group.map((q) => Math.abs(q.by!)));
-    const weight = by * Math.min(group.length, 15);
+    const weight = by * Math.min(group.length, limits.mostSpots);
     if (!worst || weight > worst.weight) worst = { by, on: s.on, at: s.at, weight };
   }
   return {

@@ -7,11 +7,11 @@ import rules from './rules.json';
 import { riseOf } from './tip';
 import type { SidePlan } from './types';
 
-const EDGE_SLACK = 0.02;
-export const STANDING = 0.05;
-export const LOOK_DOWN = 0.1;
-const TOP_STEP = 0.1;
-const SKIN = 0.02; // above a round end, where it feels for what is left
+const EDGE_SLACK = rules.standing.edgeSlack;
+export const STANDING = rules.standing.standing;
+export const LOOK_DOWN = rules.standing.lookDown;
+const TOP_STEP = rules.standing.topStep;
+const SKIN = rules.standing.skin; // above a round end, where it feels for what is left
 
 export const outside = (b: Box, x: number, y: number) => x < b[0] || x > b[3] || y < b[1] || y > b[4];
 

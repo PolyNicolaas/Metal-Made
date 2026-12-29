@@ -3,12 +3,14 @@ import type { Layout } from './layout';
 import rules from './rules.json';
 import type { Finding, PlanInput, Side, SideInput, ToolUse } from './types';
 
-const NOTHING_TO_DO = 0.01;
+const NOTHING_TO_DO = rules.reach.nothingToDo;
 const OPPOSITE = 0.9999;
 
 /** Whether two sides look at the part from opposite directions. */
 const facesAway = ({ pose: a }: Side, { pose: b }: Side) => a[6] * b[6] + a[7] * b[7] + a[8] * b[8] < -OPPOSITE;
 
+/** How far the tool moves clear of the blank. */
+export const clearance = rules.clearance;
 /** The lowest a tool's tip can come, for the travel of the mill. Measured along the tool, from the centre of rotation. */
 export const lowestByTravel = ({ travel }: Pick<PlanInput['mill'], 'travel'>, { offset }: Pick<ToolUse['tool'], 'offset'>) => travel.z.min - offset + rules.travelMargin;
 /** The deepest a tool can go into a blank before its holder comes too close. */

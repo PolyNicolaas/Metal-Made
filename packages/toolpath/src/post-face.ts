@@ -2,11 +2,11 @@ import { boxOf, type Point, type Triangles } from './geometry';
 import rules from './rules.json';
 
 const r = rules.postOnFace;
-const SAME_PLANE = 0.01; // mm
+const SAME_PLANE = rules.postFace.samePlane; // mm
 const SAME_WAY = Math.cos((r.sameWay * Math.PI) / 180);
 const STEEPEST = Math.cos((r.steepest * Math.PI) / 180);
-const FILLED = 0.999;
-const HALVINGS = 7;
+const FILLED = rules.postFace.filled;
+const HALVINGS = rules.postFace.halvings;
 
 type Spot = { centre: [number, number]; width: number; top: number };
 interface Face {

@@ -11,7 +11,7 @@ const LOOKS = Object.keys(text.viewer.views) as Look[];
 type Mark = (typeof settings.difference)[number];
 const [deepest, , , some, most] = settings.difference as [Mark, Mark, Mark, Mark, Mark];
 /** How far a finger or mouse may move, in pixels, before it turns the view instead of choosing a face. */
-const STILL = 6;
+const STILL = settings.still;
 const DIFFERENCE = [
   ['deep', deepest],
   ['close', { at: 0, colour: settings.colours.part }],

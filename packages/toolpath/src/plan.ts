@@ -8,7 +8,7 @@ import { planSide } from './side';
 import { pastTravel } from './travel';
 import type { AroundPlan, Finding, Plan, PlanInput, PlanStep, SidePlan, ToolUse } from './types';
 
-const SLACK = 0.01;
+const SLACK = rules.plan.slack;
 
 /** What is wrong before any path is made. */
 function check({ stock, part: place, mill, tools, sides, post: wanted, canCutMaterial }: PlanInput, { stock: s, part: p, room, aboveJaws, triangles }: Layout): Finding[] {

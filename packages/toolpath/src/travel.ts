@@ -1,8 +1,9 @@
 import { apply, inverse } from './geometry';
 import type { AroundPlan, Finding, PlanInput, SidePlan, ToolUse, Toward } from './types';
+import rules from './rules.json';
 
-const SLACK = 0.005;
-const STRAIGHT = 0.9; // tilted further than this from the table's own directions, a side has no simple way to move the blank
+const SLACK = rules.travel.slack;
+const STRAIGHT = rules.travel.straight; // tilted further than this from the table's own directions, a side has no simple way to move the blank
 const AXES = ['x', 'y', 'z'] as const;
 /** Ways to move the blank on the table, along X, Y and up, each with the way back. */
 const WAYS: [Toward, Toward][] = [['left', 'right'], ['front', 'back'], ['down', 'up']];

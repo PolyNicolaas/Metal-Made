@@ -1,7 +1,8 @@
 import type { Solid } from '@metal-made/catalog';
 import type { Box, Point } from '@metal-made/toolpath';
+import rules from './rules.json';
 
-const AROUND = 36;
+const AROUND = rules.solids.around;
 const ACROSS = { x: [1, 2, 0], y: [0, 2, 1], z: [0, 1, 2] } as const; // two axes across, then the one along
 
 export const inBox = (b: Box, x: number, y: number, z: number) => x > b[0] && x < b[3] && y > b[1] && y < b[4] && z > b[2] && z < b[5];

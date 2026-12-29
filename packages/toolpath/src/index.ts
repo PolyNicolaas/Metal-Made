@@ -3,7 +3,7 @@ export { eachSpot, HeightMap, NOTHING, partTops, type Lowered } from './height-m
 export { insideOf } from './leftover';
 export { gridFor, plan } from './plan';
 export { bendOf, bestPost, canCarry, growsInto, mostBend, needsPost, postBend, postHeight, postSolid, postWidth, thinHeight, widestPost, type Post, type Section } from './post';
-export { deepestByStickOut, lowestByTravel } from './reach';
+export { clearance, deepestByStickOut, lowestByTravel } from './reach';
 export { riseOf } from './tip';
 export { aboveForUnder, fromBelow, hasMouths, TURNED_OVER } from './under';
 export { cross, dot, flip, unit } from './vectors';

@@ -1,5 +1,6 @@
 import { isRound, madeForOther, mayCut, sourceOf, toolsToPlanWith, type Catalog, type Material, type Tool, type Unit } from '@metal-made/catalog';
 import { emptyTool, inMaterial, otherTool, finishingValues, looksDown, sourceOfCutting, type CuttingValue, type JobTool, type SettledJob } from '@metal-made/job';
+import settings from '../config/job.json';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
@@ -20,7 +21,7 @@ const FIELDS: Record<CuttingValue, { unit: Unit; percent?: true; max?: number }>
   plunge: { unit: 'mm/min' },
   depthPerPass: { unit: 'mm' },
   sidewaysStep: { unit: 'ratio', percent: true, max: 100 },
-  rampAngle: { unit: 'deg', max: 45 },
+  rampAngle: { unit: 'deg', max: settings.steepestRamp },
   leaveWalls: { unit: 'mm' },
   leaveFlats: { unit: 'mm' },
   finishDepth: { unit: 'mm' },

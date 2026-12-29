@@ -1,13 +1,14 @@
 import { coarser, point, type Shape, type XY } from './flat';
 import type { Box, Triangles } from './geometry';
 import { riseOf } from './tip';
+import rules from './rules.json';
 
 const BUCKET = 0.5;
 const UPWARD = 1e-7;
 const LEVEL = 1e-9;
-const MOST_LOOKS = 14;
-const CLOSE = 0.0005;
-const TOLERANCE = 0.003;
+const MOST_LOOKS = rules.round.mostLooks;
+const CLOSE = rules.round.close;
+const TOLERANCE = rules.round.tolerance;
 const NOTHING = -Infinity;
 
 interface Face {

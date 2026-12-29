@@ -4,13 +4,14 @@ import { giveAt } from './frame';
 import { Slices, type Piece } from './slices';
 import { inUpright } from './solids';
 import type { Cuts, SimulatorInput, View, Weakest } from './types';
+import rules from './rules.json';
 
-const THICK = 0.5; // of a slice
-const FINEST = 0.25; // of a cell
-const MOST_CELLS = 2e6;
-const SPOT = 2; // pushes this near to each other count as one, in mm
-const OFTEN = 100; // looks at what is left each time that this share of the blank is gone
-const LOOSE = 5; // cubic mm of the part that nothing holds. Less can be a rough edge of the cells
+const THICK = rules.flex.thick; // of a slice
+const FINEST = rules.flex.finest; // of a cell
+const MOST_CELLS = rules.flex.mostCells;
+const SPOT = rules.flex.spot; // pushes this near to each other count as one, in mm
+const OFTEN = rules.flex.often; // looks at what is left each time that this share of the blank is gone
+const LOOSE = rules.flex.loose; // cubic mm of the part that nothing holds. Less can be a rough edge of the cells
 
 /** A place where stock went. */
 export interface Spot {

@@ -1,8 +1,9 @@
 import { cross, dot, multiply, turnAbout, unit, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { laid, type Job } from './job';
+import rules from './rules.json';
 
-const ALIKE = Math.cos((0.5 * Math.PI) / 180);
-const SAME_LEVEL = 0.02; // mm
+const ALIKE = Math.cos((rules.lie.alike * Math.PI) / 180);
+const SAME_LEVEL = rules.lie.sameLevel; // mm
 const DECIMALS = 12;
 
 const corner = (t: Triangles, i: number): Point => [t[i]!, t[i + 1]!, t[i + 2]!];

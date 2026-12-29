@@ -1,9 +1,10 @@
+import { MM_PER_UNIT } from '@metal-made/import';
 import { Fragment } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber } from '../ui/format';
 
 const t = text.part.confirm;
-const MM_PER_INCH = 25.4;
+const MM_PER_INCH = MM_PER_UNIT.inch;
 const MM3_PER_CM3 = 1000;
 const SIDES = ['width', 'depth', 'height'] as const;
 
