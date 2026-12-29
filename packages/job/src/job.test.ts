@@ -19,7 +19,7 @@ const mill = {
     { id: 'near', name: 'Near', angles: [0, 0] },
   ],
 } as unknown as Mill;
-const material = { id: 'm', family: 'f', cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;
+const material = { id: 'm', family: 'f', cuttingForce: v(20), stiffness: v(200), cutting: { referenceDiameter: v(3), spindle: v(10000), chipPerTooth: v(0.05), depthPerPass: v(1), sidewaysStep: v(0.4), rampAngle: v(5) } } as unknown as Material;
 const tool = (diameter: number) => ({ id: `t${diameter}`, shape: 'flat-end-mill', diameter: v(diameter), flutes: v(1), cuttingLength: v(10), shankDiameter: v(diameter), overallLength: v(50) }) as unknown as Tool;
 const catalog = { mills: [mill], materials: [material], tools: [tool(3), tool(6)], holders: [{ id: 'h', length: v(50), nutRadius: v(10), grip: v(10) }] } as unknown as Catalog;
 const flat = new Float32Array([0, 0, 0, 10, 0, 0, 10, 20, 5]);
@@ -95,7 +95,7 @@ it('starts a new part with the sides, post and steps it needs, and never turns a
 });
 it('looks at the part once more when the advice changes the tool or how it lies', () => {
   const turn = [1, 0, 0, 0, 0, -1, 0, 1, 0] as const;
-  const job = followAdvice({ ...emptyJob, asAdvised: false }, { ...advice, lie: { turn: [...turn], sides: ['near'], left: 1, leftNow: 9 }, tool: { id: 't1', left: 0, leftNow: 9 } });
+  const job = followAdvice({ ...emptyJob, asAdvised: false }, { ...advice, lie: { turn: [...turn], sides: ['near'], left: 1, leftNow: 9, stepped: 0, steppedNow: 0, intoPart: 0, intoPartNow: 0, bend: 0, bendNow: 0, fitsNow: true }, tool: { id: 't1', left: 0, leftNow: 9 } });
   expect([job.asAdvised, job.turned, job.sideIds, job.tools[0]!.toolId]).toEqual([true, [...turn], ['near'], 't1']);
   expect(followAdvice(emptyJob, advice)).toEqual(startAdvised(emptyJob, advice));
 });

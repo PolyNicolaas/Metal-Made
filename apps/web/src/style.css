@@ -176,6 +176,10 @@ progress { width: 100%; accent-color: var(--act); }
 .shots small { display: block; margin-top: 4px; }
 .next { margin: 28px 0 8px; }
 .back { display: inline-flex; align-items: center; min-height: 44px; }
+.offer { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+.offer > p { margin: 0; font-weight: 500; }
+.offer ul { margin: 6px 0 10px; padding-left: 20px; }
+.offer small { display: block; margin-top: 8px; }
 .improve { border-top: 1px solid var(--line); padding: 4px 0 10px; }
 .improve > small { display: block; }
 .improve .field { border: 0; padding-bottom: 0; }

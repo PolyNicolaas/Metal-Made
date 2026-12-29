@@ -45,13 +45,18 @@ export interface SideResult {
 /** Whether two sides look at the part from opposite directions. */
 const facesAway = ({ pose: a }: Side, { pose: b }: Side) => a[6] * b[6] + a[7] * b[7] + a[8] * b[8] < -OPPOSITE;
 
+/** The lowest a tool's tip can come, for the travel of the mill. Measured along the tool, from the centre of rotation. */
+export const lowestByTravel = ({ travel }: Pick<PlanInput['mill'], 'travel'>, { offset }: Pick<ToolUse['tool'], 'offset'>) => travel.z.min - offset + rules.travelMargin;
+/** The deepest a tool can go into a blank before its holder comes too close. */
+export const deepestByStickOut = ({ stickOut }: Pick<ToolUse['tool'], 'stickOut'>) => stickOut - rules.blankGap;
+
 /** How deep this side may cut, and what sets that limit. */
 function depthLimit(input: SideInput, layout: Layout, side: Side, fromAbove: boolean, stock: Box, part: Box) {
   const { tool, mill, sides } = input;
   const findings: Finding[] = [];
   const top = stock[5];
-  const byTravel = mill.travel.z.min - tool.offset + rules.travelMargin;
-  const byStickOut = top - tool.stickOut + rules.blankGap;
+  const byTravel = lowestByTravel(mill, tool);
+  const byStickOut = top - deepestByStickOut(tool);
   // a round end goes that much deeper, because it cuts a wall to size only above its middle
   const deeper = tool.round ? tool.diameter / 2 : 0;
   let floor = fromAbove ? Math.max(layout.part[2] - deeper, layout.aboveJaws) : stock[2];

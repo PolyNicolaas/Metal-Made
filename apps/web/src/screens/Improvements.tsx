@@ -1,6 +1,6 @@
 import type { Slanted, Spots } from '@metal-made/advice';
 import { isRound, type Catalog } from '@metal-made/catalog';
-import { followAdvice, hasMore, layAdvised, toolAdvised, type Improvement, type Job, type SettledJob } from '@metal-made/job';
+import { followAdvice, hasMore, toolAdvised, type Improvement, type Job, type SettledJob } from '@metal-made/job';
 import type { ReactNode } from 'react';
 import text from '../config/text.json';
 import type { AdviceState } from '../job/use-advice';
@@ -9,6 +9,7 @@ import { fill, showNumber } from '../ui/format';
 import { NumberField } from '../ui/NumberField';
 import type { Setting } from '../ui/Trouble';
 import { TroubleToggle } from '../ui/TroubleToggle';
+import { LieOffer } from './LieOffer';
 import { placeId } from './plan-words';
 
 const t = text.plan.improve;
@@ -72,6 +73,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           </small>
           {post?.round && <small>{fill(t.postRound, { width: showNumber(post.width, 1) })}</small>}
           {post !== null && post.intoPart > 0 && <small className="warn">{fill(t.postInto, { height: showNumber(post.intoPart, 1) })}</small>}
+          {post?.slanted && <small>{t.postSlanted}</small>}
           {post && !post.round && post.widest > 0 && <NumberField id={placeId('postWidth')} label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} trouble={{ setting: 'postWidth' }} onChange={(postWidth) => set({ postWidth })} />}
           {post && <NumberField id={placeId('postHeight')} label={t.postHeight} value={on.postHeight} suggested={post.suggestedHeight} unit="mm" min={post.leastHeight} note={t.postHeightNote} warning={post.height < post.suggestedHeight && t.postHeightWarning} trouble={{ setting: 'postHeight' }} onChange={(postHeight) => set({ postHeight })} />}
         </>,
@@ -133,8 +135,11 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
         on.advice && (
           <ul className="findings" role="status">
             {busy && <li className="soft">{t.busy}</li>}
-            {lie &&
-              tip(fill(t.lie, { left: mm3(lie.left), now: mm3(lie.leftNow) }), t.useLie, (j) => layAdvised(j, lie))}
+            {lie && (
+              <li>
+                <LieOffer lie={lie} change={change} />
+              </li>
+            )}
             {!lie &&
               addSides.length > 0 &&
               tip(fill(t.sides, { sides: list.format(addSides.map((id) => mill.sides.find((s) => s.id === id)!.name)) }), t.useSides, (j) => ({ ...j, sideIds: [...j.sideIds, ...addSides] }))}

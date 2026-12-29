@@ -85,7 +85,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
   const setupStep = setup?.find((s) => s.id === spot);
   // a toolpath for every number on the way would only keep a phone busy
   const planning = usePlan(job, partName, planned && !setupStep && !job.job.asAdvised);
-  const advice = useAdvice(job, catalog, place === 'plan' || (planned && job.job.asAdvised));
+  const advice = useAdvice(job, catalog, place === 'part' || place === 'plan' || (planned && job.job.asAdvised));
   // without the advice a new part has no plan, so what stops the one stops the other
   const plan = job.job.asAdvised && advice.failed ? { ...planning, busy: false, failed: advice.failed, retry: advice.retry } : planning;
   const comparison = useComparison(job);
@@ -157,7 +157,7 @@ export function App({ catalog, storage, part: keptPart, mill: millLink, camera: 
           <Viewer shown={shown} job={place === 'simulate' ? running : null} time={playback.time} onFinish={() => playback.seek(playback.end)} onFile={part.openFile} pick={place === 'part' && pointing ? { way: text.plan.faces[pointing].toLowerCase(), onPick: point } : null} />
           <section className="panel">
             {place === 'part' ? (
-              <PartScreen state={part} mill={mill} job={job} picking={{ way: pointing, choose: setPointing }} />
+              <PartScreen state={part} mill={mill} job={job} advice={advice} picking={{ way: pointing, choose: setPointing }} />
             ) : !job.settled ? (
               <>
                 <h1>{text.steps[place]}</h1>

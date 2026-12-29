@@ -1,5 +1,6 @@
 import { areaOf, climbLoops, covers, grow, overlap, point, type Shape, type XY } from './flat';
 import { boxOf, move, roundTriangles, trianglesOf, type Box, type Matrix, type Triangles } from './geometry';
+import { roomOnFace } from './post-face';
 import rules from './rules.json';
 import { shadowsAt } from './slices';
 
@@ -46,11 +47,15 @@ export interface PostRoom {
   centre: XY;
   width: number;
   round: boolean;
-  /** How far the post reaches into the part. */
+  /** How far the post reaches above the bottom of the part. */
   rise: number;
+  /** Whether it stands under one slanted face, which it follows. */
+  slanted?: boolean;
 }
 /** Whether the part stands on an edge, a corner or a round side, so that its post has to grow into it. */
-export const growsInto = ({ rise }: PostRoom) => rise > JOIN;
+export const growsInto = ({ rise, slanted }: PostRoom) => !slanted && rise > JOIN;
+/** Whether the part has no level underside, so that only a post holds it. */
+export const needsPost = ({ rise }: PostRoom) => rise > JOIN;
 /** Whether there is room for a post that can hold the part. */
 export const canCarry = ({ width }: PostRoom) => width >= rules.thinnestPost;
 
@@ -98,9 +103,22 @@ function widestInside(triangles: Triangles, centre: XY, most: number, needed: nu
   return best;
 }
 
+function underFace(triangles: Triangles, needed: number): PostRoom | null {
+  const face = roomOnFace(triangles, needed, rules.thinnestPost);
+  return face && { centre: face.centre, width: face.width, round: false, rise: face.top - boxOf(triangles)[2] + JOIN, slanted: true };
+}
+
+/** The best post for a part that asks for one this stiff. A little thinner is worth it under one face, because a post that grows in leaves an edge to shape by hand. */
+export function bestPost(triangles: Triangles, stiff: number): PostRoom {
+  const room = widestPost(triangles, stiff);
+  const face = growsInto(room) ? underFace(triangles, stiff) : null;
+  return face && face.width >= stiff * rules.postOnFace.enough ? face : room;
+}
+
 /**
- * The widest post under a part, and where its middle goes. It stays within the underside of the part. Under a part that
- * stands on an edge, a corner or a round side it grows into the part, no further than it takes to be as wide as needed.
+ * The widest post under a part, and where its middle goes. It stays within the underside of the part. A part that stands
+ * on an edge or a corner gets it under one slanted face, clear of the edges, so that one saw cut takes it off. Without
+ * room there, or on a round side, it grows into the part, no further than it takes to be as wide as needed.
  */
 export function widestPost(triangles: Triangles, needed: number = rules.thinnestPost): PostRoom {
   const b = boxOf(triangles);
@@ -112,7 +130,10 @@ export function widestPost(triangles: Triangles, needed: number = rules.thinnest
   // a round post must not stick up into the hole of the part
   const round: PostRoom = { centre, width: widestRound(under, centre, most), round: true, rise: 0 };
   if (canCarry(round)) return round;
+  const slanted = underFace(triangles, needed);
+  if (slanted && slanted.width >= needed) return slanted;
   const inside = widestInside(triangles, centre, most, needed);
+  if (slanted && slanted.width >= inside.width) return slanted;
   return canCarry(inside) ? inside : square;
 }
 
@@ -133,6 +154,18 @@ export interface Section {
 /** How far the top of a part moves, in mm, when the tool pushes there. Only counts what bends in these sections. */
 export function bendOf(sections: Section[], top: number, { force, stiffness }: { force: number; stiffness: number }): number {
   return (force / stiffness) * sections.reduce((sum, { from, to, inertia }) => sum + ((top - from) ** 3 - (top - to) ** 3) / 3 / inertia, 0);
+}
+
+/**
+ * How much of a post is cut thin. Lower down the holder has no room beside it, so the blank stays wide there. The foot of
+ * the part counts as well. What to add for that comes from comparing with the simulator.
+ */
+export const thinHeight = (height: number, { diameter, holderRadius }: { diameter: number; holderRadius: number }) => Math.max(0, height - holderRadius - rules.holderGap + diameter / 2) + rules.postFoot;
+
+/** How far the top of a part moves on a post, as a share of the most it may move. `deep` is how wide the post is the other way. */
+export function postBend({ width, round }: Pick<PostRoom, 'width' | 'round'>, deep: number, thin: number, partHeight: number, push: { force: number; stiffness: number }): number {
+  const inertia = round ? (Math.PI * width ** 4) / 64 : (width ** 3 * Math.max(width, deep)) / 12;
+  return width > 0 ? bendOf([{ from: 0, to: thin, inertia }], thin + partHeight, push) / rules.mostBend : Infinity;
 }
 
 /** The thinnest square post that is stiff enough and not too slender. */

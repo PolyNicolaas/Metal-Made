@@ -2,13 +2,13 @@ import { advise } from '@metal-made/advice';
 import { loadCatalog, type Mill } from '@metal-made/catalog';
 import { writeGcode } from '@metal-made/gcode';
 import { importPart } from '@metal-made/import';
-import { adviceInput, emptyJob, facing, gcodeJob, lay, planInput, pointedTo, settle, simulatorInput, startAdvised, turnedBy, type Job } from '@metal-made/job';
+import { adviceInput, emptyJob, facing, gcodeJob, lay, layAdvised, planInput, pointedTo, settle, simulatorInput, startAdvised, turnedBy, type Job } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
 import { boxOf, move, plan, SAME, type Matrix, type Point, type Triangles } from '@metal-made/toolpath';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { catalogFiles, root } from './project';
-import { slopedPocket } from './shapes';
+import { ring, slopedPocket } from './shapes';
 
 const catalog = loadCatalog(catalogFiles());
 const [mill] = catalog.mills as [Mill];
@@ -90,4 +90,22 @@ it('stops a job that leaves a part standing on a corner without a post', () => {
   const own = settled(job, part);
   const made = plan(planInput(job, own, part));
   expect(simulate(writeGcode(made, gcodeJob(own, 'part')), simulatorInput(own, made)).issues.find((i) => i.code === 'bends')?.level).toBe('problem');
+});
+
+it('offers to lay a slope up, and that comes out closer to the design', () => {
+  const part = small();
+  const adviceFor = (job: Job, of: Triangles) => advise(adviceInput(job, settled(job, of), of, catalog));
+  const { lie } = adviceFor(emptyJob, part);
+  const angle = (35 * Math.PI) / 180;
+  [0, -Math.sin(angle), Math.cos(angle)].forEach((v, k) => expect(lie!.turn[6 + k]).toBeCloseTo(v, 3));
+  const now = run(SAME, part);
+  const then = run(layAdvised(emptyJob, lie!).turned, part);
+  expect(problems(then)).toEqual([]);
+  expect(then.result!.comparison.share).toBeGreaterThan(now.result!.comparison.share);
+  // once it lies that way, there is nothing more to offer
+  expect(adviceFor(then.job, part).lie).toBeNull();
+});
+
+it('does not offer to stand a ring on its edge, where its post would bend', () => {
+  expect(advise(adviceInput(emptyJob, settled(emptyJob, ring), ring, catalog)).lie).toBeNull();
 });

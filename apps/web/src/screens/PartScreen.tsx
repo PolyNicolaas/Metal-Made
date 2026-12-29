@@ -2,10 +2,12 @@ import { reachOf, withinReach, withinReachAsLaid } from '@metal-made/advice';
 import type { Mill } from '@metal-made/catalog';
 import { boxOf, sizeOf, type LengthUnit } from '@metal-made/import';
 import text from '../config/text.json';
+import type { AdviceState } from '../job/use-advice';
 import type { JobState } from '../job/use-job';
 import type { PartState } from '../part/use-part';
 import { fill, showNumber } from '../ui/format';
 import { isAsDrawn, Lie, type Way } from './Lie';
+import { LieOffer } from './LieOffer';
 
 const t = text.part;
 const showSize = (size: readonly number[]) => fill(t.size, { size: size.map((v) => showNumber(v, 1)).join(' × ') });
@@ -14,10 +16,11 @@ interface Props {
   state: PartState;
   mill: Mill;
   job: JobState;
+  advice: AdviceState;
   picking: { way: Way | null; choose: (way: Way | null) => void };
 }
 
-export function PartScreen({ state, mill, job, picking }: Props) {
+export function PartScreen({ state, mill, job, advice, picking }: Props) {
   const { part, fileName } = state;
   const size = job.settled?.partSize;
   const drawn = part && sizeOf(boxOf(part));
@@ -81,6 +84,13 @@ export function PartScreen({ state, mill, job, picking }: Props) {
             </label>
           )}
           <h2>{text.plan.lie}</h2>
+          {job.job.improve.advice && (
+            <div role="status">
+              {advice.busy && <p className="soft">{text.plan.lieOffer.busy}</p>}
+              {advice.advice && !advice.advice.lie && <p className="soft">{text.plan.lieOffer.none}</p>}
+              {advice.advice?.lie && <LieOffer lie={advice.advice.lie} change={job.change} />}
+            </div>
+          )}
           <Lie state={job} picking={picking} />
           <h2>{t.fitTitle}</h2>
           {withinReachAsLaid(size, mill) ? (

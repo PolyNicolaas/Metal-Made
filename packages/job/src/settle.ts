@@ -2,7 +2,7 @@ import { angledLooks, stepFor, type Slanted } from '@metal-made/advice';
 import { isRound, mayCut, toolsToPlanWith, type Amount, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import type { GcodeJob } from '@metal-made/gcode';
 import type { SimulatorInput } from '@metal-made/simulator';
-import { aboveForUnder, apply, boxOf, fromBelow, growsInto, hasMouths, mostBend, move, poseAt, postHeight, postWidth, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
+import { aboveForUnder, apply, bestPost, boxOf, fromBelow, growsInto, hasMouths, mostBend, move, poseAt, postHeight, postWidth, thinHeight, widestPost, type Plan, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { clampMeasurements, cuttingValues, finishingValues, measurements, toolMeasurements, type Clamp, type CuttingValue, type Job, type JobTool, type Measurement, type ToolMeasurement } from './job';
 import start from './starting-values.json';
 import { angledSide, canGoAround, goingAround, canTilt, levelSides, lookOf, turnsBetween } from './turns';
@@ -104,7 +104,9 @@ export interface SettledJob {
   /** Size of the part the way it lies. */
   partSize: [number, number, number];
   /** The post under the part, when it is on. */
-  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean; intoPart: number } | null;
+  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean; intoPart: number; slanted: boolean } | null;
+  /** What a post under this part has to stand, with the suggested cutting values. */
+  carry: { height: number; thin: number; force: number; stiffness: number };
   /** The small turns, when they are on and the mill can make them. */
   steps: { angle: number; suggested: number; least: number } | null;
   canStep: boolean;
@@ -242,15 +244,16 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     const stiff = roundUpTo(postWidth(clear, b[5] - b[2], { force: pushOf(material, tools), stiffness: material.stiffness.value }), start.roundStockTo);
     const roomFor = (needed: number) => remembered(triangles, `post ${job.turned} ${needed}`, () => widestPost(lying, needed));
     const { width: widest, round } = roomFor(Infinity);
-    const suggestedWidth = round ? widest : Math.min(stiff, Math.floor(widest * 10) / 10);
+    const suggestedWidth = round ? widest : Math.min(stiff, Math.floor(Math.min(widest, remembered(triangles, `best ${job.turned} ${stiff}`, () => bestPost(lying, stiff)).width) * 10) / 10);
     const width = round ? widest : Math.min(job.improve.postWidth ?? suggestedWidth, widest);
     // no further into the part than this width asks for
     const room = roomFor(width);
-    post = { width, suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round, intoPart: growsInto(room) ? room.rise : 0 };
+    post = { width, suggested: suggestedWidth, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round, intoPart: growsInto(room) ? room.rise : 0, slanted: room.slanted === true };
   }
   const round = goingAround(mill, all);
   // the tool that is still in the spindle does that pass
   const mayTurn = !material.narrow && !isRound(tools.at(-1)!.tool);
+  const standing = job.improve.post ? height : suggestedHeight;
   const guesses = asks.filter((k) => m[k] === null);
   return {
     mill,
@@ -269,6 +272,7 @@ export function settle(job: Job, triangles: Triangles, mill: Mill, catalog: Cata
     finish: job.finish,
     partSize: [b[3] - b[0], b[4] - b[1], b[5] - b[2]],
     post,
+    carry: { height: standing, thin: Math.max(...tools.map(({ tool, holder }) => thinHeight(standing, { diameter: tool.diameter.value, holderRadius: holder.nutRadius.value }))), force: pushOf(material, tools.map((t) => ({ ...t, cutting: { ...t.cutting, ...t.suggested.cutting } }))), stiffness: material.stiffness.value },
     steps,
     canStep: canGoAround(mill, all),
     under,
