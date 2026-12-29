@@ -42,6 +42,26 @@ it.each([
   expect(beside).toBeLessThan(giveAt(alone.nearest(alone.sliceAt(15), 1.5, 1.5)!, [1.5, 1.5, 15]));
 });
 
+it('knows that a leaning prong is longer and thinner than its level slices', () => {
+  const lean = (slope: number) => {
+    const s = made((x, _, z) => Math.abs(x - (z - top / 2) * slope) < 1);
+    return giveAt(s.nearest(s.count - 1, 0, 0)!, [0, 0, top]);
+  };
+  // the book says 1 / cos^4 for a push the way it leans
+  expect(lean(0.4) / lean(0)).toBeGreaterThan((1 + 0.4 ** 2) ** 2 * 0.95);
+  expect(lean(0.4) / lean(0)).toBeLessThan((1 + 0.4 ** 2) ** 2 * 1.1);
+});
+
+it('sees that what stands right on three of four legs is held by them, however thin the slab is that joins all four', () => {
+  const box: Box = [0, 0, 0, 15, 15, 25];
+  const leg = (x: number) => x < 3 || x > 12;
+  const half = new Slices(box, 0.25, 0.5, (x, y, z) => z < 5 || z > 21 || (z > 11 && z < 12) || (leg(x) && leg(y)) || (z > 12 && (x > 4 || y > 4)), trianglesOf(box), () => false);
+  // finite elements outside the app say 6.1
+  const give = giveAt(half.nearest(half.count - 1, 7.5, 7.5)!, [7.5, 7.5, 25]) / 6.1;
+  expect(give).toBeGreaterThan(1);
+  expect(give).toBeLessThan(4);
+});
+
 it('does not mind bits of waste that stand close around a thick post', () => {
   const post = (x: number, y: number) => Math.hypot(x, y) < 4;
   const plain = made((x, y, z) => z < 4 || post(x, y));
