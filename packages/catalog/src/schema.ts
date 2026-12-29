@@ -180,6 +180,8 @@ const millShape = z.strictObject({
   controller: z.strictObject({
     fileExtension: z.string().regex(/^\.[a-z0-9]+$/),
     maxFileSize: positive('size'),
+    /** Characters it can read in one line, comments included. */
+    maxLineLength: amount('count', z.number().int().positive()),
     /** Every G and M code it understands. The simulator stops at any other. */
     codes: z.array(z.string().regex(/^[GM]\d+$/)).min(1),
     /** What the P of a wait counts in. */

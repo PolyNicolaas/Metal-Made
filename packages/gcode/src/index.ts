@@ -29,6 +29,7 @@ export interface GcodeJob {
   half?: 'under' | 'turned';
 }
 
+const CUT_OFF = '...';
 const COMMENT_DECIMALS = 3;
 const PER_MINUTE_DECIMALS = 3;
 const SECONDS_PER_MINUTE = 60;
@@ -49,12 +50,18 @@ function decimal(value: number, decimals: number): string {
 
 /** What every program for this mill has in common. The mill's catalog file says how each step is written. */
 function startProgram({ mill }: GcodeJob) {
-  const { program, toolChange } = mill.controller;
+  const { program, toolChange, maxLineLength } = mill.controller;
   const number = (v: number) => decimal(v, program.decimals);
   const out: string[] = [];
   const add = (lines: string[], values: Record<string, string | number> = {}) => out.push(...lines.map((l) => fill(l, values)));
-  const comment = (text: string, values: Record<string, string | number> = {}) => out.push(fill(program.comment, { comment: plain(fill(text, values)) }));
-  const message = (text: string, values: Record<string, string | number>) => out.push(fill(program.message, { message: plain(fill(text, values)) }));
+  /** Words for the person, cut off where the controller would refuse the line. The name of a part can be that long. */
+  const say = (template: string, place: string, words: string) => {
+    const room = maxLineLength.value - fill(template, { [place]: '' }).length;
+    const own = plain(words);
+    out.push(fill(template, { [place]: own.length > room ? own.slice(0, room - CUT_OFF.length) + CUT_OFF : own }));
+  };
+  const comment = (text: string, values: Record<string, string | number> = {}) => say(program.comment, 'comment', fill(text, values));
+  const message = (text: string, values: Record<string, string | number>) => say(program.message, 'message', fill(text, values));
   const { x, y, z } = mill.safePosition;
   const pullBack = () => {
     add(program.spindleOff);

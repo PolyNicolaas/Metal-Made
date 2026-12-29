@@ -8,8 +8,8 @@ export function turnedOver(left: Left, stock: Box): Left {
     const [x, y, z] = apply(pose, ...by);
     const moved = box.map((v, k) => v - [x, y, z][k % 3]!) as Box;
     const copy = (from: HeightMap) => {
-      const map = new HeightMap(moved, from.cell);
-      map.h.set(from.h.subarray(0, map.h.length).map((h) => h - z));
+      const map = new HeightMap(moved, from.cell, [from.nx, from.ny]);
+      map.h.set(from.h.map((h) => h - z));
       return map;
     };
     return { pose: multiply(pose, TURNED_OVER), box: moved, heights: copy(heights), fine: copy(fine) };

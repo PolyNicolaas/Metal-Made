@@ -18,10 +18,12 @@ export class HeightMap {
   constructor(
     box: Box,
     readonly cell: number,
+    /** Cells each way, for a copy that must match another map. Rounding could give it one more or less. */
+    count?: readonly [nx: number, ny: number],
   ) {
     [this.x0, this.y0] = box;
-    this.nx = Math.max(1, Math.ceil((box[3] - box[0]) / cell));
-    this.ny = Math.max(1, Math.ceil((box[4] - box[1]) / cell));
+    this.nx = count?.[0] ?? Math.max(1, Math.ceil((box[3] - box[0]) / cell));
+    this.ny = count?.[1] ?? Math.max(1, Math.ceil((box[4] - box[1]) / cell));
     this.h = new Float32Array(this.nx * this.ny).fill(box[5]);
   }
 
@@ -63,8 +65,8 @@ export class HeightMap {
   /** The height between cell centres, blended. */
   smooth(x: number, y: number): number {
     const { nx, ny, h } = this;
-    const u = Math.min(nx - 1.001, Math.max(0, (x - this.x0) / this.cell - 0.5));
-    const v = Math.min(ny - 1.001, Math.max(0, (y - this.y0) / this.cell - 0.5));
+    const u = Math.max(0, Math.min(nx - 1.001, (x - this.x0) / this.cell - 0.5));
+    const v = Math.max(0, Math.min(ny - 1.001, (y - this.y0) / this.cell - 0.5));
     const i = Math.floor(u);
     const j = Math.floor(v);
     const a = u - i;

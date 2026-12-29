@@ -341,9 +341,10 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
     if (starts) {
       if (!ended) report('warning', 'no-end');
       if (spinning) report('problem', 'change-while-turning');
-      [ended, cutting, unit, lengthOf, feed, speed, next] = [false, false, null, null, 0, 0, null];
+      [ended, cutting, inverse, unit, lengthOf, feed, speed, next] = [false, false, false, null, null, 0, 0, null];
     }
     if (ended) continue;
+    if (raw.length > mill.controller.maxLineLength.value) report('problem', 'line-too-long');
     const line = readLine(raw, parameter);
     if (!line) {
       report('problem', 'unreadable-line');
@@ -369,6 +370,7 @@ export function simulate(gcode: string | readonly string[], input: SimulatorInpu
       if (spinning) report('problem', 'change-while-turning');
       using = Math.max(0, tools.findIndex((t) => t.number === loaded));
       waited = false;
+      stretch = { volume: 0, length: 0, seconds: 0 }; // too short to judge the old tool by, and not the new one's work
       // the person needs room to put any of the tools in
       const v = views[view]!;
       if (tools.some((t, i) => at.z - t.offset < v.box[5] || meets(colliders[i]!, v.at, [at.x - centre.x, at.y - centre.y, at.z - t.offset]))) report('problem', 'change-too-low');

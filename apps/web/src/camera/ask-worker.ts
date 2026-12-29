@@ -17,6 +17,9 @@ export function cameraWorker() {
     made.onerror = (e) => {
       for (const { failed } of waiting.values()) failed(new Error(e.message));
       waiting.clear();
+      // a worker that broke never answers again, so the next question gets a new one
+      made.terminate();
+      worker = undefined;
     };
     return made;
   };

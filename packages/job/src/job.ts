@@ -169,7 +169,7 @@ export const emptyJob: Job = {
 /** The same job without what the improvements change about the cut. */
 export const plainCut = (job: Job): Job => ({ ...job, improve: { ...noImprovement, advice: job.improve.advice, details: job.improve.details } });
 
-/** The same job with the part turned. The blank's sizes were for the way it lay before. */
+/** The same job with the part turned. The blank's sizes and place were for the way it lay before. */
 export const laid = (job: Job, turned: Matrix): Job => ({
   ...job,
   turned,
@@ -180,9 +180,8 @@ export const laid = (job: Job, turned: Matrix): Job => ({
     stockY: null,
     stockZ: null,
     stockTop: null,
-    // worked out from the old sizes
-    ...(job.readings.blankLeft !== null && { centreX: null }),
-    ...(job.readings.blankFront !== null && { centreY: null }),
+    centreX: null,
+    centreY: null,
   },
   readings: { ...job.readings, blankLeft: null, blankFront: null },
   done: { ...job.done, clamp: false, extras: false },
