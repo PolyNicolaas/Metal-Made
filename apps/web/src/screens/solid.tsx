@@ -26,6 +26,13 @@ export function Block({ of: [x0, y0, x1, y1], deep, kind }: BlockProps) {
   );
 }
 
+/** The front of something that is made of several blocks, without the lines between them. */
+export const Front = ({ of, kind }: { of: Pair[]; kind: string }) => (
+  <g className={`solid ${kind}`}>
+    <polygon className="front" points={line(of)} />
+  </g>
+);
+
 interface EndMillProps {
   /** The middle of its tip. */
   at: Pair;

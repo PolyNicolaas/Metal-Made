@@ -33,9 +33,9 @@ const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[] }[] = [
 ];
 /** Narrow cuts go straight to a flat face, so nothing is left there for a finishing pass. */
 const NOT_NARROW: CuttingValue[] = ['leaveFlats', 'finishStep'];
-/** The main values as they are now, for the line under the name of a group. */
-const nowOf = (cutting: Record<CuttingValue, number>) =>
-  Object.fromEntries(Object.entries(FIELDS).map(([key, { percent, unit }]) => [key, showNumber(cutting[key as CuttingValue] * (percent ? 100 : 1), unit === 'mm' ? 2 : 0)]));
+/** The main values as they are now, for the line under the name of a group. A share of the tool says little by itself, so it is given in mm. */
+const nowOf = ({ cutting, tool }: SettledJob['tools'][number]) =>
+  Object.fromEntries(Object.entries(FIELDS).map(([key, { percent, unit }]) => [key, showNumber(cutting[key as CuttingValue] * (percent ? tool.diameter.value : 1), percent || unit === 'mm' ? 2 : 0)]));
 
 interface Props {
   job: Job;
@@ -57,7 +57,7 @@ export function CutSettings({ job, settled, at, change }: Props) {
         <Fold
           key={id}
           title={t.groups[id]}
-          note={fill(id === 'finish' && material.narrow ? t.groupsNow.finishNarrow : t.groupsNow[id], nowOf(tool.cutting))}
+          note={fill(id === 'finish' && material.narrow ? t.groupsNow.finishNarrow : t.groupsNow[id], nowOf(tool))}
           warns={used.some((key) => tool.past.includes(key) || mayStop(tool.cutting[key], tool.limits[key])) || (id === 'speeds' && tool.rubs)}
           startsOpen={used.some((key) => own[key] !== null)}
         >
@@ -89,7 +89,7 @@ function Group({ id, used, own, tool, material, at, change }: GroupProps) {
       {drawn && (
         <>
           {drawing ? <drawing.Picture tool={tool} /> : <Picture tool={tool} active={active} used={used} />}
-          {drawing && <p className="says">{drawing.says}</p>}
+          {drawing && <p className="says">{drawing.says(tool)}</p>}
           <SketchKey>
             {[...(id === 'rough' || leaves ? [['next', t.guide.key.next] as [string, string]] : []), ...(leaves ? [['left', t.guide.key.left] as [string, string]] : []), ...(id === 'finish' ? [['steps', t.guide.key.steps] as [string, string]] : [])]}
           </SketchKey>
@@ -105,7 +105,7 @@ function Group({ id, used, own, tool, material, at, change }: GroupProps) {
           <NumberField
             id={placeId(key, at + 1)}
             key={`${key} ${material.id} ${tool.tool.id}`}
-            label={t.values[key] + (percent ? ' (%)' : '')}
+            label={t.values[key] + (percent ? ` ${t.ofTool}` : '')}
             value={own[key] === null ? null : cutting[key]}
             suggested={suggested.cutting[key]}
             unit={unit}

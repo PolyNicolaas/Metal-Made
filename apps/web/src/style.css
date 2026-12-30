@@ -302,3 +302,9 @@ button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
 .says { margin: 8px 0; }
 .drawing .row { stroke: light-dark(#8a7446, #d8c493); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .sketch:has(.solid) .amount:not(.before) { stroke: light-dark(#e3cfa4, #a48f64); }
+.drawing .width { stroke: #14151c; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.solid.made { stroke: light-dark(#7d879c, #dfe3ec); }
+.solid.made .front { fill: light-dark(#fff, #8b94a8); }
+.solid.made .top { fill: light-dark(#eef0f5, #a5adbf); }
+.solid.made .side { fill: light-dark(#cfd5e1, #6d768a); }
+.sketch:has(.solid.made) .amount:not(.before) { stroke: light-dark(#fff, #8b94a8); }

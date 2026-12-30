@@ -6,10 +6,11 @@ import settings from '../config/viewer.json';
 import { fill, showNumber } from '../ui/format';
 import { Line, Size, Word } from './drawing';
 import { heightOf, Sketch } from './Sketch';
-import { Arrow, behind, Block, EndMill } from './solid';
+import { Arrow, behind, Block, EndMill, Front } from './solid';
 
 const t = text.plan.pictures;
 const S = settings.sketch.stock;
+const W = settings.sketch.wall;
 const PERCENT = 100;
 
 interface Props {
@@ -27,7 +28,7 @@ interface Place {
 }
 
 /** A tool that has cut the right part of a block down by one pass. */
-function OnStock({ tool: { tool, cutting }, says, deep: far, children }: Props & { says: string; deep: number; children: (place: Place) => ReactNode }) {
+function OnStock({ tool: { tool, cutting }, says, deep: far, sized, children }: Props & { says: string; deep: number; /** Shows how wide the tool is. */ sized?: boolean; children: (place: Place) => ReactNode }) {
   const wide = tool.diameter.value;
   const depth = cutting.depthPerPass;
   // as large as it can be, unless the layer is thicker than that leaves room for
@@ -38,8 +39,9 @@ function OnStock({ tool: { tool, cutting }, says, deep: far, children }: Props &
   const [middle, tip] = behind([cut + wide / 2, -depth], deep / 2);
   const bottom = low - height * S.under;
   const arrow = (height + bottom) * S.arrow;
+  const [across, tick] = [arrow - height * S.lineBelow, height * S.tick];
   return (
-    <Sketch from={[-width * S.before, bottom]} width={width} label={says}>
+    <Sketch from={[-width * (sized ? S.beforeRows : S.before), bottom]} width={width} label={says}>
       <Block of={[0, low, right, -depth]} deep={deep} kind="stock" />
       {children(place)}
       <EndMill at={[middle, tip]} radius={wide / 2} round={isRound(tool)} cutting={tool.cuttingLength.value} length={height * 2} />
@@ -48,6 +50,17 @@ function OnStock({ tool: { tool, cutting }, says, deep: far, children }: Props &
       <Word at={[middle + wide * 0.62, arrow]} kind="aside">
         {t.tool}
       </Word>
+      {sized && (
+        <>
+          <Line from={[middle - wide / 2, across]} to={[middle + wide / 2, across]} kind="width" />
+          {[-1, 1].map((side) => (
+            <Line key={side} from={[middle + (side * wide) / 2, across - tick]} to={[middle + (side * wide) / 2, across + tick]} kind="width" />
+          ))}
+          <Word at={[middle + wide * 0.62, across]} kind="aside">
+            {`${showNumber(wide, 3)} mm`}
+          </Word>
+        </>
+      )}
     </Sketch>
   );
 }
@@ -76,13 +89,15 @@ function DepthPicture({ tool }: Props) {
   );
 }
 
+const rowOf = ({ tool, cutting: { sidewaysStep } }: SettledTool) => ({ share: showNumber(sidewaysStep * PERCENT, 1), wide: showNumber(tool.diameter.value, 3), amount: showNumber(sidewaysStep * tool.diameter.value, 2) });
+
 /** The row that comes next, beside those that are done. */
 function SidewaysPicture({ tool }: Props) {
   const { sidewaysStep: share, depthPerPass: depth } = tool.cutting;
   const step = share * tool.tool.diameter.value;
-  const amounts = { share: showNumber(share * PERCENT, 0), amount: showNumber(step, 2) };
+  const amounts = rowOf(tool);
   return (
-    <OnStock tool={tool} deep={S.rowDeep} says={fill(t.sidewaysStep.label, amounts)}>
+    <OnStock tool={tool} deep={S.rowDeep} sized says={fill(t.sidewaysStep.label, amounts)}>
       {({ height, right, cut, deep }) => (
         <>
           {Array.from({ length: Math.min(S.layers, Math.ceil((right - cut) / step) - 1) }, (_, i) => cut + (i + 1) * step).map((x) => (
@@ -91,7 +106,7 @@ function SidewaysPicture({ tool }: Props) {
           <Block of={[0, -depth, cut - step, 0]} deep={deep} kind="stock" />
           <Block of={[cut - step, -depth, cut, 0]} deep={deep} kind="taken" />
           <Size from={[cut - step, -depth]} to={[cut, -depth]} shift={[0, -height * S.under * 4]} size={height}>
-            {fill(t.share, amounts)}
+            {`${amounts.amount} mm`}
           </Size>
         </>
       )}
@@ -99,8 +114,39 @@ function SidewaysPicture({ tool }: Props) {
   );
 }
 
+/** A wall of the part with the skin that stays on it, and the tool beside it. Nearer than the others, because a skin is thin. */
+function WallsPicture({ tool: { tool, cutting } }: Props) {
+  const wide = tool.diameter.value;
+  const skin = cutting.leaveWalls;
+  const width = Math.max(W.wide * wide, skin * W.thickest + wide / (W.block - W.part / W.wide));
+  const height = heightOf(width);
+  const [left, right, high, low] = [-W.part * wide, -W.part * wide + W.block * width, W.high * height, -W.below * height];
+  const deep = wide * W.deep;
+  const [middle, tip] = behind([skin + wide / 2, 0], deep / 2);
+  const amount = showNumber(skin, 2);
+  return (
+    <Sketch from={[left - W.before * width, low - W.under * height]} width={width} label={fill(t.leaveWalls.label, { amount })}>
+      <Block of={[left, low, right, 0]} deep={deep} kind="made" />
+      <Block of={[left, 0, 0, high]} deep={deep} kind="made" />
+      <Front of={[[left, low], [left, high], [0, high], [0, 0], [right, 0], [right, low]]} kind="made" />
+      <Block of={[0, 0, skin, high]} deep={deep} kind="taken" />
+      <EndMill at={[middle, tip]} radius={wide / 2} round={isRound(tool)} cutting={tool.cuttingLength.value} length={height * 2} />
+      <Size from={[0, 0]} to={[skin, 0]} shift={[0, -W.sizeBelow * height]} size={height}>
+        {`${amount} mm`}
+      </Size>
+      <Word at={[left / 2, high / 2]}>{t.part}</Word>
+      {[t.tool, t.close].map((words, i) => (
+        <Word key={words} at={[middle + wide * 0.55, height * (W.names - i * W.line)]} kind="aside">
+          {words}
+        </Word>
+      ))}
+    </Sketch>
+  );
+}
+
 /** One picture for each setting, with only what that setting changes in it. */
-export const cutPictures: Partial<Record<CuttingValue, { Picture: (props: Props) => ReactNode; says: string }>> = {
-  depthPerPass: { Picture: DepthPicture, says: t.depthPerPass.says },
-  sidewaysStep: { Picture: SidewaysPicture, says: t.sidewaysStep.says },
+export const cutPictures: Partial<Record<CuttingValue, { Picture: (props: Props) => ReactNode; says: (tool: SettledTool) => string }>> = {
+  depthPerPass: { Picture: DepthPicture, says: () => t.depthPerPass.says },
+  sidewaysStep: { Picture: SidewaysPicture, says: (tool) => fill(t.sidewaysStep.says, rowOf(tool)) },
+  leaveWalls: { Picture: WallsPicture, says: () => t.leaveWalls.says },
 };

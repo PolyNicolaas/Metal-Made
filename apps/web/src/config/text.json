@@ -261,22 +261,29 @@
       "speeds": "Speeds"
     },
     "groupsNow": {
-      "rough": "{depthPerPass} mm deep, {sidewaysStep}% sideways",
-      "finish": "{finishDepth} mm deep, {finishStep}% sideways",
+      "rough": "{depthPerPass} mm deep, {sidewaysStep} mm sideways",
+      "finish": "{finishDepth} mm deep, {finishStep} mm sideways",
       "finishNarrow": "{finishDepth} mm deep",
       "speeds": "{spindle} rpm, {feed} mm/min"
     },
+    "shareOfTool": "Sideways step, as a share of the tool’s width",
+    "ofTool": "(% of the tool’s width)",
     "pictures": {
       "tool": "Tool",
       "block": "Your block",
-      "share": "{share}% = {amount} mm",
+      "part": "Your part",
+      "close": "(close-up)",
       "depthPerPass": {
         "label": "The tool takes a layer of {amount} off the block.",
         "says": "The tool takes the block down layer by layer. The orange part is one layer, and this is how thick it is. Thinner layers are gentler on the tool, but take longer."
       },
       "sidewaysStep": {
-        "label": "The tool moves over by {amount} mm, {share}% of its width, for the next row.",
-        "says": "The tool cuts in rows, side by side. The orange strip is the next row, and its width is a share of how wide the tool is. Narrower rows are gentler on the tool, but take longer."
+        "label": "The tool is {wide} mm wide and moves over by {amount} mm for the next row.",
+        "says": "The tool cuts in rows, side by side. The orange strip is the next row. You set how wide it is as a percent of the tool’s width: here {share}% of {wide} mm, which is {amount} mm. Narrower rows are gentler on the tool, but take longer."
+      },
+      "leaveWalls": {
+        "label": "The rough passes leave a skin of {amount} mm on the walls of the part.",
+        "says": "The rough passes stay a little away from your part, and leave this thin orange skin on its walls. The finishing pass then shaves it off, so the walls come out smooth and the right size. With a thicker skin, they come out less exact."
       }
     },
     "guide": {
