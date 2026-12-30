@@ -19,6 +19,13 @@
       "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1415381955/V2+Series+First+Part+Tutorial+Rev-B"
     }
   },
+  "references": [
+    {
+      "about": "cutting",
+      "title": "Harvey Tool’s speeds and feeds for this series",
+      "url": "https://harveyperformance.widen.net/content/mmtqjgwtkh/pdf/SF_52400.pdf?u=d9orjt"
+    }
+  ],
   "shape": "flat-end-mill",
   "product": {
     "maker": "Harvey Tool",

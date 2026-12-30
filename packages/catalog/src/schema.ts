@@ -34,7 +34,11 @@ const range = <K extends keyof UnitOf>(kind: K) =>
     .strictObject({ min: z.number(), max: z.number(), unit: z.literal(units[kind]), from })
     .refine((r) => r.min < r.max, 'min must be below max');
 
-const sources = z.record(id, z.strictObject({ basis, title: text, url: z.url({ protocol: /^https$/ }).optional() }));
+const page = z.url({ protocol: /^https$/ });
+const sources = z.record(id, z.strictObject({ basis, title: text, url: page.optional() }));
+/** Pages to read more about an entry. Nothing is planned from them, unlike from its sources. */
+const references = z.array(z.strictObject({ about: z.enum(['properties', 'cutting', 'safety', 'maker']), title: text, url: page })).min(1).optional();
+export type Reference = NonNullable<z.infer<typeof references>>[number];
 const entry = { id, name: text, sources };
 
 const point = z.tuple([z.number(), z.number(), z.number()]);
@@ -266,6 +270,7 @@ export const fixtureSchema = z.strictObject({
 export const toolSchema = z.strictObject({
   kind: z.literal('tool'),
   ...entry,
+  references,
   shape: z.enum(['flat-end-mill', 'ball-end-mill']),
   /** What to order, for a tool of one maker. */
   product: z.strictObject({ maker: text, number: text, from }).optional(),
@@ -302,6 +307,7 @@ export type Report = z.infer<typeof report>;
 export const materialSchema = z.strictObject({
   kind: z.literal('material'),
   ...entry,
+  references,
   /** What kind of material it is, such as wood. Tools name the families they are made for. */
   family: id,
   /** What to look out for, for the person's health and the mill. */

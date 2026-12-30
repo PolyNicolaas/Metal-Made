@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import text from '../config/text.json';
 import { Fold } from '../ui/Fold';
 import { familyNames, fill, showAmount, showNumber } from '../ui/format';
+import { References } from '../ui/References';
 import { ValueList, type Row } from '../ui/ValueList';
 
 const t = text.values;
@@ -88,9 +89,11 @@ interface ListProps<T> {
   entries: T[];
   rows: (entry: T) => Row[];
   note?: (entry: T) => ReactNode;
+  /** Shown below its values. */
+  more?: (entry: T) => ReactNode;
 }
 
-function List<T extends CatalogEntry>({ wide, entries, rows, note }: ListProps<T>) {
+function List<T extends CatalogEntry>({ wide, entries, rows, note, more }: ListProps<T>) {
   return (
     <div className={wide ? 'entries' : undefined}>
       {entries.map((entry) => (
@@ -100,6 +103,7 @@ function List<T extends CatalogEntry>({ wide, entries, rows, note }: ListProps<T
             {note?.(entry)}
           </summary>
           <ValueList entry={entry} rows={rows(entry)} />
+          {more?.(entry)}
         </details>
       ))}
     </div>
@@ -127,7 +131,7 @@ export function Workshop({ catalog, mill, changeTested, onMill }: Props) {
   const holders = catalog.holders.filter((h) => mill.holders.includes(h.id));
   const fitting = thinFirst(toolsThatFit(catalog, mill));
   const others = fitting.filter(notPlannedFor);
-  const tools = (entries: Tool[]) => <List entries={entries} rows={(e) => toolRows(e, catalog, mill)} wide note={(e) => <ToolNote tool={e} />} />;
+  const tools = (entries: Tool[]) => <List entries={entries} rows={(e) => toolRows(e, catalog, mill)} wide note={(e) => <ToolNote tool={e} />} more={(e) => <References entry={e} />} />;
   return (
     <section>
       <h1>{text.workshop.title}</h1>

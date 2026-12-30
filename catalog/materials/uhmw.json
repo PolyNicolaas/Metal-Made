@@ -31,6 +31,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: UHMW, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/uhmw/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of A&C Plastics’ virgin UHMW, as an example",
+      "url": "https://www.acplasticsinc.com/wp-content/uploads/2026/07/UHMW-Virgin-SDS.pdf"
+    }
+  ],
   "care": {
     "text": "Soft and slippery. Check that the vise holds it without squeezing it out of shape.",
     "from": "workshop"

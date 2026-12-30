@@ -36,6 +36,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: polycarbonate, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/polycarbonate/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of SABIC’s Lexan 9034 sheet, as an example",
+      "url": "https://www.boedeker.com/Portals/0/Safety%20Data%20Sheets%20SDS/Lexan-Polycarbonate-PC-9034-Sheet-Safety-Data-Sheet-SABIC-Boedeker-Plastics-04282015.PDF?ver=2022-11-10-163920-600&timestamp=1668119973650"
+    }
+  ],
   "care": {
     "text": "Its chips melt back onto the tool when they stay in the cut. Clear them while you cut.",
     "from": "workshop"

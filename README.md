@@ -181,6 +181,7 @@ The materials table (linked from Plan and the workshop) shows what the app sugge
 
 - A material's file has a `family`, such as wood. It can also hold `care`, what to look out for, and `reports`, settings that others say they used. Nothing is planned from the reports, because another mill, tool or spindle changes what works.
 - Most speeds follow a row of Penta's V2-10 chart. Which row a material belongs to is our choice: the gentler one when in doubt.
+- `references` in the file of a material or tool lists pages to read more: `properties`, `cutting`, `safety` or `maker`. The app shows them under References, with the pages its own values come from. Nothing is planned from them.
 - Wood bends far more easily across its grain than along it. The files hold a twentieth of the published stiffness along the grain, so that a post isn't made too thin.
 - Under Make, "How did the cut go?" keeps the answer with the job's settings in the browser. The table can use those settings again, or copy them all. The code is in `packages/job/src/cuts.ts`.
 

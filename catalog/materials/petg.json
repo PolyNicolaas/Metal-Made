@@ -31,6 +31,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: PETG, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/petg/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of Simona’s SIMOLIFE PETG, as an example",
+      "url": "https://www.boedeker.com/Portals/0/Safety%20Data%20Sheets%20SDS/Simona/SIMOLIFE-PETG-SDS-Safety-Data-Sheet-Simona-Boedeker-2021.pdf?ver=2023-01-17-164054-390&timestamp=1673995634431"
+    }
+  ],
   "care": {
     "text": "Its chips melt back onto the tool when they stay in the cut. Clear them while you cut.",
     "from": "workshop"

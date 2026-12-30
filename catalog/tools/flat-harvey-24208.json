@@ -14,6 +14,13 @@
       "url": "https://www.pentamachine.com/all-products/p/harvey-tooling-10-tool-pack"
     }
   },
+  "references": [
+    {
+      "about": "cutting",
+      "title": "Harvey Tool’s speeds and feeds for this series",
+      "url": "https://harveyperformance.widen.net/content/a2bntcm7p3/pdf/SF_24100.pdf?u=d9orjt"
+    }
+  ],
   "shape": "flat-end-mill",
   "product": {
     "maker": "Harvey Tool",

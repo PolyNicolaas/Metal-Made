@@ -1,5 +1,6 @@
 import type { Source } from '@metal-made/catalog';
 import text from '../config/text.json';
+import { Cited } from './Cited';
 import { fill } from './format';
 
 const t = text.plan.trouble;
@@ -48,7 +49,7 @@ export const TroublePanel = ({ id, open, setting, source }: PanelProps) => (
     <p>{t.after}</p>
     {source !== undefined && (
       <p>
-        {t.source} {source ? <>{text.basis[source.basis]}: {source.url ? <a href={source.url}>{source.title}</a> : source.title}</> : t.ownChoice}
+        {t.source} {source ? <>{text.basis[source.basis]}: <Cited {...source} /></> : t.ownChoice}
       </p>
     )}
   </div>

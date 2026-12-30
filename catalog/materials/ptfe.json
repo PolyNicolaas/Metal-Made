@@ -31,6 +31,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: PTFE, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/ptfe/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Plastics Industry Association: safe handling of fluoropolymers, such as PTFE",
+      "url": "https://www.turi.org/content/download/12048/189380/file/Guide%20to%20the%20Safe%20Handling%20of%20Fluoropolymer%20Resins%20v5%2020190130-1.pdf"
+    }
+  ],
   "care": {
     "text": "Never let it get very hot: its fumes are poisonous. It is soft and slippery, so check that the vise holds it.",
     "from": "workshop"

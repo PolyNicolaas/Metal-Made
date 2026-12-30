@@ -1850,6 +1850,17 @@
     },
     "cutsUnknown": "Not known. Ask the maker."
   },
+  "references": {
+    "title": "References",
+    "note": "To read more. Of these pages, the app only uses the ones marked “Used by the app”. Charts from tool makers often count on a faster spindle and a stiffer mill than yours.",
+    "about": {
+      "properties": "Properties",
+      "cutting": "Speeds and feeds",
+      "safety": "Safety",
+      "maker": "Maker",
+      "source": "Used by the app"
+    }
+  },
   "materials": {
     "title": "Materials",
     "intro": "What the app suggests for each material on your mill. Open one to see where each value comes from and what others report. These are places to start, not promises.",

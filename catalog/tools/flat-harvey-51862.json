@@ -18,6 +18,13 @@
       "title": "Same series as the 1/8 inch 52508, which Penta says is only for soft materials"
     }
   },
+  "references": [
+    {
+      "about": "cutting",
+      "title": "Harvey Tool’s speeds and feeds for this series",
+      "url": "https://harveyperformance.widen.net/content/mo8azbqrsy/pdf/SF_51800.pdf?u=d9orjt"
+    }
+  ],
   "shape": "flat-end-mill",
   "product": {
     "maker": "Harvey Tool",

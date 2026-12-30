@@ -1,5 +1,6 @@
 import { sourceOf, type Amount, type CatalogEntry, type Range } from '@metal-made/catalog';
 import text from '../config/text.json';
+import { Cited } from './Cited';
 import { showAmount, showRange } from './format';
 
 export interface Row {
@@ -25,7 +26,7 @@ export function ValueList({ entry, rows }: { entry: CatalogEntry; rows: Row[] })
               {typeof value === 'string' ? value : 'min' in value ? showRange(value) : showAmount(value)}
               {source && (
                 <small className={`basis ${source.basis}`}>
-                  {text.basis[source.basis]}: {source.url ? <a href={source.url}>{source.title}</a> : source.title}
+                  {text.basis[source.basis]}: <Cited {...source} />
                 </small>
               )}
             </dd>

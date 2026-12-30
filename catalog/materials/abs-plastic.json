@@ -36,6 +36,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: ABS, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/abs/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of A&C Plastics’ ABS sheet, as an example",
+      "url": "https://www.acplasticsinc.com/wp-content/uploads/2026/10/ABS-SDS-1.pdf"
+    }
+  ],
   "care": {
     "text": "Its chips melt back onto the tool when they stay in the cut. Clear them while you cut. Air the room if you smell it.",
     "from": "workshop"

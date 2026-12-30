@@ -5,7 +5,9 @@ import preferred from '../config/job.json';
 import text from '../config/text.json';
 import type { CutsState } from '../job/use-cuts';
 import type { JobState } from '../job/use-job';
+import { Cited } from '../ui/Cited';
 import { fill, showNumber } from '../ui/format';
+import { References } from '../ui/References';
 import { ValueList } from '../ui/ValueList';
 
 const t = text.materials;
@@ -25,7 +27,6 @@ function Reports({ material, reports }: { material: Material; reports: Report[] 
       <p className="soft">{t.reportsNote}</p>
       <ul className="reports">
         {reports.map((r) => {
-          const { url, title } = sourceOf(material, r);
           return (
             <li key={`${r.from} ${r.spindle} ${r.diameter}`}>
               <strong>
@@ -36,7 +37,7 @@ function Reports({ material, reports }: { material: Material; reports: Report[] 
                 {saidBy(r)}
               </div>
               <small>
-                {r.note} {url ? <a href={url}>{title}</a> : title}
+                {r.note} <Cited {...sourceOf(material, r)} />
               </small>
             </li>
           );
@@ -173,6 +174,7 @@ export function Materials({ catalog, mill, state: { job, change }, cuts }: Props
                   { label: text.values.stiffness, value: material.stiffness },
                 ]}
               />
+              <References entry={material} />
               {material.reports && <Reports material={material} reports={material.reports} />}
             </td>
           </tr>

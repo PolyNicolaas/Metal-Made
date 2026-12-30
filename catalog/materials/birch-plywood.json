@@ -36,6 +36,18 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Riga Wood’s plywood handbook, with strength, milling and formaldehyde",
+      "url": "https://www.finieris.com/wp-content/uploads/2025/11/RigaWood_PlywoodHandbook.pdf"
+    },
+    {
+      "about": "safety",
+      "title": "OSHA: the dangers of wood dust",
+      "url": "https://www.osha.gov/wood-dust"
+    }
+  ],
   "care": {
     "text": "Fine wood dust is bad to breathe and can catch fire. Vacuum it away while you cut, wear a dust mask, and never leave the mill alone. The glue wears tools quickly.",
     "from": "workshop"
