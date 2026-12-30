@@ -6,10 +6,8 @@ import text from '../config/text.json';
 import { fill, showNumber } from '../ui/format';
 import { Fold } from '../ui/Fold';
 import { NumberField } from '../ui/NumberField';
-import { RangeKey } from '../ui/RangeBar';
-import { FinishSketch, RoughSketch } from './CutSketch';
+import { cutPictures } from './CutPictures';
 import { placeId } from './plan-words';
-import { SketchKey } from './Sketch';
 
 const t = text.plan;
 const FIELDS: Record<CuttingValue, { unit: Unit; percent?: true; max?: number }> = {
@@ -32,9 +30,9 @@ const GROUPS: { id: keyof typeof t.groups; values: CuttingValue[] }[] = [
 ];
 /** Narrow cuts go straight to a flat face, so nothing is left there for a finishing pass. */
 const NOT_NARROW: CuttingValue[] = ['leaveFlats', 'finishStep'];
-/** The main values as they are now, for the line under the name of a group. */
-const nowOf = (cutting: Record<CuttingValue, number>) =>
-  Object.fromEntries(Object.entries(FIELDS).map(([key, { percent, unit }]) => [key, showNumber(cutting[key as CuttingValue] * (percent ? 100 : 1), unit === 'mm' ? 2 : 0)]));
+/** The main values as they are now, for the line under the name of a group. A share of the tool says little by itself, so it is given in mm. */
+const nowOf = ({ cutting, tool }: SettledJob['tools'][number]) =>
+  Object.fromEntries(Object.entries(FIELDS).map(([key, { percent, unit }]) => [key, showNumber(cutting[key as CuttingValue] * (percent ? tool.diameter.value : 1), percent || unit === 'mm' ? 2 : 0)]));
 
 interface Props {
   job: Job;
@@ -56,11 +54,11 @@ export function CutSettings({ job, settled, at, change }: Props) {
         <Fold
           key={id}
           title={t.groups[id]}
-          note={fill(id === 'finish' && material.narrow ? t.groupsNow.finishNarrow : t.groupsNow[id], nowOf(tool.cutting))}
+          note={fill(id === 'finish' && material.narrow ? t.groupsNow.finishNarrow : t.groupsNow[id], nowOf(tool))}
           warns={used.some((key) => tool.past.includes(key) || mayStop(tool.cutting[key], tool.limits[key])) || (id === 'speeds' && tool.rubs)}
           startsOpen={used.some((key) => own[key] !== null)}
         >
-          <Group {...{ id, used, own, tool, material, at, change }} />
+          <Group {...{ used, own, tool, material, at, change }} />
         </Fold>
       )
     );
@@ -68,30 +66,23 @@ export function CutSettings({ job, settled, at, change }: Props) {
 }
 
 interface GroupProps extends Pick<Props, 'at' | 'change'> {
-  id: (typeof GROUPS)[number]['id'];
   used: CuttingValue[];
   own: JobTool['cutting'];
   tool: SettledJob['tools'][number];
   material: SettledJob['material'];
 }
 
-function Group({ id, used, own, tool, material, at, change }: GroupProps) {
+function Group({ used, own, tool, material, at, change }: GroupProps) {
   const [picked, setPicked] = useState<CuttingValue | null>(null);
   const active = picked && used.includes(picked) ? picked : used[0]!;
   const { cutting, suggested, past, limits, rubs } = tool;
-  const drawn = id !== 'speeds';
-  const leaves = used.includes('leaveWalls') || used.includes('finishStep');
-  const Picture = id === 'rough' ? RoughSketch : FinishSketch;
+  const drawing = active in cutPictures ? cutPictures[active as keyof typeof cutPictures] : null;
   return (
     <>
-      {drawn && (
+      {drawing && (
         <>
-          <Picture tool={tool} active={active} used={used} />
-          <SketchKey>
-            {[...(id === 'rough' || leaves ? [['next', t.guide.key.next] as [string, string]] : []), ...(leaves ? [['left', t.guide.key.left] as [string, string]] : []), ...(id === 'finish' ? [['steps', t.guide.key.steps] as [string, string]] : [])]}
-          </SketchKey>
-          <small>{t.guide.note}</small>
-          <RangeKey />
+          <drawing.Picture tool={tool} />
+          <p className="says">{drawing.says(tool)}</p>
         </>
       )}
       {used.map((key) => {
@@ -102,13 +93,13 @@ function Group({ id, used, own, tool, material, at, change }: GroupProps) {
           <NumberField
             id={placeId(key, at + 1)}
             key={`${key} ${material.id} ${tool.tool.id}`}
-            label={t.values[key] + (percent ? ' (%)' : '')}
+            label={t.values[key] + (percent ? ` ${t.ofTool}` : '')}
             value={own[key] === null ? null : cutting[key]}
             suggested={suggested.cutting[key]}
             unit={unit}
             scale={percent ? 100 : 1}
             {...(max !== undefined && { max })}
-            {...(drawn && { range: { now: cutting[key], limit: limits[key] }, onActive: () => setPicked(key) })}
+            {...(drawing && { range: { now: cutting[key], limit: limits[key] }, onActive: () => setPicked(key) })}
             note={
               <>
                 {t.suggestedFrom[source?.basis ?? 'guess']} {key in t.notes && t.notes[key as keyof typeof t.notes]}

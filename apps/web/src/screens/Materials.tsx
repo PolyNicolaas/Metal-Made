@@ -167,7 +167,7 @@ export function Materials({ catalog, mill, state: { job, change }, cuts }: Props
                   { label: text.values.depthPerPass, value: cutting.depthPerPass },
                   ...(cutting.carefulDepth ? [{ label: text.values.carefulDepth, value: cutting.carefulDepth }] : []),
                   ...(cutting.finishDepth ? [{ label: text.values.finishDepth, value: cutting.finishDepth }] : []),
-                  { label: text.plan.values.sidewaysStep, value: cutting.sidewaysStep },
+                  { label: text.plan.shareOfTool, value: cutting.sidewaysStep },
                   { label: text.plan.values.rampAngle, value: cutting.rampAngle },
                   { label: text.values.density, value: material.density },
                   { label: text.values.stiffness, value: material.stiffness },

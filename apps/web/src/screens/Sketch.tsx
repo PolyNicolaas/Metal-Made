@@ -27,16 +27,3 @@ export function Sketch({ from: [x, y], width, label, children }: Props) {
     </div>
   );
 }
-
-export const Shape = ({ points, kind }: { points: Pair[]; kind: string }) => <polygon className={`shape ${kind}`} points={points.map(([x, y]) => `${x},${-y}`).join(' ')} />;
-
-/** What the colours of a sketch mean. */
-export const SketchKey = ({ children }: { children: [kind: string, words: string][] }) => (
-  <ul className="key">
-    {children.map(([kind, words]) => (
-      <li key={kind} className={kind}>
-        {words}
-      </li>
-    ))}
-  </ul>
-);

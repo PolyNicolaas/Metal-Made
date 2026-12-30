@@ -1,5 +1,3 @@
-import type { Pair } from './drawing';
-
 /** A tool seen along its path: where its middle is, and how high its tip. */
 export interface Pass {
   middle: number;
@@ -21,9 +19,3 @@ export function lookAt(from: number, to: number, edges: number[], samples: numbe
   const even = Array.from({ length: samples + 1 }, (_, i) => from + ((to - from) * i) / samples);
   return [...even, ...edges.flatMap((e) => [e - hair, e + hair])].filter((x) => x >= from && x <= to).sort((a, b) => a - b);
 }
-
-/** The outline of what lies between two heights. */
-export const between = (xs: number[], high: (x: number) => number, low: (x: number) => number): Pair[] => [
-  ...xs.map((x): Pair => [x, Math.max(high(x), low(x))]),
-  ...xs.toReversed().map((x): Pair => [x, low(x)]),
-];

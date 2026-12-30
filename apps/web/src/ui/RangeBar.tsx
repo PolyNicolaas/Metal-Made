@@ -38,14 +38,3 @@ export function RangeBar({ unit, scale, ...range }: Props) {
     </div>
   );
 }
-
-/** What the marks and colours of the bars mean, once for a group of them. */
-export const RangeKey = () => (
-  <ul className="key">
-    <li className="now">{t.now}</li>
-    <li className="suggested">{t.suggested}</li>
-    <li className="fine">{t.fine}</li>
-    <li className="warns">{t.warns}</li>
-    <li className="stops">{t.stops}</li>
-  </ul>
-);
