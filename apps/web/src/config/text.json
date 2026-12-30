@@ -1169,8 +1169,7 @@
     },
     "expected": {
       "vise": "The vise that comes with the mill is {n} here, on its adapter plate. That is from {source}. Yours can differ.",
-      "stockTop": "In the vise that comes with the mill, a blank this high ends at about {n}.",
-      "through": "The maker wants the tool to go through the whole collet, which is {length} mm long. This tool may then stick out {n} at most."
+      "stockTop": "In the vise that comes with the mill, a blank this high ends at about {n}."
     },
     "aboutOffset": "There is nothing to measure here. The maker measured it for you: how high the line that the table tilts around lies above the table. It differs a little for every mill, and the mill can’t tell the app.",
     "readings": {

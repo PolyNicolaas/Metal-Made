@@ -242,8 +242,6 @@ export const holderSchema = z.strictObject({
   nutRadius: positive('length'),
   /** The collets it takes. Each holds a shank of its size, or thinner by at most what it closes. */
   collets: z.strictObject({ sizes: z.array(z.number().positive()).min(1), closes: z.number().nonnegative(), unit: z.literal('mm'), from }).optional(),
-  /** The length of the collet, where the maker wants the tool to go through all of it. Only shown. */
-  through: positive('length').optional(),
   /** How much of a tool the collet must hold at least. */
   grip: positive('length'),
 });

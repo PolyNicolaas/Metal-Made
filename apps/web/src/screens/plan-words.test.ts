@@ -68,7 +68,7 @@ describe('what it says to do solves the problem', () => {
   });
   it('a tall part asks for a tool that sticks out less', () => {
     const tall = block(20, 20, 70);
-    const before = made({}, tall);
+    const before = made({ tools: [tool({ stickOut: 26 })] }, tall);
     const [found] = past(before);
     expect(found).toMatchObject({ cause: 'lift', axis: 'z' });
     const stickOut = before.settled.tools[0]!.measured.stickOut - amount(found!);

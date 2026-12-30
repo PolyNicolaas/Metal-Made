@@ -17,15 +17,10 @@
       "title": "Penta’s ER11 collets. Its FAQ says shanks up to 1/4 inch, so the 5/16 inch collet is left out",
       "url": "https://www.pentamachine.com/all-products/p/er11-collet"
     },
-    "through": {
-      "basis": "published",
-      "title": "Penta’s V2 user’s manual of 2021, chapter 3.2: the tool may never end inside the collet. An ER11 collet is 18 mm long",
-      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1740800001"
-    },
     "grip": {
       "basis": "published",
-      "title": "Two thirds of an 18 mm ER11 collet, as Modern Machine Shop advises",
-      "url": "https://www.mmsonline.com/articles/five-common-mistakes-shops-make-with-er-collets-(and-how-to-prevent-them)"
+      "title": "Penta’s V2 user’s manual: a tool may never end inside the collet. An ER11 collet is 18 mm long",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1740800001"
     }
   },
   "length": {
@@ -52,13 +47,8 @@
     "unit": "mm",
     "from": "collets"
   },
-  "through": {
-    "value": 18,
-    "unit": "mm",
-    "from": "through"
-  },
   "grip": {
-    "value": 12,
+    "value": 18,
     "unit": "mm",
     "from": "grip"
   }

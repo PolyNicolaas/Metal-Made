@@ -1,15 +1,15 @@
 import { loadCatalog, type Mill } from '@metal-made/catalog';
 import { writeFiles, writePractice } from '@metal-made/gcode';
-import { emptyJob, gcodeJob, planInput, settle, simulatorInput, underInput, type Job } from '@metal-made/job';
+import { emptyJob, emptyTool, gcodeJob, planInput, settle, simulatorInput, underInput, type Job } from '@metal-made/job';
 import { simulate } from '@metal-made/simulator';
 import { plan, type Triangles } from '@metal-made/toolpath';
 import { expect, it } from 'vitest';
-import { catalogFiles } from './project';
+import { catalogFiles, LONG_REACH } from './project';
 import { ring, turnedShape } from './shapes';
 
 const catalog = loadCatalog(catalogFiles());
 const [mill] = catalog.mills as [Mill];
-const RING: Job = { ...emptyJob, sideIds: ['front', 'back'], improve: { ...emptyJob.improve, post: true, steps: true, under: true } };
+const RING: Job = { ...emptyJob, tools: [{ ...emptyTool, measured: { ...emptyTool.measured, stickOut: LONG_REACH } }], sideIds: ['front', 'back'], improve: { ...emptyJob.improve, post: true, steps: true, under: true } };
 const settled = (job: Job, part: Triangles) => settle(job, part, mill, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
 
 it('reaches the lower inside edge of a ring from below, with two programs that pass every check', () => {

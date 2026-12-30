@@ -327,8 +327,7 @@ function Result({ of, settled, value, complete }: { of: WorkedOut; settled: Sett
 }
 
 function StickOut({ at, step, state: { job, change }, settled, units }: Props & { at: number }) {
-  const { suggested, tool, holder } = settled.tools[at]!;
-  const most = holder.through && tool.overallLength ? tool.overallLength.value - holder.through.value : null;
+  const { suggested } = settled.tools[at]!;
   const from = readFrom(step);
   const own = job.tools[at]!;
   const slip = own.measured.stickOut !== null && unitSlip(own.measured.stickOut, suggested.measured.stickOut);
@@ -340,7 +339,6 @@ function StickOut({ at, step, state: { job, change }, settled, units }: Props & 
       <NumberField label={t.values.stickOut} value={own.measured.stickOut} suggested={suggested.measured.stickOut} {...units.field(from)} measure note={<HowLink step={step} settled={settled} />} onChange={(v) => change((j) => enterToolMeasured(j, at, 'stickOut', v))} />
       {slip && <p className="bad worked">{t.doubts[slip]}</p>}
       {!slip && isLooselyHeld(settled.tools[at]!) && <p className="bad worked">{looselyHeld(settled.tools[at]!)}</p>}
-      {most !== null && most < suggested.measured.stickOut && <p className="soft">{fill(t.expected.through, { length: showNumber(holder.through!.value, 1), n: units.show(most, units.unit(from)) })}</p>}
       {own.measured.offset !== null && <p className="warn worked">{t.tool.clears}</p>}
     </>
   );
