@@ -1,5 +1,5 @@
 import type { Source, Unit } from '@metal-made/catalog';
-import { mayStop, type Limit } from '@metal-made/job';
+import { isPast, mayStop, type Limit } from '@metal-made/job';
 import { useId, useState, type ReactNode } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber, unitLabel } from './format';
@@ -80,6 +80,8 @@ export function NumberField({ id: given, label, value, suggested, unit, decimals
       </span>
       {range && suggested !== null && <RangeBar {...range} suggested={suggested} min={min === undefined ? min : min / scale} max={max === undefined ? max : max / scale} unit={unitLabel(unit)} scale={scale} />}
       <small id={`${id}-note`}>
+        {range && !wrong && !warning && !isPast(range.now, range.limit) && !mayStop(range.now, range.limit) && <span className="good">{text.plan.range.isFine} </span>}
+        {range && suggested !== null && <i className="ring" />}
         <span className={wrong ? 'bad' : value === null && measure ? 'basis guess inline' : undefined}>
           {fill(state, { value: guess })}
         </span>

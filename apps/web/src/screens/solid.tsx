@@ -13,10 +13,13 @@ interface BlockProps {
   of: readonly [number, number, number, number];
   deep: number;
   kind: string;
+  /** How far behind the front of the drawing it starts. */
+  back?: number;
 }
 
 /** A block seen from the front, and a little from above and from the right. */
-export function Block({ of: [x0, y0, x1, y1], deep, kind }: BlockProps) {
+export function Block({ of, deep, kind, back = 0 }: BlockProps) {
+  const [[x0, y0], [x1, y1]] = [behind([of[0], of[1]], back), behind([of[2], of[3]], back)];
   return (
     <g className={`solid ${kind}`}>
       <polygon className="top" points={line([[x0, y1], [x1, y1], behind([x1, y1], deep), behind([x0, y1], deep)])} />
@@ -32,6 +35,27 @@ export const Front = ({ of, kind }: { of: Pair[]; kind: string }) => (
     <polygon className="front" points={line(of)} />
   </g>
 );
+
+/** What stands under a line that runs down from left to right, going back into the drawing. */
+export function Under({ top, base, deep, kind, steepness = 1 }: { top: Pair[]; base: Pair[]; deep: number; kind: string; /** From which steepness on it is drawn as a side. */ steepness?: number }) {
+  // level stretches and steep ones catch the light differently
+  const runs: { steep: boolean; points: Pair[] }[] = [];
+  top.slice(1).forEach((b, i) => {
+    const a = top[i]!;
+    const steep = Math.abs(b[1] - a[1]) > steepness * Math.abs(b[0] - a[0]);
+    const run = runs.at(-1);
+    if (run && run.steep === steep) run.points.push(b);
+    else runs.push({ steep, points: [a, b] });
+  });
+  return (
+    <g className={`solid ${kind}`}>
+      {runs.map(({ steep, points }, i) => (
+        <polygon key={i} className={steep ? 'side' : 'top'} points={line([...points, ...points.toReversed().map((p) => behind(p, deep))])} />
+      ))}
+      <polygon className="front" points={line([...top, ...base])} />
+    </g>
+  );
+}
 
 interface EndMillProps {
   /** The middle of its tip. */
@@ -57,10 +81,10 @@ export function EndMill({ at: [x, y], radius: r, round, cutting, length }: EndMi
   return (
     <g className="endmill">
       <linearGradient id={`${id}-metal`}>
-        <stop className="dark" offset="0" />
-        <stop className="light" offset="0.35" />
-        <stop className="middle" offset="0.65" />
-        <stop className="dark" offset="1" />
+        <stop className="dark-steel" offset="0" />
+        <stop className="light-steel" offset="0.35" />
+        <stop className="middle-steel" offset="0.65" />
+        <stop className="dark-steel" offset="1" />
       </linearGradient>
       <clipPath id={`${id}-edges`}>
         <path d={`M${x - r} ${-y - edge}V${-y - start}${tip}V${-y - edge}Z`} />
@@ -85,6 +109,22 @@ export function Arrow({ from: [x0, y0], to: [x1, y1], size }: { from: Pair; to: 
     <g className="arrow">
       <line x1={x0} y1={-y0} x2={neck[0]} y2={-neck[1]} strokeWidth={size * 0.32} />
       <polygon points={line([[x1, y1], [neck[0] - uy * size * 0.55, neck[1] + ux * size * 0.55], [neck[0] + uy * size * 0.55, neck[1] - ux * size * 0.55]])} />
+    </g>
+  );
+}
+
+/** A tool in its holder, lying down with its tip to the left. */
+export function LyingTool({ at: [x, y], stickOut, nut, holder, low, ...mill }: Omit<EndMillProps, 'length'> & { stickOut: number; nut: number; holder: number; low: boolean }) {
+  const id = useId();
+  return (
+    <g transform={`rotate(90 ${x} ${-y})`}>
+      <EndMill at={[x, y]} {...mill} length={stickOut} />
+      <linearGradient id={id}>
+        <stop className="dark-steel" offset="0" />
+        <stop className="middle-steel" offset="0.4" />
+        <stop className="dark-steel" offset="1" />
+      </linearGradient>
+      <rect className={low ? 'nut low' : 'nut'} x={x - nut} y={-y - stickOut - holder} width={2 * nut} height={holder} fill={low ? undefined : `url(#${id})`} />
     </g>
   );
 }

@@ -284,30 +284,34 @@
       "leaveWalls": {
         "label": "The rough passes leave a skin of {amount} mm on the walls of the part.",
         "says": "The rough passes stay a little away from your part, and leave this thin orange skin on its walls. The finishing pass then shaves it off, so the walls come out smooth and the right size. With a thicker skin, they come out less exact."
-      }
-    },
-    "guide": {
-      "rough": "The tool from the side, seen along its path. It cuts a strip {sideways} mm wide and {depth} mm deep next, and leaves {walls} mm on walls and {flats} mm on flat faces.",
-      "finish": "The end of the tool from the side. On a slope it leaves steps {depth} mm high.",
-      "finishFlat": "On a flat face it moves over {sideways} mm each time.",
-      "post": "The part from the front, on a post {width} mm wide and {height} mm high, with the tool holder beside it.",
-      "part": "Part",
-      "tool": "Tool",
-      "holder": "Holder",
-      "ofTool": "{share}% = {amount} mm",
-      "key": {
-        "next": "Next cut",
-        "left": "Left for finishing",
-        "steps": "Steps left on slopes"
       },
-      "note": "Tap a setting to see it in the drawing.",
-      "postNote": "Drawn from your numbers. The part and what holds the blank are simplified.",
+      "leaveFlats": {
+        "label": "The rough passes leave a skin of {amount} mm on the flat faces of the part.",
+        "says": "This is the same thin skin, now on the level faces of your part. The finishing pass shaves it off, so these faces come out smooth and at the right height. With a thicker skin, they come out less exact."
+      },
+      "finishDepth": {
+        "label": "On a slope, the finishing passes leave stairs that are {amount} mm high.",
+        "says": "The tool cuts in level layers, so it leaves small stairs on slopes and round sides, shown in orange. Thinner layers make smaller stairs and a smoother part, but take longer."
+      },
+      "finishStep": {
+        "label": "The tool is {wide} mm wide and moves over by {amount} mm for the next row on a flat face.",
+        "says": "The finishing pass takes the skin off a flat face row by row. The orange strip is the next row: here {share}% of the tool’s {wide} mm, which is {amount} mm. Narrower rows leave fewer marks, but take longer."
+      },
+      "postWidth": {
+        "label": "The part stands on a post of {amount} mm wide.",
+        "says": "Your part stands on this orange post while it is cut. The tool pushes against the part, and if the post is too thin, the part bends away. You saw the post off afterwards."
+      },
+      "postHeight": {
+        "label": "The post lifts the part {amount} mm above what holds the block.",
+        "says": "The orange post lifts your part up, so the wide tool holder can pass above the vise or collet without hitting it. A higher post needs a taller block."
+      },
+      "holder": "Holder",
       "vise": "Vise",
-      "collet": "Collet nut"
+      "collet": "Collet",
+      "push": "Push"
     },
     "range": {
-      "now": "Now",
-      "suggested": "Suggested",
+      "isFine": "Fine.",
       "fine": "Fine",
       "warns": "Past advice",
       "stops": "Could stop the job",

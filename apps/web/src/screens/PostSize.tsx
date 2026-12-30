@@ -4,9 +4,8 @@ import text from '../config/text.json';
 import { fill, showNumber } from '../ui/format';
 import { Fold } from '../ui/Fold';
 import { NumberField } from '../ui/NumberField';
-import { RangeKey } from '../ui/RangeBar';
 import { placeId } from './plan-words';
-import { PostSketch } from './PostSketch';
+import { PostPicture } from './PostPictures';
 
 const t = text.plan.improve;
 
@@ -20,6 +19,7 @@ interface Props {
 /** How wide and how high the post is. A round one is always as wide as fits. */
 export function PostSize({ settled, post, own, set }: Props) {
   const [active, setActive] = useState<'width' | 'height'>(post.round ? 'height' : 'width');
+  const of = post.round || active === 'height' ? 'postHeight' : 'postWidth';
   const { width, height } = post.limits;
   const [thin, low] = [!post.round && isPast(post.width, width), isPast(post.height, height)];
   return (
@@ -29,9 +29,8 @@ export function PostSize({ settled, post, own, set }: Props) {
       warns={thin || low || (!post.round && mayStop(post.width, width))}
       startsOpen={own.postWidth !== null || own.postHeight !== null}
     >
-      <PostSketch settled={settled} active={post.round ? 'height' : active} />
-      <small>{text.plan.guide.postNote}</small>
-      <RangeKey />
+      <PostPicture settled={settled} of={of} />
+      <p className="says">{text.plan.pictures[of].says}</p>
       {!post.round && (
         <NumberField
           id={placeId('postWidth')}
