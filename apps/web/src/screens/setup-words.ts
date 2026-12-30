@@ -4,11 +4,13 @@ import type { LengthUnit, ReadFrom, Units } from '../job/use-units';
 import { fill, showNumber } from '../ui/format';
 
 const t = text.setup;
+/** What the places to measure between are called, in the drawing and beside it. */
+export const LETTERS = ['A', 'B', 'C', 'D'];
 const b = t.bar;
 /** The same words, for a round bar in a collet. */
 const ofBar: typeof t = {
   ...t,
-  ...Object.fromEntries((['groups', 'tasks', 'values', 'titles', 'how', 'doubts', 'extras'] as const).map((k) => [k, { ...t[k], ...b[k] }])),
+  ...Object.fromEntries((['groups', 'tasks', 'values', 'titles', 'how', 'points', 'doubts', 'extras'] as const).map((k) => [k, { ...t[k], ...b[k] }])),
   clamp: b.clamp,
   clampAgain: b.clampAgain,
   held: b.held,

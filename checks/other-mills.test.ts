@@ -8,7 +8,7 @@ import { simulate, stockMesh, type SimulatorInput } from '@metal-made/simulator'
 import { plan, type Plan } from '@metal-made/toolpath';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { madeUpMills } from './made-up-mills';
-import { catalogFiles, root } from './project';
+import { catalogFiles, LONG_REACH, root } from './project';
 
 const catalog = loadCatalog(catalogFiles());
 let sample: Float32Array;
@@ -18,7 +18,7 @@ beforeAll(async () => {
 });
 
 function run(mill: Mill, sideIds: string[]) {
-  const job: Job = { ...emptyJob, sideIds, tools: ['flat-6mm', 'flat-1-8in'].map((toolId) => ({ ...emptyTool, toolId })) };
+  const job: Job = { ...emptyJob, sideIds, tools: ['flat-6mm', 'flat-1-8in'].map((toolId) => ({ ...emptyTool, toolId, measured: { ...emptyTool.measured, stickOut: LONG_REACH } })) };
   const settled = settle(job, sample, mill, catalog, { material: 'machinable-wax' });
   const made = plan(planInput(job, settled, sample));
   const gcode = writeGcode(made, gcodeJob(settled, 'x'));

@@ -6,14 +6,14 @@ import { emptyJob, emptyTool, gcodeJob, planInput, settle, simulatorInput, type 
 import { simulate } from '@metal-made/simulator';
 import { plan } from '@metal-made/toolpath';
 import { expect, it } from 'vitest';
-import { catalogFiles, root } from './project';
+import { catalogFiles, LONG_REACH, root } from './project';
 
 const catalog = loadCatalog(catalogFiles());
 const mill = catalog.mills[0]!;
 const SLOW = 180_000; // milliseconds
 
 function run(triangles: Float32Array, toolIds: string[], sideIds: string[]) {
-  const job: Job = { ...emptyJob, sideIds, tools: toolIds.map((toolId) => ({ ...emptyTool, toolId })) };
+  const job: Job = { ...emptyJob, sideIds, tools: toolIds.map((toolId) => ({ ...emptyTool, toolId, measured: { ...emptyTool.measured, stickOut: LONG_REACH } })) };
   const settled = settle(job, triangles, mill, catalog, { material: 'machinable-wax' });
   const made = plan(planInput(job, settled, triangles));
   // a thin cutter can't always finish the part, which is not what these look for

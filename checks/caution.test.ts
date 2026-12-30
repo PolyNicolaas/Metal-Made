@@ -1,6 +1,6 @@
 import { loadCatalog, type Mill } from '@metal-made/catalog';
 import { writeGcode } from '@metal-made/gcode';
-import { addClamp, emptyJob, emptyTool, enterClamp, gcodeJob, planInput, settle, setupSteps, measurementsFor, simulatorInput, type Job } from '@metal-made/job';
+import { addClamp, emptyJob, emptyTool, enterClamp, gcodeJob, planInput, settle, setupSteps, measurementsFor, simulatorInput, type Job, type SettledTool } from '@metal-made/job';
 import { simulate, type SimulatorInput } from '@metal-made/simulator';
 import { plan, type Box } from '@metal-made/toolpath';
 import { describe, expect, it } from 'vitest';
@@ -86,8 +86,14 @@ it('asks for everything outside the vise, and hands on only what is measured', (
   const { stock } = plan(planInput(job, settled(job), spool));
   const passed = (j: Job) => simulatorInput(settled(j), { stock, bar: false, placed: spool, post: null }).clamps;
   expect(passed(job)).toEqual([]);
-  for (const [key, value] of [['x', 10], ['y', 4], ['top', 30], ['centreX', -5], ['centreY', 20]] as const) job = enterClamp(job, job.clamps[0]!.id, key, value);
+  for (const [key, value] of [['x', 10], ['y', 4], ['top', 30], ['left', 35], ['front', 63]] as const) job = enterClamp(job, mill, job.clamps[0]!.id, key, value);
   const table = -settled(job).measured.tableOffset;
   expect(passed(job)).toEqual([{ name: '1', box: [-10, 18, table, 0, 22, table + 30] }]);
   expect(setupSteps(job, measurementsFor(mill, job)).find((s) => s.id === 'extras')!.done).toBe(true);
+});
+
+it('suggests a tool that goes through the whole collet, as Penta asks', () => {
+  const [{ tool, measured, mostStickOut }] = settle(emptyJob, spool, mill, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' }).tools as [SettledTool];
+  expect(tool.overallLength!.value - measured.stickOut).toBeGreaterThanOrEqual(18);
+  expect(mostStickOut).toBe(20);
 });

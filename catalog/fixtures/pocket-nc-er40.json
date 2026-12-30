@@ -8,7 +8,7 @@
     "sizes": { "basis": "published", "title": "ER40 collets hold 3 to 26 mm, and each size covers 1 mm", "url": "https://littlemachineshop.com/pages/er-collet-sizes" },
     "grip": { "basis": "published", "title": "Two thirds of an ER collet’s length (46 mm for ER40), as Modern Machine Shop advises", "url": "https://www.mmsonline.com/articles/five-common-mistakes-shops-make-with-er-collets-(and-how-to-prevent-them)" },
     "model": { "basis": "published", "title": "V2-10 model in Penta’s simulator. The hole runs on to the underside of the platform, 51 mm below the table", "url": "https://sim.pentamachine.com" },
-    "workholding": { "basis": "published", "title": "Penta’s workholding page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/369131655/V2+Series+Workholding" }
+    "manual": { "basis": "published", "title": "Penta’s V2 user’s manual, chapter 3.4.2", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1740800001" }
   },
   "nut": {
     "radius": { "value": 26, "unit": "mm", "from": "cad" },
@@ -22,17 +22,17 @@
     "mount": {
       "steps": [
         "Take the vise and its adapter off the table, and clean the hole and its thread.",
-        "Turn the bottom nut into the table by hand. It doesn’t have to be tight, because the top nut presses it against the thread.",
+        "Start the bottom nut in the table by hand, so that it isn’t crossed. Then turn it with the spanner that came with it, until it reaches the end of the thread.",
         "Put the collet into the bottom nut, and start the top nut by hand."
       ],
-      "from": "workholding"
+      "from": "manual"
     },
     "hold": {
       "steps": [
         "Tighten the top nut by hand until the bar is held.",
-        "Then tighten it with the spanner. Stop when the table’s drive gear slips. Tighter can damage the drive."
+        "Then tighten it with the spanner that came with it, and no other. Penta allows 1.36 Nm (12 inch pounds) at most, which is very little. Stop at once if the table’s drive gear slips. Tighter damages the drive."
       ],
-      "from": "workholding"
+      "from": "manual"
     }
   }
 }

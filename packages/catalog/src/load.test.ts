@@ -26,10 +26,11 @@ const mill = {
   view: { up: [0, 0, 1], from: [1, -1, 1] },
   cameraAngles: null,
   tableOffset: mm(5),
+  vise: null,
   safePosition: { x: mm(0), y: mm(0), z: mm(0) },
   probe: { maxDiameter: mm(6), maxStickOut: mm(30) },
   holders: ['test-holder'],
-  guide: { facing: say, ready: say, fitTool: say, mountVise: say, probe: say, touchBlock: say, touchReady: say, touch: say, run: say, tableOffset: { ...say, unit: 'mm' }, shows: 'mm' },
+  guide: { facing: say, ready: say, fitTool: say, mountVise: say, clamp: null, probe: say, touchBlock: say, touchReady: say, touch: say, run: say, tableOffset: { ...say, unit: 'mm', printed: { heading: 'Values', name: 'Offset', looks: '25' } }, shows: 'mm' },
   simulator: null,
   controller: {
     fileExtension: '.nc',

@@ -7,7 +7,7 @@ import { poseOf, simulate, stockMesh, type SimulatorInput } from '@metal-made/si
 import { HeightMap, plan, poseAt } from '@metal-made/toolpath';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { madeUpMills } from './made-up-mills';
-import { catalogFiles, root } from './project';
+import { catalogFiles, LONG_REACH, root } from './project';
 
 /** The sample part, from file to gcode, with the real catalog. */
 describe('the sample job', () => {
@@ -23,7 +23,7 @@ describe('the sample job', () => {
     const file = new Uint8Array(readFileSync(`${root}apps/web/public/sample-bracket.stl`));
     const part = await importPart('sample.stl', file, { stepReader: async () => null, maxTriangles: 1e6 });
     triangles = part.bodies[0]!.triangles;
-    const job: Job = { ...emptyJob, sideIds: mill!.sides.map((s) => s.id) };
+    const job: Job = { ...emptyJob, sideIds: mill!.sides.map((s) => s.id), tools: [{ ...emptyTool, measured: { ...emptyTool.measured, stickOut: LONG_REACH } }] };
     settled = settle(job, triangles, mill!, catalog, { material: 'machinable-wax', tool: 'flat-1-8in' });
     made = plan(planInput(job, settled, triangles));
     gcode = writeGcode(made, gcodeJob(settled, 'Bracket (50%) é'));
