@@ -84,7 +84,7 @@ export const measurementsFor = (mill: Mill, { fixtureId }: Pick<Job, 'fixtureId'
 /** Whether this mill can take the chosen fixture. A kept job can name one that is gone. */
 const holdsBar = (mill: Mill, fixtureId: string | null) => fixtureId !== null && mill.fixtures.includes(fixtureId);
 
-const openIn = (clamp: Clamp) => clampMeasurements.filter((k) => clamp[k] === null).length;
+const openIn = (clamp: Clamp) => (['x', 'y', 'top', 'centreX', 'centreY'] as const).filter((k) => clamp[k] === null).length;
 export const extrasChecked = ({ done, clamps }: Pick<Job, 'done' | 'clamps'>): boolean => done.extras && clamps.every((c) => !openIn(c));
 
 

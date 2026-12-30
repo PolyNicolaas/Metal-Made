@@ -48,6 +48,9 @@ const clamp = z.strictObject({
   top: above.nullable(),
   centreX: spot.nullable(),
   centreY: spot.nullable(),
+  /** From the left and the front edge of the table to its nearest side. The middle is worked out from these. Added later, so older jobs only have the middle. */
+  left: spot.nullable().default(null),
+  front: spot.nullable().default(null),
 });
 /** Tasks of the setup that the person says are done. */
 const done = z.strictObject({ ready: z.boolean(), mount: z.boolean(), level: z.boolean(), clamp: z.boolean(), extras: z.boolean().default(false), touch: z.boolean().default(false) });
@@ -170,7 +173,7 @@ export type Measurement = keyof Job['measured'];
 export type CuttingValue = keyof JobTool['cutting'];
 
 export const measurements = Object.keys(measured.shape) as Measurement[];
-export const clampMeasurements = (Object.keys(clamp.shape) as (keyof Clamp)[]).filter((k) => k !== 'id');
+export const clampMeasurements = ['x', 'y', 'top', 'left', 'front'] as const satisfies (keyof Clamp)[];
 export const toolMeasurements = Object.keys(jobTool.shape.measured.shape) as ToolMeasurement[];
 export const cuttingValues = Object.keys(cutting.shape) as CuttingValue[];
 /** Those that only matter with a finishing pass. */

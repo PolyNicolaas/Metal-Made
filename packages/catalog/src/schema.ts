@@ -117,6 +117,8 @@ const guide = z.strictObject({
   ready: steps,
   fitTool: steps,
   mountVise: steps,
+  /** How far to tighten the vise that comes with the mill. Null if the maker doesn't say. */
+  clamp: steps.nullable(),
   /** How the mill measures a tool by itself. Null without a probe. */
   probe: steps.nullable(),
   /** How to touch a block of a known height on the table with the tool. */
@@ -128,7 +130,7 @@ const guide = z.strictObject({
   /** How to load a program, start it and stop it. */
   run: steps,
   /** Where the owner finds the height of the centre of rotation, and its unit there. Null if nothing turns. */
-  tableOffset: z.strictObject({ steps: z.array(text).min(1), unit: shownIn, from }).nullable(),
+  tableOffset: z.strictObject({ steps: z.array(text).min(1), /** How it stands on the maker's paper, to draw that. */ printed: z.strictObject({ heading: text, name: text, looks: text }), unit: shownIn, from }).nullable(),
   /** The unit in which the mill shows positions and tool lengths. */
   shows: shownIn,
 });
@@ -175,6 +177,8 @@ const millShape = z.strictObject({
   cameraAngles: z.strictObject({ blank: z.array(angles).min(4), part: z.array(angles).min(1) }).nullable(),
   /** Height of the centre of rotation above the table, or 0 if nothing turns. Differs per machine, so the owner must confirm it. */
   tableOffset: amount('length', z.number().min(0)),
+  /** The vise that comes with the mill, as the maker drew it. Only shown, to compare the person's own numbers with. Null if it isn't known. */
+  vise: z.strictObject({ size: z.tuple([z.number().positive(), z.number().positive()]), /** From the table up to where the blank rests. */ rest: z.number().min(0), /** From there up to the top of the jaws. */ holds: z.number().positive(), unit: z.literal(units.length), from }).nullable(),
   /** Machine position where the table can turn without touching anything. */
   safePosition: z.strictObject({ x: amount('length'), y: amount('length'), z: amount('length') }),
   /** The mill's own tool probe, and what fits in it. */
@@ -238,6 +242,8 @@ export const holderSchema = z.strictObject({
   nutRadius: positive('length'),
   /** The collets it takes. Each holds a shank of its size, or thinner by at most what it closes. */
   collets: z.strictObject({ sizes: z.array(z.number().positive()).min(1), closes: z.number().nonnegative(), unit: z.literal('mm'), from }).optional(),
+  /** The length of the collet, where the maker wants the tool to go through all of it. Only shown. */
+  through: positive('length').optional(),
   /** How much of a tool the collet must hold at least. */
   grip: positive('length'),
 });

@@ -94,11 +94,27 @@ export function addClamp(job: Job): Job {
   const taken = new Set(job.clamps.map((c) => c.id));
   let n = 1;
   while (taken.has(String(n))) n++;
-  const added: Clamp = { id: String(n), x: null, y: null, top: null, centreX: null, centreY: null };
+  const added: Clamp = { id: String(n), x: null, y: null, top: null, centreX: null, centreY: null, left: null, front: null };
   return { ...job, clamps: [...job.clamps, added] };
 }
 export const removeClamp = (job: Job, id: string): Job => ({ ...job, clamps: job.clamps.filter((c) => c.id !== id) });
-export const enterClamp = (job: Job, id: string, key: ClampMeasurement, value: number | null): Job => ({ ...job, clamps: job.clamps.map((c) => (c.id === id ? { ...c, [key]: value } : c)) });
+/** The left and the front edge of the table, from its middle. */
+const tableEdges = ({ shapes: { table } }: Mill): [number, number] => (table.shape === 'box' ? [table.min[0], table.min[1]] : [-table.radius, -table.radius]);
+/** How far a piece is from an edge. Older jobs only kept its middle. */
+export function clampReading(clamp: Clamp, mill: Mill, key: ClampMeasurement): number | null {
+  if (key !== 'left' && key !== 'front') return clamp[key];
+  const [left, front] = tableEdges(mill);
+  const [size, centre, edge] = key === 'left' ? [clamp.x, clamp.centreX, left] : [clamp.y, clamp.centreY, front];
+  return clamp[key] ?? (size === null || centre === null ? null : centre - size / 2 - edge);
+}
+export function enterClamp(job: Job, mill: Mill, id: string, key: ClampMeasurement, value: number | null): Job {
+  const [left, front] = tableEdges(mill);
+  const enter = (own: Clamp): Clamp => {
+    const next = { ...own, left: clampReading(own, mill, 'left'), front: clampReading(own, mill, 'front'), [key]: value };
+    return { ...next, centreX: from([next.left, next.x], (gap, size) => left + gap + size / 2), centreY: from([next.front, next.y], (gap, size) => front + gap + size / 2) };
+  };
+  return { ...job, clamps: job.clamps.map((c) => (c.id === id ? enter(c) : c)) };
+}
 
 /** Tasks before the job is planned. Touching the blank comes later, at the mill. */
 export type MountTask = Exclude<SetupTask, 'touch'>;

@@ -134,33 +134,66 @@ export function underNut({ measured: m }: SettledJob, view: View, words: number,
   return [x, y - words * 0.6];
 }
 
+/** A place to measure from or to, with its letter. */
+export const Mark = ({ at: [x, y], size, children }: { at: Pair; size: number; children: string }) => (
+  <g className="mark">
+    <circle cx={x} cy={-y} r={size * S.mark} />
+    <text x={x} y={-y} style={{ fontSize: size * S.mark * 1.5 }}>
+      {children}
+    </text>
+  </g>
+);
+
 interface SpanProps {
   from: Pair;
   to: Pair;
-  shift?: Pair;
   size: number;
   /** Where its words stand. */
   words: 'above' | 'below' | 'left' | 'right';
+  /** The letters of its two ends. */
+  marks?: string;
+  /** What it is measured with, and to which side of the line that is held. A ruler goes on beyond one of the ends. */
+  held?: { tool: 'calipers' | 'ruler'; to: Pair; beyond?: 'from' | 'to' };
   children: string;
 }
 
-/** A size to measure, in any direction. */
-export function Span({ from, to, shift = [0, 0], size, words, children }: SpanProps) {
-  const [a, b] = [from, to].map((p): Pair => [p[0] + shift[0], p[1] + shift[1]]) as [Pair, Pair];
-  const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const tick = size * settings.drawing.tick;
-  const [nx, ny] = [(-(b[1] - a[1]) / long) * tick, ((b[0] - a[0]) / long) * tick];
+/** A size to measure, in any direction, with what measures it in place. */
+export function Span({ from, to, size, words, marks, held, children }: SpanProps) {
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  const along: Pair = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
+  const reach = held ? size * (held.tool === 'calipers' ? S.jaw + S.beam : S.beam * 2) : 0;
+  const out: Pair = held ? held.to : [0, 0];
   const gap = size * S.letter;
-  const [mx, my] = middleOf(a, b);
-  const at: Pair = { above: [mx, my + gap], below: [mx, my - gap], left: [Math.min(a[0], b[0]) - gap * 0.7, my], right: [mx + gap * 0.7, my] }[words] as unknown as Pair;
+  const [mx, my] = middleOf(from, to);
+  const past: Pair = [mx + out[0] * reach, my + out[1] * reach];
+  const low = Math.min(from[0], to[0]) + out[0] * reach;
+  const at: Pair = ({ above: [past[0], past[1] + gap], below: [past[0], past[1] - gap], left: [low - gap * (held ? 0.5 : 0.9), past[1]], right: [past[0] + gap * 0.7, past[1]] } as const)[words];
+  const spot = (p: Pair, a: number, o: number): Pair => [p[0] + along[0] * a + out[0] * o, p[1] + along[1] * a + out[1] * o];
+  const [jaw, beam] = [size * S.jaw, size * S.beam];
+  // two letters that would cover each other move apart along the line
+  const apart = Math.max(0, size * S.mark * 2.2 - long) / 2;
+  const beyond = held?.beyond === 'from' ? [beam * 2, 0] : [0, beam * 2];
+  const marksOf = Array.from({ length: Math.floor(long / S.every) + 1 }, (_, i) => i * S.every);
   return (
     <g>
-      <Line from={from} to={a} kind="guide" />
-      <Line from={to} to={b} kind="guide" />
-      <Line from={a} to={b} kind="size" />
-      {[a, b].map(([x, y], i) => (
-        <Line key={i} from={[x - nx, y - ny]} to={[x + nx, y + ny]} kind="size" />
-      ))}
+      {held?.tool === 'calipers' && (
+        <g className="gauge">
+          <polygon points={line([spot(from, 0, -beam * 0.6), spot(from, 0, jaw), spot(from, -beam, jaw), spot(from, -beam * 0.3, -beam * 0.6)])} />
+          <polygon points={line([spot(to, 0, -beam * 0.6), spot(to, 0, jaw), spot(to, beam, jaw), spot(to, beam * 0.3, -beam * 0.6)])} />
+          <polygon points={line([spot(from, -beam, jaw), spot(to, beam, jaw), spot(to, beam, jaw + beam), spot(from, -beam, jaw + beam)])} />
+        </g>
+      )}
+      {held?.tool === 'ruler' && (
+        <g className="gauge">
+          <polygon points={line([spot(from, -beyond[0]!, beam * 0.5), spot(to, beyond[1]!, beam * 0.5), spot(to, beyond[1]!, beam * 2), spot(from, -beyond[0]!, beam * 2)])} />
+          {marksOf.map((a) => (
+            <Line key={a} from={spot(from, a, beam * 0.5)} to={spot(from, a, beam * 1.1)} kind="tick" />
+          ))}
+        </g>
+      )}
+      <Line from={from} to={to} kind="size" />
+      {marks && <Mark at={spot(from, -apart, 0)} size={size}>{marks[0]!}</Mark>}
+      {marks && <Mark at={spot(to, apart, 0)} size={size}>{marks[1]!}</Mark>}
       <Word at={at} kind={{ above: 'amount', below: 'amount', left: 'amount before', right: 'amount aside' }[words]}>
         {children}
       </Word>

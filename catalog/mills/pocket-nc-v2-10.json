@@ -16,6 +16,8 @@
     "workholding": { "basis": "published", "title": "Penta’s workholding page", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/369131655/V2+Series+Workholding" },
     "quick-start": { "basis": "published", "title": "Penta’s V2-10 Quick Start Guide", "url": "https://pentamachine.atlassian.net/wiki/download/attachments/1329201205/Penta_QuickStartGuide_V2-10_Booklet.pdf?api=v2" },
     "first-part": { "basis": "published", "title": "Penta’s first part tutorial for Kinetic Control. The older software has the same functions, but other pages", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1727037445/V2+Series+First+Part+Tutorial+Kinetic+Control" },
+    "vise": { "basis": "published", "title": "Penta’s CAD model of its vise and adapter, with the set screws standing up. Yours may be open further", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/368902343" },
+    "users-manual": { "basis": "published", "title": "Penta’s V2 user’s manual of 2021", "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1740800001" },
     "typical": { "basis": "guess", "title": "Typical value. Yours is on the back of the Quick Start Guide." }
   },
   "travel": {
@@ -108,6 +110,7 @@
     "part": [[20, 0], [20, 60], [20, 120], [20, 180], [20, 240], [20, 300]]
   },
   "tableOffset": { "value": 21.3, "unit": "mm", "from": "typical" },
+  "vise": { "size": [65, 75], "rest": 13.7, "holds": 5.1, "unit": "mm", "from": "vise" },
   "safePosition": {
     "x": { "value": 63.5, "unit": "mm", "from": "docs" },
     "y": { "value": 63.5, "unit": "mm", "from": "docs" },
@@ -122,7 +125,7 @@
       "steps": [
         "Send A and B to 0, so that the table lies flat. Leave it there until everything on it is measured.",
         "Keep the spindle off, and move it back so that you can reach the table.",
-        "The front is the side that faces the tool. Left and right are as the tool sees them."
+        "In this app the front is the side of the table that faces the tool, and left and right are as the tool sees them. So the front of the mill itself, with its buttons, is on the left."
       ],
       "from": "model"
     },
@@ -138,17 +141,25 @@
         "Turn the spindle off. Loosen its three set screws with the 3 mm driver before you take a holder out.",
         "Take the nut off the holder, snap in the collet that fits the tool, and thread the nut back on lightly.",
         "Line up the notches on the holder with the tabs on the collar. Tighten the three set screws a little at a time, in turn.",
-        "Slide the tool in. Hold the spindle with the driver in a set screw, and tighten the nut with the wrench."
+        "Slide the tool in as deep as the job allows. Best is when its other end comes out of the back of the collet, because then all of the collet grips it. Hold the spindle with the driver in a set screw, and tighten the nut with the wrench."
       ],
-      "from": "quick-start"
+      "from": "users-manual"
     },
     "mountVise": {
       "steps": [
         "Clean the table and the underside of the vise. If the vise sits on an adapter plate, clean and mount that first, in the same way.",
+        "Turn the jaw that moves to the front of the mill, where you can reach its screw. In the app that is the left.",
         "Put the two 1/8 inch dowel pins in, and push the vise down until it is flush.",
         "Tighten the M4 x 10 screw only until the 3 mm wrench starts to flex. Tighter destroys the threads."
       ],
       "from": "workholding"
+    },
+    "clamp": {
+      "steps": [
+        "Put the blank in the middle of the vise, left to right. Check it with calipers.",
+        "Press the blank down. Turn the screw of the vise with the long end of the 5 mm hex key, until the set screws start to bite. The short end is enough as a lever."
+      ],
+      "from": "first-part"
     },
     "probe": {
       "steps": [
@@ -163,8 +174,9 @@
       "steps": [
         "Take the vise off the table. Home the mill, clear its work offsets and keep the spindle off.",
         "Send A to 90, so that the table faces the tool. Clean the table.",
-        "Hold a 1-2-3 block flat against the middle of the table, with its long edge along the tool.",
-        "Jog Z down until the block no longer fits under the tip. Then jog up in steps of 0.01 inch or less until it just slides in."
+        "Hold a 1-2-3 block flat against the round part of the table that turns, not the part around it, with its long edge along the tool.",
+        "Jog Z down until the block no longer fits under the tip. Then jog up in steps of 0.01 inch or less until it just slides in.",
+        "Go down and up again in smaller steps, until you know Z to three decimals."
       ],
       "from": "tool-length"
     },
@@ -192,7 +204,12 @@
       "from": "first-part"
     },
     "tableOffset": {
-      "steps": ["Look on the back of your Quick Start Guide for “Measured B-table offset”. It is about 0.8 to 0.9 inch.", "No guide? Penta can look it up for your machine."],
+      "steps": [
+        "Take the printed Quick Start Guide that came with your mill. Go to the page “Important values”, near the back.",
+        "Copy the number after “Measured B-table offset”. It is about 0.8 to 0.9 inch.",
+        "No guide? Ask Penta for the B-table offset of your mill at info@pentamachine.com, and give its serial number."
+      ],
+      "printed": { "heading": "IMPORTANT VALUES", "name": "MEASURED “B-TABLE OFFSET”", "looks": "0.8··" },
       "unit": "in",
       "from": "quick-start"
     },

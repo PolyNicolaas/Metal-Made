@@ -1051,7 +1051,7 @@
     "unitsTitle": "Units",
     "unitNames": {
       "calipers": "Your calipers",
-      "paper": "Your table’s number",
+      "paper": "The number in the mill’s guide",
       "screen": "The mill’s screen"
     },
     "skipNote": "The job keeps the guess until you measure it.",
@@ -1067,62 +1067,62 @@
     "clamp": [
       "Put the blank in the vise the way the job has it: {x} mm left to right, {y} mm front to back, {z} mm high.",
       "Let it rest flat, with at least {held} mm of its height between the jaws.",
-      "Tighten the vise. Then pull on the blank and try to turn it. It must not move at all."
+      "Once the vise is tight, try to rock, pull and turn the blank. It must not move at all."
     ],
     "clampAgain": "The jaws are now in another place than for the last blank. Measure the vise again in the next steps.",
     "stickOutAim": "Let it stick out {n} mm from the nut. The job is planned with that.",
     "keepTight": "Don’t loosen the tool after you have measured it. If you do, measure it again.",
     "values": {
-      "stockX": "Width, along X",
-      "stockY": "Depth, along Y",
-      "stockZ": "Height, along Z",
-      "stockTop": "Table to the top of the blank",
-      "jawTop": "Table to the top of the jaws",
+      "stockX": "Width of the blank, left to right",
+      "stockY": "Depth of the blank, front to back",
+      "stockZ": "Height of the blank, bottom to top",
+      "stockTop": "From the table up to the top of the blank",
+      "jawTop": "From the table up to the top of the jaws",
       "centreX": "Middle of the blank from the middle of the table, X",
       "centreY": "Middle of the blank from the middle of the table, Y",
-      "tableOffset": "Table to the centre of rotation",
-      "viseX": "Width of the vise, along X",
-      "viseY": "Depth of the vise, along Y",
+      "tableOffset": "Table offset, printed in the mill’s guide",
+      "viseX": "Width of the vise, left to right",
+      "viseY": "Depth of the vise, front to back",
       "viseCentreX": "Middle of the vise from the middle of the table, X",
       "viseCentreY": "Middle of the vise from the middle of the table, Y",
-      "stickOut": "Tool sticking out of the holder",
-      "offset": "Tool length offset"
+      "stickOut": "From the nut to the tip of the tool",
+      "offset": "Tool length, as the mill shows it"
     },
     "titles": {
-      "tableOffset": "Find your table’s number",
+      "tableOffset": "Copy a number from the mill’s guide",
       "stockX": "Measure the width of the blank",
       "stockY": "Measure the depth of the blank",
       "stockZ": "Measure the height of the blank",
       "viseX": "Measure the width of the vise",
       "viseY": "Measure the depth of the vise",
-      "viseCentreX": "Is the vise in the middle, left to right?",
-      "viseCentreY": "Is the vise in the middle, front to back?",
-      "jawTop": "Measure how high the jaws are",
-      "stockTop": "Measure how high the blank is",
-      "centreX": "Where is the blank, left to right?",
-      "centreY": "Where is the blank, front to back?",
+      "viseCentreX": "Measure from the table’s edge to the vise, left and right",
+      "viseCentreY": "Measure from the table’s edge to the vise, front and back",
+      "jawTop": "Measure from the table up to the top of the jaws",
+      "stockTop": "Measure from the table up to the top of the blank",
+      "centreX": "Measure from the vise’s left side to the blank",
+      "centreY": "Measure from the vise’s front to the blank",
       "stickOut": "Measure how far the tool sticks out",
-      "offset": "Find the length of the tool"
+      "offset": "Get the tool’s length from the mill"
     },
     "how": {
       "tableOffset": [],
       "stockX": [
         "Put the blank in front of you the way it will sit in the vise.",
-        "Measure from left to right in two places. Enter the larger number."
+        "Do it in two places. Enter the larger number."
       ],
       "stockY": [
         "Keep the blank the same way round.",
-        "Measure from front to back in two places. Enter the larger number."
+        "Do it in two places. Enter the larger number."
       ],
       "stockZ": [
-        "Measure from the bottom to the top in two places. Enter the larger number."
+        "Do it in two places. Enter the larger number."
       ],
       "viseX": [
         "Keep the blank clamped, because the jaws move.",
-        "Measure the vise from left to right at its widest. Count any screws that stick out."
+        "Measure where the vise is widest. Count any screws that stick out."
       ],
       "viseY": [
-        "Measure the vise from front to back at its widest. Count any screws that stick out."
+        "Measure where the vise is widest. Count any screws that stick out."
       ],
       "viseCentreX": [
         "Measure both gaps along the middle of the table.",
@@ -1133,41 +1133,62 @@
         "If the vise sticks out past the table, enter that gap with a minus."
       ],
       "jawTop": [
-        "Measure from the table itself, not from the bottom of the vise.",
-        "Go to the highest point of the jaws. Count pins or screws that stick up."
+        "Stand the ruler on the table itself, right beside the vise.",
+        "Go up to the highest point of the jaws. Count pins or screws that stick up."
       ],
       "stockTop": [
-        "Measure from the table itself to the top of the clamped blank."
+        "Lay something straight and flat on the blank, so that it sticks out past the vise.",
+        "Stand the ruler on the table itself, and measure up to its underside."
       ],
       "centreX": [
-        "Measure from the left side of the vise to the left side of the blank.",
         "If the blank sticks out past the vise, enter the gap with a minus."
       ],
       "centreY": [
-        "Measure from the front of the vise to the front of the blank.",
         "If the blank sticks out past the vise, enter the gap with a minus."
       ],
       "stickOut": [
-        "Measure from the nut to the tip. The edges are sharp, so touch them lightly with the calipers."
+        "The edges are sharp, so touch them lightly with the calipers."
       ],
       "offset": []
     },
+    "points": {
+      "with": { "calipers": "Measure with the calipers:", "ruler": "Measure with a ruler:" },
+      "stockX": { "with": "calipers", "at": ["The left side of the blank", "The right side of the blank"] },
+      "stockY": { "with": "calipers", "at": ["The front of the blank", "The back of the blank"] },
+      "stockZ": { "with": "calipers", "at": ["The bottom of the blank", "The top of the blank"] },
+      "viseX": { "with": "calipers", "at": ["The left side of the vise", "The right side of the vise"] },
+      "viseY": { "with": "calipers", "at": ["The front of the vise", "The back of the vise"] },
+      "viseCentreX": { "with": "ruler", "at": ["The left edge of the table", "The left side of the vise", "The right side of the vise", "The right edge of the table"] },
+      "viseCentreY": { "with": "ruler", "at": ["The front edge of the table", "The front of the vise", "The back of the vise", "The back edge of the table"] },
+      "jawTop": { "with": "ruler", "at": ["The top of the table", "The top of the jaws"] },
+      "stockTop": { "with": "ruler", "at": ["The top of the table", "The top of the blank"] },
+      "centreX": { "with": "calipers", "at": ["The left side of the vise", "The left side of the blank"] },
+      "centreY": { "with": "calipers", "at": ["The front of the vise", "The front of the blank"] },
+      "stickOut": { "with": "calipers", "at": ["The end of the nut, where the tool comes out", "The tip of the tool"] },
+      "block": { "with": "calipers", "at": ["The bottom of the block, on the table", "The top of the block, under the tool"] }
+    },
+    "expected": {
+      "vise": "The vise that comes with the mill is {n} here, on its adapter plate. That is from {source}. Yours can differ.",
+      "stockTop": "In the vise that comes with the mill, a blank this high ends at about {n}.",
+      "through": "The maker wants the tool to go through the whole collet, which is {length} mm long. This tool may then stick out {n} at most."
+    },
+    "aboutOffset": "There is nothing to measure here. The maker measured it for you: how high the line that the table tilts around lies above the table. It differs a little for every mill, and the mill can’t tell the app.",
     "readings": {
-      "tableLeft": "Gap on the left",
-      "tableRight": "Gap on the right",
-      "tableFront": "Gap at the front",
-      "tableBack": "Gap at the back",
-      "blankLeft": "Vise to blank, on the left",
-      "blankFront": "Vise to blank, at the front",
-      "block": "Height of the block",
-      "touch": "Z on the mill’s screen"
+      "tableLeft": "A to B, on the left",
+      "tableRight": "C to D, on the right",
+      "tableFront": "A to B, at the front",
+      "tableBack": "C to D, at the back",
+      "blankLeft": "A to B, on the left",
+      "blankFront": "A to B, at the front",
+      "block": "Height of the block, A to B",
+      "touch": "Z on the mill’s screen, with the tip touching the block"
     },
     "worked": {
       "viseCentreX": "The middle of the vise is {n} mm {side} of the middle of the table.",
       "viseCentreY": "The middle of the vise is {n} mm {side} the middle of the table.",
       "centreX": "The middle of the blank is {n} mm {side} of the middle of the table.",
       "centreY": "The middle of the blank is {n} mm {side} the middle of the table.",
-      "offset": "The tool length offset is {n}."
+      "offset": "The tool’s length for the mill is {n}."
     },
     "side": {
       "x": [
@@ -1200,7 +1221,7 @@
     "unitsLabel": "Unit of {of}",
     "unitOf": {
       "calipers": "your calipers",
-      "paper": "this number",
+      "paper": "the number in the guide",
       "screen": "the mill’s screen"
     },
     "doubts": {
@@ -1224,7 +1245,7 @@
     "tool": {
       "holder": "Tool holder",
       "number": "Tool number on the mill",
-      "probed": "The number the mill shows",
+      "probed": "New number in the row of tool {number}, on the mill’s screen",
       "offsetNote": "Usually a minus number.",
       "enterRow": "Now enter {n}, with its minus or plus, as the length of tool {number} on the mill.",
       "checkRow": "Check that the mill has this length in the row of tool {number}.",
@@ -1258,14 +1279,20 @@
         "viseY": "Depth",
         "jawTop": "Height",
         "stockTop": "Height",
-        "tableOffset": "Your table’s number",
         "stickOut": "Sticks out",
         "gap": "Gap",
         "diameter": "Diameter",
         "length": "Length",
         "block": "Height"
       },
-      "tilts": "The table tilts around this line",
+      "copy": "Copy this number",
+      "above": "Seen from above",
+      "inGuide": "Near the back of the printed guide",
+      "screen": "The mill’s screen",
+      "toolOffsets": "Tool offsets",
+      "row": "Tool {n}",
+      "shown": "?",
+      "straight": "Something straight",
       "empty": "Nothing on the table",
       "outside": "Handle?",
       "toolSide": "Front, where the tool is",
@@ -1287,11 +1314,11 @@
       "open": "Measure every number of each piece, or remove it.",
       "around": "The planner doesn’t steer around these pieces. The simulator checks them, and you can’t save gcode that hits one.",
       "values": {
-        "x": "Width, along X",
-        "y": "Depth, along Y",
-        "top": "Table to its highest point",
-        "centreX": "Its middle from the middle of the table, X",
-        "centreY": "Its middle from the middle of the table, Y"
+        "x": "1. Its width, left to right",
+        "y": "2. Its depth, front to back",
+        "top": "3. From the table up to its highest point",
+        "left": "4. From the left edge of the table to its left side",
+        "front": "5. From the front edge of the table to its front"
       }
     },
     "bar": {
@@ -1309,14 +1336,20 @@
       "values": {
         "stockX": "Diameter of the bar",
         "stockZ": "Length of the bar",
-        "stockTop": "Table to the top of the bar",
-        "jawTop": "Table to the top of the collet nut"
+        "stockTop": "From the table up to the top of the bar",
+        "jawTop": "From the table up to the top of the collet nut"
       },
       "titles": {
         "stockX": "Measure the diameter of the bar",
         "stockZ": "Measure how long the bar is",
-        "jawTop": "Measure how high the collet nut is",
-        "stockTop": "Measure how high the bar is"
+        "jawTop": "Measure from the table up to the top of the collet nut",
+        "stockTop": "Measure from the table up to the top of the bar"
+      },
+      "points": {
+        "stockX": { "with": "calipers", "at": ["One side of the bar", "The opposite side"] },
+        "stockZ": { "with": "calipers", "at": ["One end of the bar", "The other end"] },
+        "jawTop": { "with": "ruler", "at": ["The top of the table", "The highest point of the tightened nut"] },
+        "stockTop": { "with": "ruler", "at": ["The top of the table", "The top of the bar"] }
       },
       "how": {
         "stockX": [

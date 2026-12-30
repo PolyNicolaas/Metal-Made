@@ -300,3 +300,22 @@ button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
 .drawing .turn { fill: none; stroke: var(--act); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
 .drawing .on-orange { fill: #10131a; }
 .drawing .quiet { fill: var(--soft); }
+.mark circle { fill: light-dark(#b3261e, #ff9a8f); stroke: light-dark(#fff, #14151c); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.drawing .mark text { fill: light-dark(#fff, #14151c); font-weight: 700; }
+.gauge polygon { fill: light-dark(#f7f8fa, #c9ccd6); stroke: light-dark(#4d566b, #14151c); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.drawing .tick { stroke: #4d566b; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.paper { fill: #fff; stroke: #7a8296; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.paper.this { fill: #ffd9ad; stroke: #d06a10; stroke-width: 2px; }
+.drawing .on-paper { fill: #10131a; }
+.points p { margin: 0; }
+.points ul { list-style: none; margin: 6px 0 12px; padding: 0; }
+.points li { margin: 4px 0; }
+.points b { display: inline-grid; place-content: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: light-dark(#b3261e, #ff9a8f); color: light-dark(#fff, #14151c); font-size: 14px; }
+.straight { fill: light-dark(#f7f8fa, #c9ccd6); stroke: light-dark(#4d566b, #14151c); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.drawing .strong { font-weight: 700; }
+.drawing .small { font-size: 0.72em; }
+.top { stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.top.steel { fill: light-dark(#d3d8e3, #4a5068); stroke: #7a8296; }
+.top.held { fill: light-dark(#98a0ba, #6b7390); stroke: #4d566b; }
+.top.stock { fill: #f0e4c3; stroke: #8a7446; }
+.top.taken { fill: light-dark(#f28a2a, #e98326); stroke: light-dark(#a84a00, #ffc78f); }
