@@ -1246,8 +1246,33 @@
       "tool": "Tool",
       "holder": "Holder",
       "block": "Block",
-      "centre": "Centre of rotation",
-      "unknown": "?",
+      "nut": "Nut",
+      "probe": "Probe",
+      "collet": "Collet nut",
+      "bar": "Bar",
+      "sizes": {
+        "stockX": "Width",
+        "stockY": "Depth",
+        "stockZ": "Height",
+        "viseX": "Width",
+        "viseY": "Depth",
+        "jawTop": "Height",
+        "stockTop": "Height",
+        "tableOffset": "Your table’s number",
+        "stickOut": "Sticks out",
+        "gap": "Gap",
+        "diameter": "Diameter",
+        "length": "Length",
+        "block": "Height"
+      },
+      "tilts": "The table tilts around this line",
+      "empty": "Nothing on the table",
+      "outside": "Handle?",
+      "toolSide": "Front, where the tool is",
+      "seen": {
+        "front": "Seen from the front",
+        "right": "Seen from the right side"
+      },
       "note": "Drawn from your numbers and the guesses."
     },
     "extras": {

@@ -13,18 +13,16 @@ const WIDE = settings.drawing.wide; // a screen has more room sideways
 const TICK = settings.drawing.tick;
 
 /** A drawing in millimetres around what matters, with room for words. */
-export function Drawing({ frame: [x0, y0, x1, y1], children }: { frame: Frame; children: (size: number) => ReactNode }) {
+export function Drawing({ frame: [x0, y0, x1, y1], letter = LETTER, children }: { frame: Frame; /** The height of its words, of its size. */ letter?: number; children: (size: number) => ReactNode }) {
   const size = Math.max((x1 - x0) / WIDE, y1 - y0);
   const edge = size * EDGE;
   return (
-    <svg viewBox={`${x0 - 1.6 * edge} ${-y1 - edge} ${x1 - x0 + 3.2 * edge} ${y1 - y0 + 2 * edge}`} role="img" aria-label={t.label} style={{ '--letter': size * LETTER } as CSSProperties}>
+    <svg viewBox={`${x0 - 1.6 * edge} ${-y1 - edge} ${x1 - x0 + 3.2 * edge} ${y1 - y0 + 2 * edge}`} role="img" aria-label={t.label} style={{ '--letter': size * letter } as CSSProperties}>
       {children(size)}
     </svg>
   );
 }
 
-export const Box = ({ of: [x0, y0, x1, y1], kind }: { of: Frame; kind: string }) => <rect className={`shape ${kind}`} x={x0} y={-y1} width={Math.max(0, x1 - x0)} height={Math.max(0, y1 - y0)} />;
-export const Disc = ({ of: [x0, y0, x1, y1], kind }: { of: Frame; kind: string }) => <circle className={`shape ${kind}`} cx={(x0 + x1) / 2} cy={-(y0 + y1) / 2} r={(x1 - x0) / 2} />;
 export const Word = ({ at: [x, y], children, kind }: { at: Pair; children: string; kind?: string }) => (
   <text x={x} y={-y} className={kind}>
     {children}

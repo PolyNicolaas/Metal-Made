@@ -1,20 +1,17 @@
-import { isRound, type Solid } from '@metal-made/catalog';
+import { isRound } from '@metal-made/catalog';
 import type { Job, SettledJob, SetupStep } from '@metal-made/job';
 import text from '../config/text.json';
 import settings from '../config/viewer.json';
 import type { ReadFrom, Units } from '../job/use-units';
-import { Box, Disc, Drawing, EDGE, LETTER, Line, Size, Word, type Frame } from './drawing';
+import { Drawing, Line, Word, type Pair } from './drawing';
+import { around, bodiesOf, line, middleOf, nameOfTable, outline, seen, Shape, Span, StandingTool, tableOf, underNut, type Body, type Spot, type View } from './Scene';
 import { readFrom } from './setup-words';
+import { Arrow } from './solid';
 
 const t = text.setup.picture;
-const JAW_WALL = settings.drawing.jawWall; // of the vise's width, only for the drawing
-
-/** Left, front, right and back of the table's top, and how thick it is. */
-export function tableFrame(table: Solid): { top: Frame; thick: number; round: boolean } {
-  if (table.shape === 'box') return { top: [table.min[0], table.min[1], table.max[0], table.max[1]], thick: table.max[2] - table.min[2], round: false };
-  const r = table.radius;
-  return { top: [-r, -r, r, r], thick: table.to - table.from, round: true };
-}
+const S = settings.scene;
+const CORNER: View = { side: 'front' };
+const STRAIGHT: View = { side: 'front', straight: true };
 
 interface Props {
   step: SetupStep;
@@ -25,10 +22,10 @@ interface Props {
   touching: boolean;
 }
 
-/** Shows what to measure, drawn from the job's own numbers, so a wrong one looks wrong. */
+/** Shows what to measure, drawn from the job's own numbers, so a wrong one looks wrong. Orange is what the step is about. */
 export function SetupPicture(props: Props) {
   return (
-    <div className="viewer drawing">
+    <div className="viewer drawing scene">
       {pictureOf(props)}
       <p className="note">{t.note}</p>
     </div>
@@ -37,82 +34,58 @@ export function SetupPicture(props: Props) {
 
 function pictureOf(props: Props) {
   const { step } = props;
-  if (step.kind === 'fit' || (step.kind === 'measure-tool' && step.key === 'stickOut')) return <ToolPicture {...props} at={step.tool} />;
-  if (step.kind === 'measure-tool') return !props.touching ? <ToolPicture {...props} at={step.tool} /> : <TouchPicture {...props} at={step.tool} />;
-  if (step.kind === 'task') return step.task !== 'ready' && step.task !== 'clamp' ? <FromAbove {...props} /> : <FromFront {...props} />;
-  return ['tableOffset', 'stockZ', 'jawTop', 'stockTop'].includes(step.key) ? <FromFront {...props} /> : <FromAbove {...props} />;
+  if (step.kind === 'fit') return <ToolPicture {...props} at={step.tool} />;
+  if (step.kind === 'measure-tool') return step.key === 'offset' && props.touching ? <OnBlock {...props} at={step.tool} /> : <ToolPicture {...props} at={step.tool} />;
+  if (step.kind === 'measure' && ['stockX', 'stockY', 'stockZ'].includes(step.key)) return <BlankPicture {...props} />;
+  if (step.kind === 'task' ? step.task === 'ready' : step.key === 'tableOffset') return <TablePicture {...props} />;
+  return <OnTable {...props} />;
 }
 
-/** A number in the unit the person measures in, or a question mark while it is open. */
-function label({ units }: Props, from: ReadFrom, value: number | null) {
-  return value === null ? t.unknown : units.show(value, units.unit(from));
+/** What is measured, and once there is a number, that number in the unit the person measures in. */
+function label({ units }: Props, name: keyof typeof t.sizes, from: ReadFrom, value: number | null) {
+  return value === null ? t.sizes[name] : units.show(value, units.unit(from));
 }
 
-function FromAbove(props: Props) {
+/** The blank as it lies in front of the person. */
+function BlankPicture(props: Props) {
   const { step, job, settled } = props;
-  const { measured: m, mill } = settled;
-  const { top, round } = tableFrame(mill.shapes.table);
+  const { measured: m, bar } = settled;
   const key = step.kind === 'measure' ? step.key : null;
-  const alone = key === 'stockX' || key === 'stockY'; // the blank is still in the person's hands
-  const vise: Frame = [m.viseCentreX - m.viseX / 2, m.viseCentreY - m.viseY / 2, m.viseCentreX + m.viseX / 2, m.viseCentreY + m.viseY / 2];
-  const [cx, cy] = alone ? [0, 0] : [m.centreX, m.centreY];
-  const blank: Frame = [cx - m.stockX / 2, cy - m.stockY / 2, cx + m.stockX / 2, cy + m.stockY / 2];
-  const bare = step.kind === 'task' && step.task !== 'extras';
-  const pieces = job.clamps.map(({ x, y, centreX, centreY }): Frame | null => (x === null || y === null || centreX === null || centreY === null ? null : [centreX - x / 2, centreY - y / 2, centreX + x / 2, centreY + y / 2]));
-  const shown = alone ? [blank] : [top, vise, ...(bare ? [] : [blank]), ...pieces.filter((p) => p !== null)];
-  const frame = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...shown.map((f) => f[i]!))) as unknown as Frame;
-  const say = (value: number | null) => label(props, readFrom(step), value);
-  const r = job.readings;
-  const Piece = settled.bar ? Disc : Box;
+  const blank: Body = { from: [0, 0, 0], to: [m.stockX, m.stockY, m.stockZ], round: !!bar };
+  const view = bar ? STRAIGHT : CORNER;
+  const at = (x: number, y: number, z: number) => seen(view, [x, y, z]);
+  const say = (name: keyof typeof t.sizes, value: number | null) => label(props, name, readFrom(step), value);
+  const middle = m.stockY / 2; // of a bar
   return (
-    <Drawing frame={frame}>
+    <Drawing frame={around(outline(blank, view))} letter={S.letter}>
       {(size) => {
-        const away = size * 0.06;
-        const words = size * EDGE * 0.45;
-        const across = (f: Frame, value: number | null) => (
-          <Size from={[f[0], f[3]]} to={[f[2], f[3]]} shift={[0, away]} size={size}>
-            {say(value)}
-          </Size>
-        );
-        const deep = (f: Frame, value: number | null) => (
-          <Size from={[f[2], f[1]]} to={[f[2], f[3]]} shift={[away, 0]} size={size}>
-            {say(value)}
-          </Size>
-        );
+        const away = size * S.beside;
         return (
           <>
-            {!alone && (round ? <circle className="shape table" r={top[2]} /> : <Box of={top} kind="table" />)}
-            {!alone && <Piece of={vise} kind="vise" />}
-            {!bare && <Piece of={blank} kind="blank" />}
-            {!alone && pieces.map((p, i) => p && <g key={i}><Box of={p} kind="vise" /><Word at={[(p[0] + p[2]) / 2, (p[1] + p[3]) / 2]}>{String(i + 1)}</Word></g>)}
-            {!alone && (
-              <>
-                <Line from={[top[0], 0]} to={[top[2], 0]} kind="centre" />
-                <Line from={[0, top[1]]} to={[0, top[3]]} kind="centre" />
-              </>
+            <Shape of={blank} view={view} kind="taken" />
+            <Word at={at(m.stockX / 2, 0, m.stockZ / 2)} kind="on-orange">
+              {bar ? t.bar : t.blank}
+            </Word>
+            {key === 'stockX' && !bar && (
+              <Span from={at(0, 0, 0)} to={at(m.stockX, 0, 0)} shift={[0, -away]} size={size} words="below">
+                {say('stockX', job.measured.stockX)}
+              </Span>
             )}
-            {key === 'stockX' && across(blank, job.measured.stockX)}
-            {key === 'stockY' && deep(blank, job.measured.stockY)}
-            {key === 'viseX' && across(vise, job.measured.viseX)}
-            {key === 'viseY' && deep(vise, job.measured.viseY)}
-            {key === 'viseCentreX' && (
-              <>
-                <Size from={[top[0], 0]} to={[vise[0], 0]} size={size}>{say(r.tableLeft)}</Size>
-                <Size from={[vise[2], 0]} to={[top[2], 0]} size={size}>{say(r.tableRight)}</Size>
-              </>
+            {key === 'stockX' && bar && (
+              <Span from={at(0, middle, m.stockZ)} to={at(m.stockX, middle, m.stockZ)} shift={[0, away * 2.4]} size={size} words="above">
+                {say('diameter', job.measured.stockX)}
+              </Span>
             )}
-            {key === 'viseCentreY' && (
-              <>
-                <Size from={[0, top[1]]} to={[0, vise[1]]} size={size}>{say(r.tableFront)}</Size>
-                <Size from={[0, vise[3]]} to={[0, top[3]]} size={size}>{say(r.tableBack)}</Size>
-              </>
+            {key === 'stockY' && (
+              <Span from={at(m.stockX, 0, 0)} to={at(m.stockX, m.stockY, 0)} shift={[away * 0.6, -away * 0.8]} size={size} words="right">
+                {say('stockY', job.measured.stockY)}
+              </Span>
             )}
-            {key === 'centreX' && <Size from={[vise[0], cy]} to={[blank[0], cy]} size={size}>{say(r.blankLeft)}</Size>}
-            {key === 'centreY' && <Size from={[cx, vise[1]]} to={[cx, blank[1]]} size={size}>{say(r.blankFront)}</Size>}
-            <Word at={[(frame[0] + frame[2]) / 2, frame[1] - words]}>{t.front}</Word>
-            {!alone && <Word at={[(frame[0] + frame[2]) / 2, frame[3] + words]}>{t.back}</Word>}
-            <Word at={[frame[0] - 1.7 * words, (frame[1] + frame[3]) / 2]}>{t.left}</Word>
-            {!alone && key !== 'viseY' && <Word at={[frame[2] + 1.7 * words, (frame[1] + frame[3]) / 2]}>{t.right}</Word>}
+            {key === 'stockZ' && (
+              <Span from={at(0, bar ? middle : 0, 0)} to={at(0, bar ? middle : 0, m.stockZ)} shift={[-away, 0]} size={size} words="left">
+                {say(bar ? 'length' : 'stockZ', job.measured.stockZ)}
+              </Span>
+            )}
           </>
         );
       }}
@@ -120,88 +93,34 @@ function FromAbove(props: Props) {
   );
 }
 
-function FromFront(props: Props) {
+/** The bare table, and the line it tilts around. */
+function TablePicture(props: Props) {
   const { step, job, settled } = props;
-  const { measured: m, mill } = settled;
-  const { top, thick } = tableFrame(mill.shapes.table);
-  const key = step.kind === 'measure' ? step.key : null;
-  const alone = key === 'stockZ';
-  const bare = key === 'tableOffset' || (step.kind === 'task' && step.task === 'ready');
-  const { bar } = settled;
-  const under = alone ? 0 : m.stockTop - m.stockZ;
-  const cx = alone ? 0 : m.centreX;
-  const blank: Frame = [cx - m.stockX / 2, under, cx + m.stockX / 2, under + m.stockZ];
-  const [left, right] = [m.viseCentreX - m.viseX / 2, m.viseCentreX + m.viseX / 2];
-  const wall = m.viseX * JAW_WALL;
-  const table: Frame = [top[0], -thick, top[2], 0];
-  const centre = m.tableOffset;
-  const frame: Frame = alone ? blank : [Math.min(top[0], left), bar && !bare ? Math.min(-thick, under) : -thick, Math.max(top[2], right), bare ? Math.max(centre, thick) : Math.max(blank[3], m.jawTop, centre)];
-  const say = (value: number | null) => label(props, readFrom(step), value);
+  const table = tableOf(settled);
+  const offset = settled.measured.tableOffset;
+  const asks = step.kind === 'measure';
+  const at = (x: number, y: number, z: number) => seen(STRAIGHT, [x, y, z]);
+  const end = table.to[0] * S.axis;
+  // three quarters of a turn around the end of the line
+  const turn = Array.from({ length: S.smooth }, (_, i) => (i / S.smooth) * 1.5 * Math.PI).map((a): Pair => [end - (S.turn / 3) * Math.cos(a), at(0, 0, offset)[1] + S.turn * Math.sin(a)]);
+  const [last, tip] = [turn.at(-4)!, turn.at(-1)!];
   return (
-    <Drawing frame={frame}>
-      {(size) => {
-        const away = size * 0.06;
-        return (
-          <>
-            {!alone && <Box of={table} kind="table" />}
-            {!alone && !bare && bar && <Box of={[left, 0, right, m.jawTop]} kind="vise" />}
-            {!alone && !bare && !bar && (
-              <>
-                <Box of={[left, 0, right, Math.max(0, Math.min(under, m.jawTop))]} kind="vise" />
-                <Box of={[left, 0, Math.min(left + wall, blank[0]), m.jawTop]} kind="vise" />
-                <Box of={[Math.max(right - wall, blank[2]), 0, right, m.jawTop]} kind="vise" />
-              </>
-            )}
-            {!bare && <Box of={blank} kind="blank" />}
-            {!alone && mill.turning.length > 0 && bare && (
-              <>
-                <Line from={[top[0], centre]} to={[top[2], centre]} kind="centre" />
-                <Word at={[0, centre + size * LETTER]}>{t.centre}</Word>
-              </>
-            )}
-            {!alone && <Word at={[bar && !bare ? (top[0] + blank[0]) / 2 : 0, -thick / 2]}>{t.table}</Word>}
-            {key === 'tableOffset' && <Size from={[0, 0]} to={[0, centre]} size={size}>{say(job.measured.tableOffset)}</Size>}
-            {key === 'stockZ' && <Size from={[blank[2], blank[1]]} to={[blank[2], blank[3]]} shift={[away, 0]} size={size}>{say(job.measured.stockZ)}</Size>}
-            {key === 'jawTop' && <Size from={[right, 0]} to={[right, m.jawTop]} shift={[away, 0]} size={size}>{say(job.measured.jawTop)}</Size>}
-            {key === 'stockTop' && <Size from={[right, 0]} to={[right, m.stockTop]} shift={[away, 0]} size={size}>{say(job.measured.stockTop)}</Size>}
-          </>
-        );
-      }}
-    </Drawing>
-  );
-}
-
-/** A tool in its holder, with the tip at a height. */
-export function ToolShape({ settled, at, tip }: { settled: SettledJob; at: number; tip: number }) {
-  const { tool, holder, measured } = settled.tools[at]!;
-  const [r, shank, wide] = [tool.diameter.value / 2, tool.shankDiameter.value / 2, holder.nutRadius.value];
-  const nut = tip + measured.stickOut;
-  const cutting = Math.min(tool.cuttingLength.value, measured.stickOut);
-  return (
-    <>
-      <Box of={[-wide, nut, wide, nut + holder.length.value]} kind="holder" />
-      <Box of={[-shank, tip + cutting, shank, nut]} kind="tool" />
-      {isRound(tool) && <circle className="shape tool" cy={-(tip + r)} r={r} />}
-      <Box of={[-r, isRound(tool) ? tip + r : tip, r, tip + cutting]} kind="tool" />
-    </>
-  );
-}
-
-function ToolPicture(props: Props & { at: number }) {
-  const { step, job, settled, at } = props;
-  const { holder, tool, measured } = settled.tools[at]!;
-  const wide = holder.nutRadius.value;
-  return (
-    <Drawing frame={[-wide * 2.4, 0, wide * 2.4, measured.stickOut + holder.length.value]}>
+    <Drawing frame={around([...outline(table, STRAIGHT), ...(asks ? [at(-end, 0, offset), ...turn] : [])])} letter={S.letter}>
       {(size) => (
         <>
-          <ToolShape settled={settled} at={at} tip={0} />
-          <Word at={[-wide - size * 0.17, measured.stickOut + holder.length.value / 2]}>{t.holder}</Word>
-          <Word at={[-tool.shankDiameter.value / 2 - size * 0.13, measured.stickOut / 2]}>{t.tool}</Word>
-          {step.kind === 'measure-tool' && step.key === 'stickOut' && (
-            <Size from={[0, 0]} to={[0, measured.stickOut]} shift={[wide + size * 0.03, 0]} size={size}>
-              {label(props, readFrom(step), job.tools[at]!.measured.stickOut)}
-            </Size>
+          <Shape of={table} view={STRAIGHT} kind="steel" />
+          <Word at={nameOfTable(table, STRAIGHT)}>{t.table}</Word>
+          {!asks && <Word at={at(0, 0, 0)}>{t.empty}</Word>}
+          {asks && (
+            <>
+              <Line from={at(-end, 0, offset)} to={at(end, 0, offset)} kind="axis" />
+              <polyline className="turn" points={line(turn)} />
+              <Arrow from={last} to={[tip[0] + (tip[0] - last[0]) * 0.8, tip[1] + (tip[1] - last[1]) * 0.8]} size={S.head * 0.8} />
+              <Word at={[0, at(0, 0, offset)[1] + size * S.letter]}>{t.tilts}</Word>
+              <Span from={at(0, 0, 0)} to={at(0, 0, offset)} size={size} words="right">
+                {label(props, 'tableOffset', readFrom(step), job.measured.tableOffset)}
+              </Span>
+            </>
           )}
         </>
       )}
@@ -209,29 +128,181 @@ function ToolPicture(props: Props & { at: number }) {
   );
 }
 
-/** The tool with its tip on a block that stands on the bare table. */
-function TouchPicture(props: Props & { at: number }) {
-  const { job, settled, at } = props;
-  const { mill, measured, tools } = settled;
-  const { top, thick } = tableFrame(mill.shapes.table);
-  const { block } = job.tools[at]!.readings;
-  const usual = mill.shapes.table.shape === 'cylinder' ? mill.shapes.table.radius : top[2]; // any height will do to draw it
-  const height = block ?? usual;
-  const { stickOut } = tools[at]!.measured;
-  const half = height / 6;
+/** The table with the vise and the blank on it, or with a collet and a bar. */
+function OnTable(props: Props) {
+  const { step, job, settled } = props;
+  const { measured: m, bar } = settled;
+  const key = step.kind === 'measure' ? step.key : null;
+  const task = step.kind === 'task' ? step.task : null;
+  // the gaps between front and back can only be seen from the side
+  const side = key === 'viseCentreY' || key === 'centreY' ? 'right' : 'front';
+  const placing = key !== null && key.toLowerCase().includes('centre');
+  const view: View = { side, straight: placing || task === 'level' || !!bar };
+  const at = (...spot: Spot) => seen(view, spot);
+  const say = (name: keyof typeof t.sizes, value: number | null) => label(props, name, readFrom(step), value);
+
+  const lift = task === 'mount' ? S.lift : 0;
+  const bare = task === 'mount' || task === 'level';
+  const { table, vise, blank, floor } = bodiesOf(settled, lift);
+  const [[vx0, vy0], [vx1, vy1]] = [vise[0]!.from, vise[0]!.to];
+  const [[bx0, by0], [bx1]] = [blank.from, blank.to];
+  const pieces = job.clamps.flatMap(({ x, y, top, centreX, centreY }): Body[] => (x === null || y === null || top === null || centreX === null || centreY === null ? [] : [{ from: [centreX - x / 2, centreY - y / 2, 0], to: [centreX + x / 2, centreY + y / 2, top], round: false }]));
+  const [long, thick] = S.handle as [number, number];
+  const handle: Body[] = task === 'extras' && !pieces.length ? [{ from: [vx1, m.viseCentreY - thick / 2, m.jawTop / 2], to: [vx1 + long, m.viseCentreY + thick / 2, m.jawTop / 2 + thick], round: false }] : [];
+
+  const about = key ? (key.startsWith('stock') ? 'blank' : ['viseX', 'viseY', 'jawTop'].includes(key) ? 'vise' : null) : task === 'clamp' ? 'blank' : task === 'mount' ? 'vise' : null;
+  const [r, front] = [table.to[0], table.from[1]];
+  const far = (p: Body) => (side === 'front' ? (p.from[1] + p.to[1]) / 2 > m.viseCentreY : (p.from[0] + p.to[0]) / 2 < m.viseCentreX);
+  const seenPieces = (behindVise: boolean) => pieces.filter((p) => far(p) === behindVise).map((p, i) => <Shape key={i} of={p} view={view} kind="taken" />);
+
+  /** An orange strip over the bare table, from its edge to the vise, with its size. */
+  const gap = (a: Spot, b: Spot, value: number | null) => {
+    const along = side === 'front' ? [0, S.strip] : [S.strip, 0];
+    const corners = [[a, -1], [b, -1], [b, 1], [a, 1]] as const;
+    return { strip: corners.map(([p, s]) => at(p[0] + s * along[0]!, p[1] + s * along[1]!, 0)), from: at(...a), to: at(...b), value };
+  };
+  const { tableLeft, tableRight, tableFront, tableBack, blankLeft, blankFront } = job.readings;
+  const gaps =
+    key === 'viseCentreX' ? [gap([table.from[0], 0, 0], [vx0, 0, 0], tableLeft), gap([vx1, 0, 0], [r, 0, 0], tableRight)]
+    : key === 'viseCentreY' ? [gap([0, front, 0], [0, vy0, 0], tableFront), gap([0, vy1, 0], [0, table.to[1], 0], tableBack)]
+    : [];
+  // from the edge of the vise to the blank, above the jaw that is in between
+  const inside = key === 'centreX' ? { a: at(vx0, by0, m.jawTop), b: at(bx0, by0, m.jawTop), value: blankLeft } : key === 'centreY' ? { a: at(bx1, vy0, m.jawTop), b: at(bx1, by0, m.jawTop), value: blankFront } : null;
+
+  const frame = around([...outline(table, view), ...vise.flatMap((v) => outline(v, view)), ...(bare ? [] : outline(blank, view)), ...[...pieces, ...handle].flatMap((p) => outline(p, view))]);
+  // where a height starts and ends: at the front corner, or beside the middle of something round
+  const jaws = at(vx0, bar ? m.viseCentreY : vy0, m.jawTop);
+  const [low, high] = [at(vx0, bar ? m.viseCentreY : vy0, 0), at(bx0, bar ? m.centreY : by0, m.stockTop)];
+  const edge = Math.min(low[0], high[0]);
+  const viseEnds = [at(vx0, vy0, 0)[0], at(vx1, vy1, 0)[0]];
+  const flat = (x: number, z: number): Pair => (side === 'front' ? at(x, vy0, z) : at(vx1, x, z));
   return (
-    <Drawing frame={[top[0], -thick, top[2], height + stickOut + tools[at]!.holder.nutRadius.value * 2]}>
+    <Drawing frame={frame} letter={S.letter}>
+      {(size) => {
+        const away = size * S.beside;
+        const words = size * S.letter;
+        return (
+          <>
+            <Shape of={table} view={view} kind="steel" />
+            {gaps.map(({ strip }, i) => (
+              <polygon key={i} className="strip" points={line(strip)} />
+            ))}
+            {seenPieces(true)}
+            {vise.slice(0, 2).map((v, i) => <Shape key={i} of={v} view={view} kind={about === 'vise' ? 'taken' : 'held'} />)}
+            {!bare && <Shape of={blank} view={view} kind={about === 'blank' ? 'taken' : 'stock'} />}
+            {vise[2] && <Shape of={vise[2]} view={view} kind={about === 'vise' ? 'taken' : 'held'} />}
+            {[...handle.map((p, i) => <Shape key={i} of={p} view={view} kind="taken" />), ...seenPieces(false)]}
+
+            {key !== 'viseX' && <Word at={nameOfTable(table, view)}>{t.table}</Word>}
+            {bar ? <Word at={underNut(settled, view, words, lift)}>{t.collet}</Word> : <Word at={flat(side === 'front' ? m.viseCentreX : m.viseCentreY, (side === 'front' ? floor : m.jawTop) / 2 + lift)} kind={about === 'vise' ? 'on-orange' : 'on-steel'}>{t.vise}</Word>}
+            {!bare && <Word at={side === 'front' ? at(m.centreX, by0, (m.jawTop + m.stockTop) / 2) : at(bx1, m.centreY, (m.jawTop + m.stockTop) / 2)} kind={about === 'blank' ? 'on-orange' : 'on-stock'}>{bar ? t.bar : t.blank}</Word>}
+
+            {key === 'viseX' && <Span from={at(vx0, vy0, 0)} to={at(vx1, vy0, 0)} shift={[0, -away * 0.7]} size={size} words="below">{say('viseX', job.measured.viseX)}</Span>}
+            {key === 'viseY' && <Span from={at(vx1, vy0, 0)} to={at(vx1, vy1, 0)} shift={[away * 0.6, -away * 0.5]} size={size} words="right">{say('viseY', job.measured.viseY)}</Span>}
+            {key === 'jawTop' && <Span from={low} to={jaws} shift={[-away, 0]} size={size} words="left">{say('jawTop', job.measured.jawTop)}</Span>}
+            {key === 'stockTop' && (
+              <>
+                <Line from={high} to={[edge, high[1]]} kind="guide" />
+                <Span from={[edge, low[1]]} to={[edge, high[1]]} shift={[-away, 0]} size={size} words="left">{say('stockTop', job.measured.stockTop)}</Span>
+              </>
+            )}
+            {gaps.map(({ from, to, value }, i) => (
+              <Span key={i} from={from} to={to} shift={[0, -S.strip / 2 - away * 0.5]} size={size} words="below">{say('gap', value)}</Span>
+            ))}
+            {inside && (
+              <>
+                <polygon className="strip" points={line([inside.a, inside.b, [inside.b[0], inside.b[1] + S.band], [inside.a[0], inside.a[1] + S.band]])} />
+                <Span from={inside.a} to={inside.b} shift={[0, S.band + away * 0.4]} size={size} words="left">{say('gap', inside.value)}</Span>
+              </>
+            )}
+
+            {task === 'mount' && viseEnds.map((x, i) => <Arrow key={i} from={[x + (i * 2 - 1) * S.head, S.lift + S.arrow]} to={[x + (i * 2 - 1) * S.head, S.lift]} size={S.head} />)}
+            {task === 'clamp' && !bar && (
+              <>
+                <Arrow from={at(vx0 - S.arrow, vy0, m.jawTop / 2)} to={at(vx0 - 1, vy0, m.jawTop / 2)} size={S.head} />
+                <Arrow from={middleOf(at(vx1 + S.arrow, vy0, m.jawTop / 2), at(vx1 + S.arrow, vy1, m.jawTop / 2))} to={middleOf(at(vx1 + 1, vy0, m.jawTop / 2), at(vx1 + 1, vy1, m.jawTop / 2))} size={S.head} />
+              </>
+            )}
+            {handle[0] && <Word at={[at(...handle[0].to)[0] + words * 0.5, at(...handle[0].to)[1]]} kind="aside">{t.outside}</Word>}
+            {(task === 'level' || key === 'viseCentreX' || key === 'centreX') && (
+              <>
+                <Word at={[frame[0] - words * 0.4, -words * 0.2]} kind="before">{t.left}</Word>
+                <Word at={[frame[2] + words * 0.4, 0]} kind="aside">{t.right}</Word>
+              </>
+            )}
+            {side === 'right' && (
+              <>
+                <Word at={[frame[0] - words * 0.4, 0]} kind="before">{t.front}</Word>
+                <Word at={[frame[2] + words * 0.4, 0]} kind="aside">{t.back}</Word>
+              </>
+            )}
+            {task === 'level' && <Word at={[(frame[0] + frame[2]) / 2, frame[3] + words]}>{t.back}</Word>}
+            <Word at={[(frame[0] + frame[2]) / 2, frame[1] - words]} kind={task === 'level' ? 'where' : 'quiet'}>{task === 'level' ? t.toolSide : t.seen[side]}</Word>
+          </>
+        );
+      }}
+    </Drawing>
+  );
+}
+
+/** A tool in its holder: put in, measured from the nut, or touched by the mill's probe. */
+function ToolPicture(props: Props & { at: number }) {
+  const { step, job, settled, at } = props;
+  const tool = settled.tools[at]!;
+  const { holder, measured } = tool;
+  const wide = holder.nutRadius.value;
+  const long = holder.length.value;
+  const probing = step.kind === 'measure-tool' && step.key === 'offset';
+  const low = probing ? -S.lift : 0;
+  const nut = measured.stickOut;
+  return (
+    <Drawing frame={[-wide * 2.4, low, wide * 2.4, nut + long * S.holderShown]} letter={S.letter}>
+      {(size) => {
+        const left = -wide - size * S.letter * 0.5;
+        return (
+          <>
+            <StandingTool of={tool} at={[0, 0]} round={isRound(tool.tool)} />
+            <Word at={[left, nut + (long * (S.holderShown + S.nut)) / 2]} kind="before">{t.holder}</Word>
+            <Word at={[left, nut + (long * S.nut) / 2]} kind="before">{t.nut}</Word>
+            <Word at={[left, nut / 2]} kind="before">{t.tool}</Word>
+            {step.kind === 'fit' && <Arrow from={[wide, 0]} to={[wide, nut * 0.8]} size={S.head} />}
+            {probing && <Shape of={{ from: [-wide / 2, -wide / 2, low], to: [wide / 2, wide / 2, -2], round: true }} view={CORNER} kind="taken" />}
+            {probing && <Word at={[left, low / 2]} kind="before">{t.probe}</Word>}
+            {step.kind === 'measure-tool' && step.key === 'stickOut' && (
+              <Span from={[0, 0]} to={[0, nut]} shift={[wide + size * 0.03, 0]} size={size} words="right">
+                {label(props, 'stickOut', readFrom(step), job.tools[at]!.measured.stickOut)}
+              </Span>
+            )}
+          </>
+        );
+      }}
+    </Drawing>
+  );
+}
+
+/** The tool with its tip on a block that stands on the bare table. */
+function OnBlock(props: Props & { at: number }) {
+  const { job, settled, at } = props;
+  const table = tableOf(settled);
+  const { block } = job.tools[at]!.readings;
+  const height = block ?? table.to[0]; // any height will do to draw it
+  const half = height / 6;
+  const tool = settled.tools[at]!;
+  const top = height + tool.measured.stickOut + tool.holder.length.value * S.nut;
+  const body: Body = { from: [-half, -half, 0], to: [half, half, height], round: false };
+  return (
+    <Drawing frame={around([...outline(table, CORNER), [0, top]])} letter={S.letter}>
       {(size) => (
         <>
-          <Box of={[top[0], -thick, top[2], 0]} kind="table" />
-          <Box of={[-half, 0, half, height]} kind="block" />
-          <ToolShape settled={settled} at={at} tip={height} />
-          {mill.turning.length > 0 && <Line from={[top[0], measured.tableOffset]} to={[top[2], measured.tableOffset]} kind="centre" />}
-          {mill.turning.length > 0 && <Word at={[-half - size * 0.03, measured.tableOffset + size * LETTER]} kind="before">{t.centre}</Word>}
-          <Word at={[0, -thick / 2]}>{t.table}</Word>
-          <Size from={[half, 0]} to={[half, height]} shift={[size * 0.06, 0]} size={size}>
-            {`${t.block}: ${label(props, 'calipers', block)}`}
-          </Size>
+          <Shape of={table} view={CORNER} kind="steel" />
+          <Shape of={body} view={CORNER} kind="taken" />
+          <StandingTool of={tool} at={[0, height]} round={isRound(tool.tool)} />
+          <Word at={nameOfTable(table, CORNER)}>{t.table}</Word>
+          <Word at={[half + size * 0.05, height * 0.8]} kind="aside">{t.block}</Word>
+          <Word at={[tool.tool.diameter.value + size * 0.02, height + tool.measured.stickOut / 2]} kind="aside">{t.tool}</Word>
+          <Span from={seen(CORNER, [-half, -half, 0])} to={seen(CORNER, [-half, -half, height])} shift={[-size * S.beside, 0]} size={size} words="left">
+            {label(props, 'block', 'calipers', block)}
+          </Span>
         </>
       )}
     </Drawing>
