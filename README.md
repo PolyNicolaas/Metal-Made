@@ -148,7 +148,7 @@ On Plan, the person chooses between a block in the vise and a round bar in a fix
 
 Setup asks for one small thing per screen, in the order it is done on the mill: the mill, the tools, the blank, the vise, and where the blank sits. The list of all steps shows what is still a guess, and lets the person go back to any number.
 
-- Each screen has a drawing made from the job's own numbers, so a wrong one looks wrong.
+- Each screen has a drawing made from the job's own numbers, so a wrong one looks wrong. The table, the vise and the blank are solid shapes with their names on them (`Scene.tsx` in `apps/web/src/screens`), seen a little from above, and orange is what the step is about. Gaps are drawn straight on, from the front or from the right side, so that both ends of a gap can be seen. The drawings for touching off under Make use the same shapes.
 - Numbers that are hard to measure, such as the middle of the blank, are worked out from gaps that calipers can reach. They follow when a number they depend on is corrected, and are never worked out from a guess.
 - Every length can be entered in mm or inch. The job keeps millimetres. Setup warns when a number looks like the other unit, when the part doesn't fit in the blank and when the jaws don't hold it.
 - The vise is one box. The last step at the vise asks for whatever sticks out further, such as clamps, screws and handles, each as a box of its own. The planner doesn't steer around those, but the simulator checks them and stops a job that hits one. The step has to be done again for every blank.

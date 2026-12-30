@@ -7,7 +7,8 @@
   "arrows": { "length": 62, "thick": 2, "head": { "radius": 6, "length": 15 }, "label": 26, "gap": 12, "labelPixels": 128, "sweep": 100 },
   "seeThrough": 0.45,
   "glow": 0.5,
-  "drawing": { "letter": 0.075, "edge": 0.17, "wide": 1.5, "tick": 0.018, "jawWall": 0.16, "arrow": 0.16, "arrowHead": 0.035 },
+  "drawing": { "letter": 0.075, "edge": 0.17, "wide": 1.5, "tick": 0.018, "jawWall": 0.16 },
+  "scene": { "smooth": 72, "yaw": 25, "pitch": 25, "strip": 5, "lift": 18, "beside": 0.07, "letter": 0.075, "band": 4, "nut": 0.3, "body": 0.82, "holderShown": 0.75, "handle": [16, 5], "axis": 1.25, "turn": 9, "tableShown": 14, "arrow": 14, "head": 5, "skin": 1.5 },
   "solid": { "away": [0.4, 0.3], "flat": 0.26, "flutes": 2, "lean": 1.5, "groove": 0.3 },
   "sketch": {
     "aspect": 1.75, "samples": 160, "most": 60, "hair": 0.0001,

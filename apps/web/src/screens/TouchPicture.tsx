@@ -1,14 +1,15 @@
-import { inFromEdge, touchOff, type SettledJob } from '@metal-made/job';
+import { isRound } from '@metal-made/catalog';
+import { inFromEdge, touchOff, type SettledJob, type TouchKey } from '@metal-made/job';
 import text from '../config/text.json';
 import settings from '../config/viewer.json';
 import type { Units } from '../job/use-units';
-import { Box, Disc, Drawing, LETTER, Line, Word, type Frame, type Pair } from './drawing';
+import { Drawing, Word, type Pair } from './drawing';
 import type { MillStep } from './mill-steps';
-import { tableFrame, ToolShape } from './SetupPicture';
+import { around, bodiesOf, nameOfTable, outline, seen, Shape, StandingTool, type Body, type View } from './Scene';
+import { Arrow } from './solid';
 
 const t = text.setup.picture;
-const ARROW = settings.drawing.arrow; // of the picture's size
-const HEAD = settings.drawing.arrowHead;
+const S = settings.scene;
 
 interface Props {
   step: MillStep;
@@ -16,115 +17,86 @@ interface Props {
   units: Units;
 }
 
-/** Shows which face to touch and from where, drawn from the job's own numbers. */
+/** Shows which face to touch and from where, drawn from the job's own numbers. The face is orange. */
 export function TouchPicture({ step, settled }: Props) {
-  const face = step.kind === 'touch' ? step.key : 'top';
   return (
-    <div className="viewer drawing">
-      {face === 'top' ? <OnTop settled={settled} touching={step.kind === 'touch'} /> : face === 'level' ? <OnEdge settled={settled} /> : <Beside settled={settled} face={face} />}
+    <div className="viewer drawing scene">
+      <Touching settled={settled} face={step.kind === 'touch' ? step.key : null} />
       <p className="note">{t.note}</p>
     </div>
   );
 }
 
-/** Points from where the tool comes to the face it touches. */
-function Arrow({ to: [x, y], along: [dx, dy], size }: { to: Pair; along: Pair; size: number }) {
-  const from: Pair = [x - dx * size * ARROW, y - dy * size * ARROW];
-  const h = size * HEAD;
-  const back: Pair = [x - dx * h, y - dy * h];
-  return (
-    <g>
-      <Line from={from} to={[x, y]} kind="size" />
-      <Line from={[back[0] - dy * h, back[1] - dx * h]} to={[x, y]} kind="size" />
-      <Line from={[back[0] + dy * h, back[1] + dx * h]} to={[x, y]} kind="size" />
-    </g>
-  );
+/** A thin layer of the blank at the face that is touched. */
+function faceOf({ from, to, round }: Body, face: TouchKey): Body | null {
+  const [a, b] = [[...from], [...to]] as [[number, number, number], [number, number, number]];
+  if (face === 'top' || face === 'level') a[2] = to[2] - S.skin;
+  else if (round) return null;
+  else if (face === 'left') b[0] = from[0] + S.skin;
+  else if (face === 'right') a[0] = to[0] - S.skin;
+  else if (face === 'front') b[1] = from[1] + S.skin;
+  else a[1] = to[1] - S.skin;
+  return { from: a, to: b, round };
 }
 
-/** The tool stands on the blank, seen from the front. */
-function OnTop({ settled, touching }: { settled: SettledJob; touching: boolean }) {
-  const { tool } = touchOff(settled);
-  const { measured: m, mill, bar } = settled;
-  const { top, thick } = tableFrame(mill.shapes.table);
-  const under = m.stockTop - m.stockZ;
-  const blank: Frame = [m.centreX - m.stockX / 2, under, m.centreX + m.stockX / 2, m.stockTop];
-  const vise: Frame = [m.viseCentreX - m.viseX / 2, 0, m.viseCentreX + m.viseX / 2, m.jawTop];
-  return (
-    <Drawing frame={[top[0], Math.min(-thick, bar ? under : 0), top[2], m.stockTop + tool.measured.stickOut * 1.4]}>
-      {(size) => (
-        <>
-          <Box of={[top[0], -thick, top[2], 0]} kind="table" />
-          <Box of={vise} kind="vise" />
-          <Box of={blank} kind="blank" />
-          <g transform={`translate(${m.centreX} 0)`}>
-            <ToolShape settled={settled} at={settled.tools.indexOf(tool)} tip={m.stockTop} />
-          </g>
-          {touching && <Arrow to={[m.centreX + tool.tool.diameter.value + size * HEAD, m.stockTop]} along={[0, -1]} size={size} />}
-          <Word at={[m.centreX, (m.jawTop + m.stockTop) / 2]}>{t.blank}</Word>
-          <Word at={[0, -thick / 2]}>{t.table}</Word>
-        </>
-      )}
-    </Drawing>
-  );
-}
-
-/** The tool stands beside the blank, seen from above. */
-function Beside({ settled, face }: { settled: SettledJob; face: 'left' | 'right' | 'front' | 'back' }) {
+/** The clamped blank with the tool at the face it touches. */
+function Touching({ settled, face }: { settled: SettledJob; face: TouchKey | null }) {
   const { tool } = touchOff(settled);
   const { measured: m, bar } = settled;
-  const r = tool.tool.diameter.value / 2;
-  const [dx, dy] = ({ left: [-1, 0], right: [1, 0], front: [0, -1], back: [0, 1] } as const)[face];
-  const at: Pair = [m.centreX + dx * (m.stockX / 2 + r), m.centreY + dy * (m.stockY / 2 + r)];
-  const blank: Frame = [m.centreX - m.stockX / 2, m.centreY - m.stockY / 2, m.centreX + m.stockX / 2, m.centreY + m.stockY / 2];
-  const vise: Frame = [m.viseCentreX - m.viseX / 2, m.viseCentreY - m.viseY / 2, m.viseCentreX + m.viseX / 2, m.viseCentreY + m.viseY / 2];
-  const Piece = bar ? Disc : Box;
-  const wide = Math.max(m.stockX, m.stockY) * 0.4 + 2 * r;
-  const frame = blank.map((v, i) => (i < 2 ? Math.min(v - wide, vise[i]!) : Math.max(v + wide, vise[i]!))) as unknown as Frame;
-  return (
-    <Drawing frame={frame}>
-      {(size) => (
-        <>
-          <Piece of={vise} kind="vise" />
-          <Piece of={blank} kind="blank" />
-          <Disc of={[at[0] - r, at[1] - r, at[0] + r, at[1] + r]} kind="tool" />
-          <Arrow to={[at[0] + dx * r, at[1] + dy * r]} along={[-dx || 0, -dy || 0]} size={size} />
-          <Word at={[m.centreX, m.centreY]}>{t.blank}</Word>
-          <Word at={[(frame[0] + frame[2]) / 2, frame[1] - size * LETTER]}>{t.front}</Word>
-          <Word at={[(frame[0] + frame[2]) / 2, frame[3] + size * LETTER]}>{t.back}</Word>
-          <Word at={[frame[0] - size * LETTER * 1.5, (frame[1] + frame[3]) / 2]}>{t.left}</Word>
-          <Word at={[frame[2] + size * LETTER * 1.5, (frame[1] + frame[3]) / 2]}>{t.right}</Word>
-        </>
-      )}
-    </Drawing>
-  );
-}
-
-/** The table on edge and the tool flat over the top of the blank, seen from the left. */
-function OnEdge({ settled }: { settled: SettledJob }) {
-  const { tool } = touchOff(settled);
-  const { measured: m, mill, bar } = settled;
-  const { top, thick } = tableFrame(mill.shapes.table);
+  const { table, vise, blank, floor } = bodiesOf(settled);
+  // between front and back, a side view shows where the tool is
+  const side = face === 'front' || face === 'back' || face === 'level' ? 'right' : 'front';
+  const view: View = { side, straight: !!bar || (face !== null && face !== 'top') };
   const [r, wide] = [tool.tool.diameter.value / 2, tool.holder.nutRadius.value];
-  const front = m.centreY - m.stockY / 2;
-  const tip = front + inFromEdge;
-  const nut = tip - tool.measured.stickOut;
-  const middle = m.stockTop + r;
-  const under = m.stockTop - m.stockZ;
+  const reach = tool.measured.stickOut + tool.holder.length.value * S.nut;
+
+  const lying = face === 'level';
+  const beside = { left: [blank.from[0] - r, m.centreY], right: [blank.to[0] + r, m.centreY], front: [m.centreX, blank.from[1] - r], back: [m.centreX, blank.to[1] + r] } as const;
+  const [x, y] = face === null || face === 'top' ? [m.centreX, m.centreY] : lying ? [m.centreX, blank.from[1] + inFromEdge] : beside[face];
+  const flat = face === null || face === 'top' || lying;
+  const spot = seen(view, [x, y, flat ? m.stockTop : m.stockTop - inFromEdge]);
+  const tip: Pair = lying ? [spot[0], spot[1] + r] : spot;
+  const ends: Pair[] = lying ? [[tip[0] - reach, tip[1] + wide]] : [[tip[0] - wide, tip[1] + reach], [tip[0] + wide, tip[1] + reach]];
+
+  const skin = face && faceOf(blank, face);
+  const frame = around([...[table, ...vise, blank].flatMap((b) => outline(b, view)), ...ends]);
+  const near = side === 'front' ? ([m.viseCentreX, vise[0]!.from[1]] as const) : ([vise[0]!.to[0], m.viseCentreY] as const);
+  const front = side === 'front' ? ([m.centreX, blank.from[1]] as const) : ([blank.to[0], m.centreY] as const);
+  // it comes from above, or from beyond the side that it touches
+  const from = face === 'left' || face === 'front' ? -1 : 1;
   return (
-    <Drawing frame={[Math.min(top[1], nut - wide * 2), Math.min(-thick, bar ? under : 0), top[3], m.stockTop + wide * 2]}>
-      {(size) => (
-        <>
-          <Box of={[top[1], -thick, top[3], 0]} kind="table" />
-          <Box of={[m.viseCentreY - m.viseY / 2, 0, m.viseCentreY + m.viseY / 2, m.jawTop]} kind="vise" />
-          <Box of={[front, under, front + m.stockY, m.stockTop]} kind="blank" />
-          <Box of={[nut, middle - r, tip, middle + r]} kind="tool" />
-          <Box of={[nut - wide * 2, middle - wide, nut, middle + wide]} kind="holder" />
-          <Arrow to={[tip - inFromEdge / 2, middle + r]} along={[0, -1]} size={size} />
-          <Word at={[m.centreY, (m.jawTop + m.stockTop) / 2]}>{t.blank}</Word>
-          <Word at={[0, -thick / 2]}>{t.table}</Word>
-          <Word at={[nut - wide, middle + wide + size * LETTER]}>{t.holder}</Word>
-        </>
-      )}
+    <Drawing frame={frame} letter={S.letter}>
+      {(size) => {
+        const words = size * S.letter;
+        const above = lying ? tip[0] - inFromEdge / 2 : tip[0] + wide + S.head;
+        return (
+          <>
+            <Shape of={table} view={view} kind="steel" />
+            {vise.slice(0, 2).map((v, i) => <Shape key={i} of={v} view={view} kind="held" />)}
+            <Shape of={blank} view={view} kind="stock" />
+            {skin && <Shape of={skin} view={view} kind="taken" />}
+            {vise[2] && <Shape of={vise[2]} view={view} kind="held" />}
+            <g transform={lying ? `rotate(-90 ${tip[0]} ${-tip[1]})` : undefined}>
+              <StandingTool of={tool} at={tip} round={isRound(tool.tool)} />
+            </g>
+            {flat && face && <Arrow from={[above, tip[1] + r + S.arrow + (lying ? r : 0)]} to={[above, tip[1] + (lying ? 2 * r : 0)]} size={S.head} />}
+            {!flat && <Arrow from={[tip[0] + from * (r + S.arrow), tip[1] + S.head]} to={[tip[0] + from * (r + 1), tip[1] + S.head]} size={S.head} />}
+
+            <Word at={nameOfTable(table, view)}>{t.table}</Word>
+            {!bar && <Word at={seen(view, [...near, (side === 'front' ? floor : m.jawTop) / 2])}>{t.vise}</Word>}
+            <Word at={seen(view, [...front, (m.jawTop + m.stockTop) / 2])}>{bar ? t.bar : t.blank}</Word>
+            {!lying && <Word at={[tip[0] - wide - words * 0.4, tip[1] + tool.measured.stickOut * 0.7]} kind="before">{t.tool}</Word>}
+            {lying && <Word at={[tip[0] - tool.measured.stickOut / 2, tip[1] - r - words]}>{t.tool}</Word>}
+            {view.straight && face && (
+              <>
+                <Word at={[Math.min(...outline(table, view).map(([a]) => a)) - words * 0.4, 0]} kind="before">{side === 'front' ? t.left : t.front}</Word>
+                <Word at={[frame[2] + words * 0.4, 0]} kind="aside">{side === 'front' ? t.right : t.back}</Word>
+              </>
+            )}
+            <Word at={[(frame[0] + frame[2]) / 2, frame[1] - words]} kind="quiet">{t.seen[side]}</Word>
+          </>
+        );
+      }}
     </Drawing>
   );
 }
