@@ -300,3 +300,5 @@ button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
 .arrow { stroke: var(--act); fill: var(--act); }
 .arrow polygon { stroke: none; }
 .says { margin: 8px 0; }
+.drawing .row { stroke: light-dark(#8a7446, #d8c493); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.sketch:has(.solid) .amount:not(.before) { stroke: light-dark(#e3cfa4, #a48f64); }

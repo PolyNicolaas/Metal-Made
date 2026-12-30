@@ -269,9 +269,14 @@
     "pictures": {
       "tool": "Tool",
       "block": "Your block",
-      "depth": {
+      "share": "{share}% = {amount} mm",
+      "depthPerPass": {
         "label": "The tool takes a layer of {amount} off the block.",
         "says": "The tool takes the block down layer by layer. The orange part is one layer, and this is how thick it is. Thinner layers are gentler on the tool, but take longer."
+      },
+      "sidewaysStep": {
+        "label": "The tool moves over by {amount} mm, {share}% of its width, for the next row.",
+        "says": "The tool cuts in rows, side by side. The orange strip is the next row, and its width is a share of how wide the tool is. Narrower rows are gentler on the tool, but take longer."
       }
     },
     "guide": {
