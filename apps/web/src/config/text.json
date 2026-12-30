@@ -266,6 +266,14 @@
       "finishNarrow": "{finishDepth} mm deep",
       "speeds": "{spindle} rpm, {feed} mm/min"
     },
+    "pictures": {
+      "tool": "Tool",
+      "block": "Your block",
+      "depth": {
+        "label": "The tool takes a layer of {amount} off the block.",
+        "says": "The tool takes the block down layer by layer. The orange part is one layer, and this is how thick it is. Thinner layers are gentler on the tool, but take longer."
+      }
+    },
     "guide": {
       "rough": "The tool from the side, seen along its path. It cuts a strip {sideways} mm wide and {depth} mm deep next, and leaves {walls} mm on walls and {flats} mm on flat faces.",
       "finish": "The end of the tool from the side. On a slope it leaves steps {depth} mm high.",

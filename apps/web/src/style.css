@@ -282,3 +282,21 @@ button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
 .record[open] { padding-bottom: 12px; }
 @media (max-width: 640px) { .materials .wide { display: none; } }
 @media (max-width: 820px) { .sketch { top: 0; } }
+.solid polygon { stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.solid.stock { stroke: light-dark(#8a7446, #d8c493); }
+.solid.stock .front { fill: light-dark(#e3cfa4, #a48f64); }
+.solid.stock .top { fill: light-dark(#f1e4c5, #bca879); }
+.solid.stock .side { fill: light-dark(#cbb486, #857349); }
+.solid.taken { stroke: light-dark(#a84a00, #ffc78f); }
+.solid.taken .front { fill: light-dark(#f28a2a, #e98326); }
+.solid.taken .top { fill: light-dark(#ffb066, #ffa352); }
+.solid.taken .side { fill: light-dark(#d06a10, #b9620f); }
+.drawing .layer { stroke: light-dark(#8a7446, #d8c493); stroke-width: 1px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.endmill .dark { stop-color: #6b7280; }
+.endmill .light { stop-color: #f3f5f8; }
+.endmill .middle { stop-color: #b4bac6; }
+.endmill .flute { fill: none; stroke: #3f4654; opacity: 0.75; }
+.endmill .outline { fill: none; stroke: #2a2f3a; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.arrow { stroke: var(--act); fill: var(--act); }
+.arrow polygon { stroke: none; }
+.says { margin: 8px 0; }

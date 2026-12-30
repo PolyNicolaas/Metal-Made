@@ -8,6 +8,7 @@ import { Fold } from '../ui/Fold';
 import { NumberField } from '../ui/NumberField';
 import { RangeKey } from '../ui/RangeBar';
 import { FinishSketch, RoughSketch } from './CutSketch';
+import { DepthPicture } from './DepthPicture';
 import { placeId } from './plan-words';
 import { SketchKey } from './Sketch';
 
@@ -86,7 +87,8 @@ function Group({ id, used, own, tool, material, at, change }: GroupProps) {
     <>
       {drawn && (
         <>
-          <Picture tool={tool} active={active} used={used} />
+          {active === 'depthPerPass' ? <DepthPicture tool={tool} /> : <Picture tool={tool} active={active} used={used} />}
+          {active === 'depthPerPass' && <p className="says">{t.pictures.depth.says}</p>}
           <SketchKey>
             {[...(id === 'rough' || leaves ? [['next', t.guide.key.next] as [string, string]] : []), ...(leaves ? [['left', t.guide.key.left] as [string, string]] : []), ...(id === 'finish' ? [['steps', t.guide.key.steps] as [string, string]] : [])]}
           </SketchKey>
