@@ -156,11 +156,11 @@ export function bendOf(sections: Section[], top: number, { force, stiffness }: {
   return (force / stiffness) * sections.reduce((sum, { from, to, inertia }) => sum + ((top - from) ** 3 - (top - to) ** 3) / 3 / inertia, 0);
 }
 
-/**
- * How much of a post is cut thin. Lower down the holder has no room beside it, so the blank stays wide there. The foot of
- * the part counts as well. What to add for that comes from comparing with the simulator.
- */
-export const thinHeight = (height: number, { diameter, holderRadius }: { diameter: number; holderRadius: number }) => Math.max(0, height - holderRadius - rules.holderGap + diameter / 2) + rules.postFoot;
+type Beside = { diameter: number; holderRadius: number };
+/** How much of a post is cut thin. Lower down the holder has no room beside it, so the blank stays wide there. */
+export const cutThin = (height: number, { diameter, holderRadius }: Beside) => Math.max(0, height - holderRadius - rules.holderGap + diameter / 2);
+/** How much of what is under the part bends. The foot of the part counts as well. What to add for that comes from comparing with the simulator. */
+export const thinHeight = (height: number, beside: Beside) => cutThin(height, beside) + rules.postFoot;
 
 /** How far the top of a part moves on a post, as a share of the most it may move. `deep` is how wide the post is the other way. */
 export function postBend({ width, round }: Pick<PostRoom, 'width' | 'round'>, deep: number, thin: number, partHeight: number, push: { force: number; stiffness: number }): number {

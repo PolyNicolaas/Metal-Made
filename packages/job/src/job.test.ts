@@ -1,6 +1,6 @@
 import type { Advice } from '@metal-made/advice';
 import { expect, it } from 'vitest';
-import { adviceInput, emptyJob, facing, lay, pointedTo, turnedBy, emptyTool, followAdvice, forNewPart, hasMore, isLooselyHeld, plainCut, readJob, settle, startAdvised, suggestCutting, type Job } from './index';
+import { adviceInput, emptyJob, facing, lay, pointedTo, turnedBy, emptyTool, followAdvice, forNewPart, hasMore, isLooselyHeld, plainCut, readJob, settle, startAdvised, suggestCutting, mayStop, isPast, type Job } from './index';
 import type { Catalog, Material, Mill, Tool } from '@metal-made/catalog';
 
 const v = (value: number) => ({ value });
@@ -204,4 +204,13 @@ it('checks thin places unless the person turned that off, and again for a new pa
   const off = { ...emptyJob, improve: { ...emptyJob.improve, thin: false } };
   expect(plainCut(off).improve.thin).toBe(false);
   expect(forNewPart(off).improve.thin).toBe(true);
+});
+
+it('the depth that could stop a job follows from the feed, and only what is past its limit warns', () => {
+  const limits = (cutting: Partial<Job['tools'][number]['cutting']>) => settled({ tools: [{ ...emptyTool, cutting: { ...emptyTool.cutting, ...cutting } }] }).tools[0]!;
+  const { limits: normal, suggested } = limits({});
+  expect(normal.depthPerPass.stops).toBeGreaterThan(normal.depthPerPass.warns);
+  expect(limits({ feed: suggested.cutting.feed * 2 }).limits.depthPerPass.stops).toBeCloseTo(normal.depthPerPass.stops! / 2);
+  expect(isPast(normal.depthPerPass.warns, normal.depthPerPass)).toBe(false);
+  expect(mayStop(100, normal.leaveWalls)).toBe(false); // the simulator never stops a job for it
 });

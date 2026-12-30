@@ -266,6 +266,38 @@
       "finishNarrow": "{finishDepth} mm deep",
       "speeds": "{spindle} rpm, {feed} mm/min"
     },
+    "guide": {
+      "rough": "The tool from the side, seen along its path. It cuts a strip {sideways} mm wide and {depth} mm deep next, and leaves {walls} mm on walls and {flats} mm on flat faces.",
+      "finish": "The end of the tool from the side. On a slope it leaves steps {depth} mm high.",
+      "finishFlat": "On a flat face it moves over {sideways} mm each time.",
+      "post": "The part from the front, on a post {width} mm wide and {height} mm high, with the tool holder beside it.",
+      "part": "Part",
+      "tool": "Tool",
+      "holder": "Holder",
+      "ofTool": "{share}% = {amount} mm",
+      "key": {
+        "next": "Next cut",
+        "left": "Left for finishing",
+        "steps": "Steps left on slopes"
+      },
+      "note": "Tap a setting to see it in the drawing.",
+      "postNote": "Drawn from your numbers. The part and what holds the blank are simplified.",
+      "vise": "Vise",
+      "collet": "Collet nut"
+    },
+    "range": {
+      "now": "Now",
+      "suggested": "Suggested",
+      "fine": "Fine",
+      "warns": "Past advice",
+      "stops": "Could stop the job",
+      "none": "Not possible",
+      "stopsWarning": "Simulate could stop the job at this value. This is an estimate, and it also depends on the other values.",
+      "label": "{now} {unit} now, {suggested} {unit} suggested. {zones}.",
+      "zone": "{name} from {from} to {to}",
+      "from": "{name} from {from}",
+      "bend": "Simulate could stop the job at this width, because the part would move too far. This is an estimate."
+    },
     "resetAll": "Use all suggested values",
     "pastAdvice": "Past what is advised for this tool and material: {values}. See below.",
     "cautions": {
@@ -558,6 +590,8 @@
       "thinOff": "Off. Thin places could bend or snap without a warning. The app still checks the post, and if the part comes loose.",
       "underCaution": "Use caution. This hasn’t been tried on a real mill yet. The blank must have flat, square sides and go back in exactly the same place, or the two halves won’t line up.",
       "underNone": "The underside of this part has no holes or hollows, so one program is enough.",
+      "postSize": "Size of the post",
+      "postSizeNow": "{width} mm wide, {height} mm high",
       "postWidth": "Width of the post",
       "postRound": "This part is hollow underneath, so the post is round and as wide as fits, {width} mm. The whole rim then stands on it.",
       "postSlanted": "The post stands under one slanted face, clear of its edges. Saw it off along that face, then sand the face flat.",

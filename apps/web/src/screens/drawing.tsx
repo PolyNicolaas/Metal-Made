@@ -33,7 +33,7 @@ export const Word = ({ at: [x, y], children, kind }: { at: Pair; children: strin
 export const Line = ({ from: [x0, y0], to: [x1, y1], kind }: { from: Pair; to: Pair; kind: string }) => <line x1={x0} y1={-y0} x2={x1} y2={-y1} className={kind} />;
 
 /** The size to measure, between two points. It can be drawn beside them, with lines back to where it belongs. */
-export function Size({ from, to, shift = [0, 0], size, children }: { from: Pair; to: Pair; shift?: Pair; size: number; children: string }) {
+export function Size({ from, to, shift = [0, 0], size, before = false, children }: { from: Pair; to: Pair; shift?: Pair; size: number; /** Writes an upright size on its left. */ before?: boolean; children: string }) {
   const a: Pair = [from[0] + shift[0], from[1] + shift[1]];
   const b: Pair = [to[0] + shift[0], to[1] + shift[1]];
   const flat = a[1] === b[1];
@@ -48,7 +48,7 @@ export function Size({ from, to, shift = [0, 0], size, children }: { from: Pair;
       <Line from={a} to={b} kind="size" />
       {end(a)}
       {end(b)}
-      <Word at={flat ? [middle[0], middle[1] + gap] : [middle[0] + gap * 0.6, middle[1]]} kind={flat ? 'amount' : 'amount aside'}>
+      <Word at={flat ? [middle[0], middle[1] + gap] : [middle[0] + gap * (before ? -0.6 : 0.6), middle[1]]} kind={flat ? 'amount' : before ? 'amount before' : 'amount aside'}>
         {children}
       </Word>
     </g>
