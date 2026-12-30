@@ -1,5 +1,5 @@
 import { isRound, type Amount, type Material, type Mill, type Tool } from '@metal-made/catalog';
-import { cuttingValues, finishingValues, type CuttingValue, type JobTool } from './job';
+import type { CuttingValue, JobTool } from './job';
 import { clamp, roundTo } from './numbers';
 import start from './starting-values.json';
 
@@ -54,7 +54,3 @@ export function sourceOfCutting({ cutting: c }: Material, key: CuttingValue): Am
 
 /** The deepest advised pass, which can be more than what the app suggests. */
 export const deepestAdvised = ({ cutting: c }: Material, tool: Tool) => roundTo((c.depthPerPass.value * tool.diameter.value) / c.referenceDiameter.value, start.roundDepthTo);
-
-/** Changed values that ask more of the tool, or leave a rougher part, than what is advised. The advised feed already follows the chosen spindle speed. */
-export const pastAdvice = (chosen: Record<CuttingValue, number>, advised: Record<CuttingValue, number>, finish: boolean) =>
-  cuttingValues.filter((k) => (finish || !finishingValues.includes(k)) && chosen[k] > advised[k]);

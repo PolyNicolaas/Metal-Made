@@ -1,8 +1,9 @@
 import type { Slanted } from '@metal-made/advice';
 import { colletForBar, isRound, mayCut, toolsToPlanWith, type Catalog, type Fixture, type Material, type Mill, type Tool } from '@metal-made/catalog';
-import { aboveForUnder, bestPost, boxOf, growsInto, hasMouths, move, postHeight, postWidth, roundWidth, thinHeight, widestPost, type Box, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
+import { aboveForUnder, bestPost, boxOf, cutThin, growsInto, hasMouths, move, postHeight, postWidth, roundWidth, thinHeight, widestPost, type Box, type PlanInput, type Side, type Triangles } from '@metal-made/toolpath';
 import { choose, prefer } from './choose';
 import { clampMeasurements, measurements, toolMeasurements, type Clamp, type Job, type Measurement, type Touches } from './job';
+import { leastPostWidth, type Limit } from './limits';
 import { roundUpTo } from './numbers';
 import { remembered } from './remember';
 import { settleSides, sideFor } from './settle-sides';
@@ -47,8 +48,8 @@ export interface SettledJob {
   finish: boolean;
   /** Size of the part the way it lies. */
   partSize: [number, number, number];
-  /** The post under the part, when it is on. */
-  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean; intoPart: number; slanted: boolean } | null;
+  /** The post under the part, when it is on. `thin` is how much of its height is cut to its width. */
+  post: { width: number; suggested: number; widest: number; height: number; suggestedHeight: number; leastHeight: number; round: boolean; intoPart: number; slanted: boolean; thin: number; limits: Record<'width' | 'height', Limit> } | null;
   /** What a post under this part has to stand, with the suggested cutting values. */
   carry: { height: number; thin: number; force: number; stiffness: number };
   /** The small turns, when they are on and the mill can make them. */
@@ -143,7 +144,13 @@ function settlePost({ improve, turned }: Job, { triangles, lying, box }: LyingPa
   const width = round ? widest : Math.min(improve.postWidth ?? suggested, widest);
   // no further into the part than this width asks for
   const room = roomFor(width);
-  return { width, suggested, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round, intoPart: growsInto(room) ? room.rise : 0, slanted: room.slanted === true };
+  const sizes = tools.map(({ tool, holder }) => ({ diameter: tool.diameter.value, holderRadius: holder.nutRadius.value }));
+  const push = { force: pushOf(material, tools), stiffness: material.stiffness.value };
+  const limits: NonNullable<SettledJob['post']>['limits'] = {
+    width: { warns: suggested, stops: leastPostWidth(Math.max(...sizes.map((s) => thinHeight(height, s))), box[5] - box[2], push), bad: 'below' },
+    height: { warns: suggestedHeight, stops: null, bad: 'below' },
+  };
+  return { limits, thin: Math.min(...sizes.map((s) => cutThin(height, s))), width, suggested, widest, height, suggestedHeight, leastHeight: start.leastPostHeight, round, intoPart: growsInto(room) ? room.rise : 0, slanted: room.slanted === true };
 }
 
 /** What a post of this height has to stand, with the suggested cutting values. */

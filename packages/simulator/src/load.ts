@@ -2,7 +2,7 @@ import type { Log } from './log';
 import type { Simulation, SimulatorTool } from './types';
 import rules from './rules.json';
 
-/** Times what is advised before it is a problem. The grid makes a full-width cut look up to a tenth heavier than it is. */
+/** Times what is advised before it is a problem. The grid can make a full-width cut look heavier than it is, up to `overcounts` times. */
 export const MAX_LOAD = rules.load.maxLoad;
 const nothing = { volume: 0, length: 0, seconds: 0 };
 

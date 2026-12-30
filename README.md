@@ -106,6 +106,12 @@ The wrench beside a setting lists what a person might notice during a cut and wh
 
 Under each tool, Plan has settings for how much each rough and finishing pass cuts, and for the speeds. The post has a width and a height, and the small steps an angle. Each starts at a suggestion for the tool and material. A material's file can hold a careful depth and a finishing depth, which are then suggested instead of the deepest advised pass. Plan warns about values past the advice, and the simulator checks the gcode that follows from them: how much the tool removes, how far it moves per turn, and how fast it goes down.
 
+**Drawings and range bars** help to choose the rough passes, the finishing passes and the post. They are folded away with their settings.
+
+- The drawings (`CutSketch.tsx` and `PostSketch.tsx` in `apps/web/src/screens`) are made from the chosen tool and the values as they are now, to scale, and follow every change. The setting that the person turns to gets its size in the drawing. In the drawing of the post, the part and what holds the blank are simple blocks.
+- A bar shows what is fine, what is past the advice, and what could make the simulator stop the job. Its limits come from `packages/job/src/limits.ts`, which also decides when Plan warns, so the two can't disagree.
+- Where red starts is an estimate. For the depth of a pass it depends on the feed too, and it starts a little early, because the simulator can count a cut up to `overcounts` times too heavy (`packages/simulator/src/rules.json`). For the width of the post it is on the safe side. Only Simulate decides. A setting that never stops a job has no red.
+
 Simulate can run the job again without the post and steps, and shows both results side by side.
 
 ## How the part lies

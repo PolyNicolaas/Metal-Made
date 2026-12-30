@@ -8,6 +8,13 @@
   "seeThrough": 0.45,
   "glow": 0.5,
   "drawing": { "letter": 0.075, "edge": 0.17, "wide": 1.5, "tick": 0.018, "jawWall": 0.16, "arrow": 0.16, "arrowHead": 0.035 },
+  "sketch": {
+    "aspect": 2, "samples": 160, "most": 60, "hair": 0.0001,
+    "rough": { "wide": 2.9, "part": 0.8, "floor": 0.17, "beside": 0.2, "above": 0.1, "walls": 0.3 },
+    "finish": { "wide": 1.5, "part": 0.55, "floor": 0.17, "slope": 55, "gap": 0.12, "beside": 0.15, "steps": 8 },
+    "post": { "jaws": 8, "above": 14, "beside": 5, "holder": 14, "shift": 0.03, "below": 0.13 }
+  },
+  "range": { "past": 1.6, "beyond": 1.15, "furthest": 2.5, "apart": 0.09 },
   "floorEvery": 10,
   "floorOpacity": 0.45,
   "pathOpacity": { "cut": 0.16, "rapid": 0.12 },

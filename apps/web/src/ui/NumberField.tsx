@@ -1,7 +1,9 @@
 import type { Source, Unit } from '@metal-made/catalog';
+import { mayStop, type Limit } from '@metal-made/job';
 import { useId, useState, type ReactNode } from 'react';
 import text from '../config/text.json';
 import { fill, showNumber, unitLabel } from './format';
+import { RangeBar } from './RangeBar';
 import { readNumber } from './read-number';
 import { TroubleButton, TroublePanel, type Setting } from './Trouble';
 
@@ -29,10 +31,14 @@ interface Props {
   measure?: boolean;
   /** Adds a button with what can go wrong and how this setting can help. */
   trouble?: { setting: Setting; source?: Source | null };
+  /** Draws where the value stands between what is fine and what could go wrong. `now` is the value the app works with. */
+  range?: { now: number; limit: Limit };
+  /** When the person turns to this field. */
+  onActive?: () => void;
   onChange: (value: number | null) => void;
 }
 
-export function NumberField({ id: given, label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, trouble, onChange }: Props) {
+export function NumberField({ id: given, label, value, suggested, unit, decimals = DECIMALS, scale = 1, mayBeNegative, min, max, whole, note, warning, measure, trouble, range, onActive, onChange }: Props) {
   const own = useId();
   const id = given ?? own;
   const shown = value === null ? '' : String(Number((value * scale).toFixed(decimals)));
@@ -47,7 +53,7 @@ export function NumberField({ id: given, label, value, suggested, unit, decimals
   const words = measure ? text.fields.measure : text.fields.choose;
   const state = wrong ? text.fields.wrong : suggested === null ? '' : value === null ? words.open : words.done;
   return (
-    <div className="field">
+    <div className="field" onFocus={onActive} onClick={onActive}>
       <span className="name">
         <label htmlFor={id}>{label}</label>
         {trouble && <TroubleButton label={label} open={helping} controls={`${id}-trouble`} onToggle={() => setHelping(!helping)} />}
@@ -72,6 +78,7 @@ export function NumberField({ id: given, label, value, suggested, unit, decimals
         />
         {unitLabel(unit)}
       </span>
+      {range && suggested !== null && <RangeBar {...range} suggested={suggested} min={min === undefined ? min : min / scale} max={max === undefined ? max : max / scale} unit={unitLabel(unit)} scale={scale} />}
       <small id={`${id}-note`}>
         <span className={wrong ? 'bad' : value === null && measure ? 'basis guess inline' : undefined}>
           {fill(state, { value: guess })}
@@ -91,6 +98,7 @@ export function NumberField({ id: given, label, value, suggested, unit, decimals
           </button>
         )}
         {warning && <strong className="warn">{warning}</strong>}
+        {range && mayStop(range.now, range.limit) && <strong className="bad">{text.plan.range[range.limit.bad === 'above' ? 'stopsWarning' : 'bend']}</strong>}
       </small>
       {trouble && <TroublePanel id={`${id}-trouble`} open={helping} {...trouble} />}
     </div>

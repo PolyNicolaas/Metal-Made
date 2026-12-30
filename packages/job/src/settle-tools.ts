@@ -1,7 +1,8 @@
 import { mayCut, toolsToPlanWith, type Catalog, type Holder, type Material, type Mill, type Tool } from '@metal-made/catalog';
 import { choose, prefer } from './choose';
-import { deepestAdvised, pastAdvice, suggestCutting } from './cutting';
-import type { CuttingValue, Job, JobTool, ToolMeasurement } from './job';
+import { deepestAdvised, suggestCutting } from './cutting';
+import { cuttingValues, finishingValues, type CuttingValue, type Job, type JobTool, type ToolMeasurement } from './job';
+import { isPast, limitsOf, type Limit } from './limits';
 import start from './starting-values.json';
 
 export interface SettledTool {
@@ -10,7 +11,9 @@ export interface SettledTool {
   number: number;
   measured: Record<ToolMeasurement, number>;
   cutting: Record<CuttingValue, number>;
-  /** Cutting values past what is advised. */
+  /** Which cutting values are fine. The advised feed already follows the chosen spindle speed. */
+  limits: Record<CuttingValue, Limit>;
+  /** Cutting values that ask more of the tool, or leave a rougher part, than what is advised. */
   past: CuttingValue[];
   /** Whether it moves so slowly for its spindle speed that its teeth rub instead of cut. */
   rubs: boolean;
@@ -47,7 +50,9 @@ export function settleTools(job: Job, material: Material, mill: Mill, catalog: C
     // the finishing passes are never deeper than the rough ones, unless the person says so
     suggested.cutting.finishDepth = Math.min(suggested.cutting.finishDepth, own.cutting.depthPerPass ?? suggested.cutting.depthPerPass);
     const cutting = prefer(own.cutting, suggested.cutting);
-    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, past: pastAdvice(cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) }, job.finish), rubs: cutting.feed < suggested.cutting.feed * start.leastFeedShare, mostStickOut, suggested };
+    const limits = limitsOf(material, cutting, { ...suggested.cutting, depthPerPass: deepestAdvised(material, tool) });
+    const past = cuttingValues.filter((k) => (job.finish || !finishingValues.includes(k)) && isPast(cutting[k], limits[k]));
+    return { tool, holder, number, measured: prefer(own.measured, suggested.measured), cutting, limits, past, rubs: cutting.feed < suggested.cutting.feed * start.leastFeedShare, mostStickOut, suggested };
   });
 }
 

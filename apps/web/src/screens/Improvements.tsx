@@ -12,6 +12,7 @@ import type { Setting } from '../ui/Trouble';
 import { TroubleToggle } from '../ui/TroubleToggle';
 import { LieOffer } from './LieOffer';
 import { placeId } from './plan-words';
+import { PostSize } from './PostSize';
 
 const t = text.plan.improve;
 /** Those that change the cut, and so can help when something goes wrong. */
@@ -76,8 +77,7 @@ export function Improvements({ state: { job, change }, settled, catalog, advice:
           {post?.round && <small>{fill(t.postRound, { width: showNumber(post.width, 1) })}</small>}
           {post !== null && post.intoPart > 0 && <small className="warn">{fill(t.postInto, { height: showNumber(post.intoPart, 1) })}</small>}
           {post?.slanted && <small>{t.postSlanted}</small>}
-          {post && !post.round && post.widest > 0 && <NumberField id={placeId('postWidth')} label={t.postWidth} value={on.postWidth} suggested={post.suggested} unit="mm" max={post.widest} note={fill(t.postNote, { widest: showNumber(post.widest, 1) })} warning={post.width < post.suggested && t.postWarning} trouble={{ setting: 'postWidth' }} onChange={(postWidth) => set({ postWidth })} />}
-          {post && <NumberField id={placeId('postHeight')} label={t.postHeight} value={on.postHeight} suggested={post.suggestedHeight} unit="mm" min={post.leastHeight} note={t.postHeightNote} warning={post.height < post.suggestedHeight && t.postHeightWarning} trouble={{ setting: 'postHeight' }} onChange={(postHeight) => set({ postHeight })} />}
+          {post && post.width > 0 && <PostSize settled={settled} post={post} own={on} set={set} />}
         </>,
       )}
       {toggle(
