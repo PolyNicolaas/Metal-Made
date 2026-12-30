@@ -31,6 +31,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: nylon, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/nylon/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of Nycast cast nylon, as an example",
+      "url": "https://www.boedeker.com/Portals/0/Safety%20Data%20Sheets%20SDS/Nycast-Type-6-Type-12-Cast-Nylon-SDS-Safety-Data-Sheet-Boedeker-2021.pdf?ver=2022-11-11-143844-143&timestamp=1668199138232"
+    }
+  ],
   "care": {
     "text": "Leaves long strings, and swells when it takes up water. Clear the strings before they wrap around the tool.",
     "from": "workshop"

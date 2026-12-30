@@ -35,6 +35,23 @@
       "title": "General workshop advice, not from one source"
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "ASM data sheet: aluminium 5052-H32",
+      "url": "https://asm.matweb.com/search/specificmaterial.asp?bassnum=ma5052h32"
+    },
+    {
+      "about": "cutting",
+      "title": "Harvey Tool: general speeds and feeds for metals",
+      "url": "https://www.harveytool.com/resources/general-machining-guidelines"
+    },
+    {
+      "about": "safety",
+      "title": "The Aluminum Association: safe handling of fine aluminium dust",
+      "url": "https://www.aluminum.org/sites/default/files/2021-11/Safe_Handling-Aluminum_Fine_Particles.pdf"
+    }
+  ],
   "care": {
     "text": "Wear safety glasses and keep people away: chips fly, are sharp and can be hot. Clear them often with the spindle stopped, because chips that stay in the cut weld to the tool and break it. Clamp the blank firmly in a metal vise.",
     "from": "workshop"

@@ -31,6 +31,18 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "safety",
+      "title": "HSE: questions and answers about MDF dust and formaldehyde",
+      "url": "https://hse.gov.uk/woodworking/faq-mdf.htm"
+    },
+    {
+      "about": "safety",
+      "title": "OSHA: the dangers of wood dust",
+      "url": "https://www.osha.gov/wood-dust"
+    }
+  ],
   "care": {
     "text": "Its dust is very fine and holds glue. Vacuum it away while you cut, wear a dust mask, and never leave the mill alone.",
     "from": "workshop"

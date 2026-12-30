@@ -19,6 +19,13 @@
       "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/1415381955/V2+Series+First+Part+Tutorial+Rev-B"
     }
   },
+  "references": [
+    {
+      "about": "cutting",
+      "title": "Datron’s high speed cutting guide, with single flute tools in aluminium",
+      "url": "https://shop.datron.com/wp-content/uploads/2020/03/DATRON-High-Speed-Cutting-Guide.pdf"
+    }
+  ],
   "shape": "flat-end-mill",
   "product": {
     "maker": "Datron",

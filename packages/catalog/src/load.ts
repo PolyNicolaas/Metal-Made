@@ -1,4 +1,4 @@
-import { entrySchema, type CatalogEntry, type Fixture, type Holder, type Material, type Mill, type Source, type Tool } from './schema';
+import { entrySchema, type CatalogEntry, type Fixture, type Holder, type Material, type Mill, type Reference, type Source, type Tool } from './schema';
 
 export interface Catalog {
   mills: Mill[];
@@ -71,4 +71,12 @@ export function sourceOf(entry: CatalogEntry, value: { from: string }): Source {
   const source = entry.sources[value.from];
   if (!source) throw new Error(`${entry.id} has no source "${value.from}"`);
   return source;
+}
+
+/** Every page to read about a tool or material, each once: its references, then the sources of its values. What others report is left out, because each report has its own link. */
+export function pagesAbout(entry: Tool | Material): { about: Reference['about'] | 'source'; title: string; url: string }[] {
+  const reported = new Set(entry.kind === 'material' ? entry.reports?.map((r) => r.from) : []);
+  const sources = Object.entries(entry.sources).flatMap(([key, { title, url }]) => (url && !reported.has(key) ? [{ about: 'source' as const, title, url }] : []));
+  const all = [...(entry.references ?? []), ...sources];
+  return all.filter((p, i) => all.findIndex((o) => o.url === p.url) === i);
 }

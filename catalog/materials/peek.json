@@ -27,6 +27,23 @@
       "title": "Rough value, only used to estimate bending"
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: PEEK, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/peek/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of Ensinger’s TECAPEEK, as an example",
+      "url": "https://www.boedeker.com/Portals/0/Safety%20Data%20Sheets%20SDS/Ensinger/TecaPEEK-Nat-Black-SDS-Safety-Data-Sheet-Ensinger-Boedeker-06-09-2015.PDF"
+    }
+  ],
   "density": {
     "value": 1.31,
     "unit": "g/cm3",

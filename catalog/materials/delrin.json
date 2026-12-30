@@ -37,6 +37,23 @@
       "url": "https://groups.google.com/g/pocket-nc/c/Of98_yqAAN4/m/8J4lFPByBgAJ"
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Curbell: acetal, with its properties",
+      "url": "https://www.curbellplastics.com/materials/plastics/acetal/"
+    },
+    {
+      "about": "cutting",
+      "title": "Curbell: milling guidelines for plastics",
+      "url": "https://www.curbellplastics.com/services-capabilities/fabrication-machined-parts/plastic-machining-guidelines/plastic-milling-machining-guidelines/"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of Ensinger’s black Delrin, as an example",
+      "url": "https://www.boedeker.com/Portals/0/Safety%20Data%20Sheets%20SDS/Ensinger/Delrin-150-Black-Safety-Data-Sheet-SDS-Ensinger-Boedeker-Plastics-08-07-2020.pdf?ver=2022-09-21-165934-450"
+    }
+  ],
   "density": {
     "value": 1.41,
     "unit": "g/cm3",

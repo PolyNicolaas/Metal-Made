@@ -250,10 +250,10 @@ button[aria-pressed='true'] { background: light-dark(#e6e8fb, #2c3057); }
 .materials td[colspan] { line-height: inherit; padding: 4px 0 24px; border: 0; }
 .materials .family th { font: 600 21px/1.1 'Barlow Semi Condensed', Barlow, sans-serif; padding-top: 24px; border: 0; }
 .materials .link { padding: 0 6px 0 0; text-align: left; }
-.materials h3 { margin: 24px 0 4px; }
-.reports { list-style: none; margin: 0; padding: 0; }
-.reports li { border-top: 1px solid var(--line); padding: 10px 0; }
-.reports small { display: block; }
+.materials h3, .entries h3 { margin: 24px 0 4px; }
+.reports, .references { list-style: none; margin: 0; padding: 0; }
+.reports li, .references li { border-top: 1px solid var(--line); padding: 10px 0; }
+.reports small, .references small { display: block; }
 .reports p { margin: 4px 0; }
 .record textarea { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
 .record[open] { padding-bottom: 12px; }

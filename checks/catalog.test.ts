@@ -1,4 +1,4 @@
-import { loadCatalog, mayCut, sourceOf, toolsThatFit, toolsToPlanWith } from '@metal-made/catalog';
+import { loadCatalog, mayCut, pagesAbout, sourceOf, toolsThatFit, toolsToPlanWith, type Material, type Tool } from '@metal-made/catalog';
 import { expect, it } from 'vitest';
 import { catalogFiles } from './project';
 
@@ -23,6 +23,17 @@ it('every tool fits a holder of some mill', () => {
 it('every report about a material names its source, and links to it', () => {
   for (const material of loadCatalog(catalogFiles()).materials)
     for (const report of material.reports ?? []) expect(sourceOf(material, report).url, `${material.id}: ${report.by}`).toBeTruthy();
+});
+
+it('every material and tool links to pages about it, and each page is there once', () => {
+  const { materials, tools } = loadCatalog(catalogFiles());
+  const about = (entry: Tool | Material) => entry.references?.map((r) => r.about) ?? [];
+  for (const material of materials) expect(about(material), material.id).toContain('safety');
+  for (const tool of tools) expect(about(tool).some((a) => a === 'cutting' || a === 'maker'), tool.id).toBe(true);
+  for (const entry of [...materials, ...tools]) {
+    const urls = pagesAbout(entry).map((p) => p.url);
+    expect(new Set(urls).size, entry.id).toBe(urls.length);
+  }
 });
 
 it('every material says where each of its values comes from', () => {

@@ -35,6 +35,18 @@
       "url": "https://support.bantamtools.com/hc/en-us/articles/115001668653"
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "Freeman’s blue machinable wax, with its properties and milling advice",
+      "url": "https://www.freemansupply.com/datasheets/Freeman/MachWax.pdf"
+    },
+    {
+      "about": "safety",
+      "title": "Safety sheet of Freeman’s blue machinable wax, as an example",
+      "url": "https://www.freemansupply.com/MSDS/Combined/wax/MachWax.pdf"
+    }
+  ],
   "density": {
     "value": 0.95,
     "unit": "g/cm3",

@@ -13,6 +13,13 @@
       "title": "Made for plastic, like the 1/8 inch flat 52508, which Penta says is only for wax, wood and plastic"
     }
   },
+  "references": [
+    {
+      "about": "maker",
+      "title": "Harvey Tool’s page for this series, with its speeds and feeds",
+      "url": "https://www.harveytool.com/products/end-mills-for-plastics---ball-upcut---2-flute"
+    }
+  ],
   "shape": "ball-end-mill",
   "product": {
     "maker": "Harvey Tool",

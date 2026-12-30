@@ -12,6 +12,18 @@
       "title": "Usual for this size. Check yours."
     }
   },
+  "references": [
+    {
+      "about": "cutting",
+      "title": "Harvey Performance: how speeds and feeds work",
+      "url": "https://www.harveyperformance.com/in-the-loupe/speeds-and-feeds-101/"
+    },
+    {
+      "about": "cutting",
+      "title": "Penta’s V2-10 speeds and feeds, for a 1/8 inch tool",
+      "url": "https://pentamachine.atlassian.net/wiki/spaces/PNFUR/pages/370507817/V2-10+Speeds+and+Feeds"
+    }
+  ],
   "shape": "flat-end-mill",
   "diameter": {
     "value": 6,

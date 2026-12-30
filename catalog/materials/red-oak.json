@@ -36,6 +36,23 @@
       "title": "General workshop advice. Read the safety sheet of your own material."
     }
   },
+  "references": [
+    {
+      "about": "properties",
+      "title": "The Wood Database: red oak, with its properties, workability and allergies",
+      "url": "https://www.wood-database.com/red-oak/"
+    },
+    {
+      "about": "safety",
+      "title": "The Wood Database: which woods irritate or cause allergies",
+      "url": "https://www.wood-database.com/wood-articles/wood-allergies-and-toxicity/"
+    },
+    {
+      "about": "safety",
+      "title": "OSHA: the dangers of wood dust",
+      "url": "https://www.osha.gov/wood-dust"
+    }
+  ],
   "care": {
     "text": "Fine wood dust is bad to breathe and can catch fire. Vacuum it away while you cut, wear a dust mask, and never leave the mill alone.",
     "from": "workshop"

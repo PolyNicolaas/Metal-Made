@@ -13,6 +13,13 @@
       "title": "Penta’s shop lists aluminium and plastic. Wax is softer."
     }
   },
+  "references": [
+    {
+      "about": "cutting",
+      "title": "Datron’s high speed cutting guide, with single flute tools in aluminium",
+      "url": "https://shop.datron.com/wp-content/uploads/2020/03/DATRON-High-Speed-Cutting-Guide.pdf"
+    }
+  ],
   "shape": "flat-end-mill",
   "diameter": {
     "value": 1,
